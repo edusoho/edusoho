@@ -8,6 +8,19 @@ use Mockery;
 
 class EduCloudServiceTest extends BaseTestCase
 {
+    public function testGetLevelWithoutCloudKeys()
+    {
+        $api = Mockery::mock();
+        $api->shouldNotReceive('get');
+        $service = $this->getEduCloudService();
+        $service->setCloudApi($api);
+        $this->mockBiz('System:SettingService', [
+            ['functionName' => 'get', 'returnValue' => []],
+        ]);
+
+        $this->assertSame('', $service->getLevel());
+    }
+
     public function testCloudNotHidden()
     {
         $api = CloudAPIFactory::create('root');

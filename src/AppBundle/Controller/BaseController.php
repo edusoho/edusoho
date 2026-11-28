@@ -477,29 +477,24 @@ class BaseController extends Controller
      */
     public function filterRedirectUrl($url)
     {
-        $host = $this->get('request_stack')->getCurrentRequest()->getHost();
-        $safeHosts = [$host];
-
-        $parsedUrl = parse_url($url);
-
-        if (false == $parsedUrl) {
+        if (!is_string($url) || '' === $url || trim($url) !== $url || preg_match('/[\\\\<>\x00-\x1f\x7f]/', $url)) {
             return $this->generateUrl('homepage', [], UrlGeneratorInterface::ABSOLUTE_URL);
         }
 
+        $parsedUrl = parse_url($url);
         if (!empty($parsedUrl['host'])) {
-            $url = $this->unParseUrl($parsedUrl);
-        } elseif ('/' != $url[0]) {
-            $url = $this->generateUrl('homepage', [], UrlGeneratorInterface::ABSOLUTE_URL);
+            $host = $this->get('request_stack')->getCurrentRequest()->getHost();
+            if (0 === strcasecmp($host, $parsedUrl['host']) && (!isset($parsedUrl['scheme']) || in_array(strtolower($parsedUrl['scheme']), ['http', 'https'], true))) {
+                return $this->unParseUrl($parsedUrl);
+            }
+        } elseif (!empty($parsedUrl['path']) && '/' === $url[0]) {
+            $path = rawurldecode($parsedUrl['path']);
+            if (0 !== strpos($path, '//') && !preg_match('/[\\\\\x00-\x1f\x7f]/', $path)) {
+                return $url;
+            }
         }
 
-        $isUnsafeHost = isset($parsedUrl['host']) && !in_array($parsedUrl['host'], $safeHosts);
-        $isInvalidScheme = isset($parsedUrl['scheme']) && !in_array($parsedUrl['scheme'], ['http', 'https']);
-
-        if (empty($url) || $isUnsafeHost || $isInvalidScheme) {
-            $url = $this->generateUrl('homepage', [], UrlGeneratorInterface::ABSOLUTE_URL);
-        }
-
-        return strip_tags($url);
+        return $this->generateUrl('homepage', [], UrlGeneratorInterface::ABSOLUTE_URL);
     }
 
     protected function unParseUrl($parsedUrl)

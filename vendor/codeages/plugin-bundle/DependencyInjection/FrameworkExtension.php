@@ -46,9 +46,7 @@ class FrameworkExtension extends BaseFrameworkExtension
         $files = array();
         $finder = Finder::create()
             ->files()
-            ->filter(function (\SplFileInfo $file) {
-                return 2 === substr_count($file->getBasename(), '.') && preg_match('/\.\w+$/', $file->getBasename());
-            })
+            ->name('/^[^.]+\.[^.]+\.(php|ya?ml|xlf|xliff|po|mo|ts|csv|res|dat|ini|json)$/')
             ->in($themeDir)
         ;
 

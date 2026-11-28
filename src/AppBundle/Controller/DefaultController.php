@@ -192,6 +192,9 @@ class DefaultController extends BaseController
     {
         $locale = $request->query->get('language');
         $targetPath = $request->query->get('_target_path');
+        if (!in_array($locale, explode('|', $this->getParameter('app.locales')), true)) {
+            $locale = $this->getParameter('locale');
+        }
 
         $request->getSession()->set('_locale', $locale);
 

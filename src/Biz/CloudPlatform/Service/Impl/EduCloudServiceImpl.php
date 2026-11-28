@@ -77,6 +77,11 @@ class EduCloudServiceImpl extends BaseService implements EduCloudService
     {
         $level = $this->getCacheService()->get('site_level');
         if (empty($level)) {
+            $storage = $this->getSettingService()->get('storage');
+            if (empty($storage['cloud_access_key']) || empty($storage['cloud_secret_key'])) {
+                return '';
+            }
+
             $me = $this->createCloudApi()->get('/me');
             $level = $me['level'] ?? '';
             $this->getCacheService()->set('site_level', $level, time() + 7200);
