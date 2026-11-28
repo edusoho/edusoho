@@ -1,4 +1,4 @@
-name: Publish community patch
+name: Publish EduSoho release
 
 on:
   push:
@@ -39,17 +39,17 @@ jobs:
           # Fetch Git objects without checking out the legacy submodule path.
           git init --quiet
           git fetch --no-tags "$repository" "$ref:$ref"
-          build_script="$RUNNER_TEMP/build-community-release"
-          git show "$ref:bin/build-community-release" > "$build_script"
+          build_script="$RUNNER_TEMP/build-release"
+          git show "$ref:bin/build-release" > "$build_script"
           bash "$build_script" "$tag"
-          (cd "build/community/$tag" && shasum -a 256 -c SHA256SUMS)
+          (cd "build/release/$tag" && shasum -a 256 -c SHA256SUMS)
 
           notes="$RUNNER_TEMP/edusoho-release.md"
           git show "$ref:CHANGELOG" > "$RUNNER_TEMP/edusoho-changelog"
           awk -v version="$version" '$1 == version {copy=1; next} copy && /^$/ {exit} copy {print "- " $0}' "$RUNNER_TEMP/edusoho-changelog" > "$notes"
           test -s "$notes"
           echo >> "$notes"
-          echo "[安装与升级指南]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$tag/docs/community-install.md)" >> "$notes"
+          echo "[安装与升级指南]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$tag/docs/installation.md)" >> "$notes"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Publish the verified tag
         if: steps.package.outputs.tag != ''
@@ -60,11 +60,11 @@ jobs:
         run: |
           tag="$RELEASE_TAG"
           version="${tag#v}"
-          out="build/community/$tag"
+          out="build/release/$tag"
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "$tag already has a release."
             exit 0
           fi
-          gh release create "$tag" --verify-tag --title "EduSoho 社区版 $version" \
+          gh release create "$tag" --verify-tag --title "EduSoho $version" \
             --notes-file "$RUNNER_TEMP/edusoho-release.md" --latest "$out/edusoho-$version.tar.gz" \
             "$out/edusoho-25.4.2-to-$version.patch" "$out/SHA256SUMS"

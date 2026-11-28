@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Community updates on this line are cumulative from the public 25.4.2 tree.
+# Patches on this release line are cumulative from the 25.4.2 tree.
 base=ec046e7e6e9c0c8ef1ca97d90da4057a8a1b8505
-tag=${1:?Usage: bin/build-community-release v25.4.2.N}
+tag=${1:?Usage: bin/build-release v25.4.2.N}
 [[ "$tag" =~ ^v25\.4\.2\.[0-9]+$ ]] || { echo "Expected a v25.4.2.N tag" >&2; exit 1; }
 ref="refs/tags/$tag"
 version=${tag#v}
@@ -12,7 +12,7 @@ git merge-base --is-ancestor "$base" "$ref"
 git show "$ref:app/config/parameters_version.yml" | grep -Fx "    app_version: $version"
 git show "$ref:src/AppBundle/System.php" | grep -Fx "    const VERSION = '$version';"
 
-out="build/community/$tag"
+out="build/release/$tag"
 mkdir -p "$out"
 archive="edusoho-$version.tar.gz"
 patch="edusoho-25.4.2-to-$version.patch"
