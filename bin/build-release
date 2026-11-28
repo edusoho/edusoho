@@ -3,8 +3,8 @@ set -euo pipefail
 
 # Patches on this release line are cumulative from the 25.4.2 tree.
 base=ec046e7e6e9c0c8ef1ca97d90da4057a8a1b8505
-tag=${1:?Usage: bin/build-release v25.4.2.N}
-[[ "$tag" =~ ^v25\.4\.2\.[0-9]+$ ]] || { echo "Expected a v25.4.2.N tag" >&2; exit 1; }
+tag=${1:?Usage: bin/build-release v25.4.2}
+[[ "$tag" == v25.4.2 ]] || { echo "Expected the v25.4.2 tag" >&2; exit 1; }
 ref="refs/tags/$tag"
 version=${tag#v}
 cd "$(git rev-parse --show-toplevel)"
@@ -15,7 +15,7 @@ git show "$ref:src/AppBundle/System.php" | grep -Fx "    const VERSION = '$versi
 out="build/release/$tag"
 mkdir -p "$out"
 archive="edusoho-$version.tar.gz"
-patch="edusoho-25.4.2-to-$version.patch"
+patch="edusoho-$version-update.patch"
 git archive --format=tar --prefix="edusoho-$version/" "$ref" | gzip -n > "$out/$archive"
 git diff --binary --full-index --no-ext-diff --no-textconv "$base" "$ref" > "$out/$patch"
 (cd "$out" && shasum -a 256 "$archive" "$patch" > SHA256SUMS)

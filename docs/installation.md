@@ -1,14 +1,14 @@
-# EduSoho 25.4.2.2 安装与升级
+# EduSoho 25.4.2 安装与升级
 
-[下载 25.4.2.2](https://github.com/edusoho/edusoho/releases/tag/v25.4.2.2) · [查看更新内容](../CHANGELOG)
+[下载 v25.4.2](https://github.com/edusoho/edusoho/releases/tag/v25.4.2) · [查看更新内容](../CHANGELOG)
 
-Release 中的 `edusoho-25.4.2.2.tar.gz` 用于新站安装，`.patch` 用于从 25.4.2 升级。在同一目录下载两个文件和 `SHA256SUMS`，可执行 `shasum -a 256 -c SHA256SUMS` 核对文件。
+Release 中的 `edusoho-25.4.2.tar.gz` 用于新站安装，`edusoho-25.4.2-update.patch` 用于更新此 GitHub 仓库之前的 25.4.2 源码。在同一目录下载两个文件和 `SHA256SUMS`，可执行 `shasum -a 256 -c SHA256SUMS` 核对文件。
 
 ## 新站安装
 
 本版验证环境为 PHP 7.4.33 和 MySQL 8.0.46。PHP 7.4 已结束官方安全支持，部署到公网时应使用仍提供安全补丁的运行环境。PHP CLI 与 Web 进程应使用一致的 PHP 版本，并启用 PDO MySQL、mbstring、curl、GD、XML 和 ZIP。[PHP 支持状态](https://www.php.net/eol.php)
 
-1. 将发布包解压到一个新目录，或检出仓库的 `v25.4.2.2` 标签。在 MySQL 中新建一个使用 `utf8mb4` 的空数据库，为站点账号授予该数据库的建表及读写权限。
+1. 将发布包解压到一个新目录，或检出本仓库的 `v25.4.2` 标签。在 MySQL 中新建一个使用 `utf8mb4` 的空数据库，为站点账号授予该数据库的建表及读写权限。
 2. 在项目根目录准备配置。填写 `app/config/parameters.yml` 中的数据库连接参数，并把 `secret` 设置为此站点独有的随机值，可用 `openssl rand -hex 32` 生成。将配置文件仅对部署账号和 PHP 运行账号开放读取权限。
 
    ```sh
@@ -26,25 +26,25 @@ Release 中的 `edusoho-25.4.2.2.tar.gz` 用于新站安装，`.patch` 用于从
 4. 将 Web 服务器的站点根目录设置为项目的 `web/`，动态请求转到 `app.php`。使用 [Nginx 站点配置示例](nginx-site.conf) 时，将域名、两个目录路径和 PHP-FPM 地址改为本站值，运行 `nginx -t` 后重载 Nginx。示例使用 HTTP，可在前置代理或 Nginx 配置本站 HTTPS。PHP 进程需要读写缓存、日志、上传目录及业务所需的数据目录。只在完成初始化后开放站点。
 5. 访问首页，用初始管理员登录并进入管理后台。可新建课程和图文课时、发布课程、添加一位测试学员，再用学员账号完成课时，在学习记录中核对进度。开通教育云的站点可在此后单独配置云服务。
 
-## 从 25.4.2 升级
+## 更新已有 25.4.2 站点
 
-本节适用于本仓库的 25.4.2（提交 `ec046e7e6e9`）。升级前进入维护状态，暂停队列和定时任务，备份数据库、代码、`app/config`、`app/data` 和 `web/files`。有定制改动的站点请先在备份副本中合并并验证。
+本节以更新前本仓库的 25.4.2（提交 `ec046e7e6e9`）为基线。更新后，后台版本号显示 25.4.2，可通过 Git 提交号或发布包的校验值确认更新。更新前进入维护状态，暂停队列和定时任务，备份数据库、代码、`app/config`、`app/data` 和 `web/files`。有定制改动的站点请先在备份副本中合并并验证。
 
 **Git 安装的站点**在当前部署分支执行。先确认工作树干净且当前提交是上述基线。快进合并会在有分歧时停止。
 
 ```sh
-git fetch origin tag v25.4.2.2
-git merge --ff-only v25.4.2.2
+git fetch origin tag v25.4.2
+git merge --ff-only v25.4.2
 ```
 
-**源码包安装的站点**可下载本次 Release 的 `edusoho-25.4.2-to-25.4.2.2.patch`。将补丁放在站点目录之外，在站点根目录使用 Git 的补丁工具。两条命令都可用于没有 `.git` 的目录。若检查报冲突，请先核对基线和定制代码。
+**源码包安装的站点**可下载本次 Release 的 `edusoho-25.4.2-update.patch`。将补丁放在站点目录之外，在站点根目录使用 Git 的补丁工具。两条命令都可用于没有 `.git` 的目录。若检查报冲突，请先核对基线和定制代码。
 
 ```sh
-git apply --check /path/to/edusoho-25.4.2-to-25.4.2.2.patch
-git apply /path/to/edusoho-25.4.2-to-25.4.2.2.patch
+git apply --check /path/to/edusoho-25.4.2-update.patch
+git apply /path/to/edusoho-25.4.2-update.patch
 ```
 
-更新文件后，用部署账号执行以下命令。迁移会把主程序的版本记录更新到 25.4.2.2，保留学员及课程数据。仅在新建站点时运行 `system:init`。
+更新文件后，用部署账号执行以下命令。迁移会将已安装撤回版本的主程序记录校正为 25.4.2，保留学员及课程数据。仅在新建站点时运行 `system:init`。
 
 ```sh
 SYMFONY_ENV=prod php bin/phpmig migrate

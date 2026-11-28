@@ -3,9 +3,9 @@ name: Publish EduSoho release
 on:
   push:
     branches:
-      - 'release/25.4.2.*'
+      - 'release/25.4.2'
     tags:
-      - 'v25.4.2.*'
+      - 'v25.4.2'
 
 permissions:
   contents: write
@@ -22,7 +22,7 @@ jobs:
           if [[ "$GITHUB_REF_TYPE" == branch ]]; then
             tag="v${tag#release/}"
           fi
-          [[ "$tag" =~ ^v25\.4\.2\.[0-9]+$ ]]
+          [[ "$tag" == v25.4.2 ]]
           version="${tag#v}"
           ref="refs/tags/$tag"
           repository="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
@@ -46,7 +46,7 @@ jobs:
 
           notes="$RUNNER_TEMP/edusoho-release.md"
           git show "$ref:CHANGELOG" > "$RUNNER_TEMP/edusoho-changelog"
-          awk -v version="$version" '$1 == version {copy=1; next} copy && /^$/ {exit} copy {print "- " $0}' "$RUNNER_TEMP/edusoho-changelog" > "$notes"
+          awk -v version="$version" 'index($0, version "（") == 1 {copy=1; next} copy && /^$/ {exit} copy {print}' "$RUNNER_TEMP/edusoho-changelog" > "$notes"
           test -s "$notes"
           echo >> "$notes"
           echo "[安装与升级指南]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$tag/docs/installation.md)" >> "$notes"
@@ -65,6 +65,6 @@ jobs:
             echo "$tag already has a release."
             exit 0
           fi
-          gh release create "$tag" --verify-tag --title "EduSoho $version" \
+          gh release create "$tag" --verify-tag --title "$tag" \
             --notes-file "$RUNNER_TEMP/edusoho-release.md" --latest "$out/edusoho-$version.tar.gz" \
-            "$out/edusoho-25.4.2-to-$version.patch" "$out/SHA256SUMS"
+            "$out/edusoho-$version-update.patch" "$out/SHA256SUMS"
