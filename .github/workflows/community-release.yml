@@ -2,6 +2,8 @@ name: Publish community patch
 
 on:
   push:
+    branches:
+      - 'release/25.4.2.*'
     tags:
       - 'v25.4.2.*'
 
@@ -12,27 +14,57 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          fetch-depth: 0
-          persist-credentials: false
       - name: Build and verify release files
-        run: |
-          bin/build-community-release "$GITHUB_REF_NAME"
-          cd "build/community/$GITHUB_REF_NAME"
-          shasum -a 256 -c SHA256SUMS
-      - name: Publish the verified tag
-        env:
-          GH_TOKEN: ${{ github.token }}
+        id: package
+        shell: bash
         run: |
           tag="$GITHUB_REF_NAME"
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            tag="v${tag#release/}"
+          fi
+          [[ "$tag" =~ ^v25\.4\.2\.[0-9]+$ ]]
           version="${tag#v}"
-          out="build/community/$tag"
+          ref="refs/tags/$tag"
+          repository="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+
+          # A release branch can be pushed again to retry an existing tag.
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            tagged_ref=$(git ls-remote --refs "$repository" "$ref")
+            if [[ -z "$tagged_ref" ]]; then
+              echo "Waiting for $tag to be pushed."
+              exit 0
+            fi
+          fi
+
+          # Fetch Git objects without checking out the legacy submodule path.
+          git init --quiet
+          git fetch --no-tags "$repository" "$ref:$ref"
+          build_script="$RUNNER_TEMP/build-community-release"
+          git show "$ref:bin/build-community-release" > "$build_script"
+          bash "$build_script" "$tag"
+          (cd "build/community/$tag" && shasum -a 256 -c SHA256SUMS)
+
           notes="$RUNNER_TEMP/edusoho-release.md"
-          awk -v version="$version" '$1 == version {copy=1; next} copy && /^$/ {exit} copy {print "- " $0}' CHANGELOG > "$notes"
+          git show "$ref:CHANGELOG" > "$RUNNER_TEMP/edusoho-changelog"
+          awk -v version="$version" '$1 == version {copy=1; next} copy && /^$/ {exit} copy {print "- " $0}' "$RUNNER_TEMP/edusoho-changelog" > "$notes"
           test -s "$notes"
           echo >> "$notes"
-          echo "[安装与升级指南](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/community-install.md)" >> "$notes"
+          echo "[安装与升级指南]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$tag/docs/community-install.md)" >> "$notes"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Publish the verified tag
+        if: steps.package.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ steps.package.outputs.tag }}
+        run: |
+          tag="$RELEASE_TAG"
+          version="${tag#v}"
+          out="build/community/$tag"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag already has a release."
+            exit 0
+          fi
           gh release create "$tag" --verify-tag --title "EduSoho 社区版 $version" \
-            --notes-file "$notes" --latest "$out/edusoho-$version.tar.gz" \
+            --notes-file "$RUNNER_TEMP/edusoho-release.md" --latest "$out/edusoho-$version.tar.gz" \
             "$out/edusoho-25.4.2-to-$version.patch" "$out/SHA256SUMS"
