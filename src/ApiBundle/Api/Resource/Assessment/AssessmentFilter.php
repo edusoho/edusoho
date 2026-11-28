@@ -5,6 +5,7 @@ namespace ApiBundle\Api\Resource\Assessment;
 use ApiBundle\Api\Resource\Filter;
 use ApiBundle\Api\Resource\Item\ItemFilter;
 use ApiBundle\Api\Resource\User\UserFilter;
+use AppBundle\Common\ArrayToolkit;
 
 class AssessmentFilter extends Filter
 {
@@ -42,9 +43,12 @@ class AssessmentFilter extends Filter
             }
         }
 
-        $userFilter = new UserFilter();
-        $userFilter->setMode(Filter::SIMPLE_MODE);
-        $userFilter->filter($assessment['created_user']);
+        if (!empty($assessment['updated_user'])) {
+            $userFilter = new UserFilter();
+            $userFilter->setMode(Filter::SIMPLE_MODE);
+            $userFilter->filter($assessment['updated_user']);
+            $assessment['updated_user'] = ArrayToolkit::parts($assessment['updated_user'], ['id', 'nickname', 'avatar']);
+        }
     }
 
     protected function simpleFields(&$assessment)

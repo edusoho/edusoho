@@ -37,8 +37,26 @@ class Teacher extends AbstractResource
         $total = $this->getUserService()->countUsers($conditions);
 
         $users = $this->appendTeacherData($users);
+        $users = $this->filterSensitiveFieldsForNonAdmin($users, $user);
 
         return $this->makePagingObject($users, $total, $offset, $limit);
+    }
+
+    protected function filterSensitiveFieldsForNonAdmin($teachers, $currentUser)
+    {
+        if ($currentUser->hasPermission('admin_v2')) {
+            return $teachers;
+        }
+
+        $sensitiveFields = array_flip([
+            'email', 'verifiedMobile', 'roles', 'locked', 'currentIp', 'loginIp', 'loginTime',
+            'lastPasswordFailTime', 'approvalTime', 'token', 'havePayPassword', 'fingerPrintSetting',
+        ]);
+        foreach ($teachers as &$teacher) {
+            $teacher = array_diff_key($teacher, $sensitiveFields);
+        }
+
+        return $teachers;
     }
 
     protected function appendTeacherData($teachers)

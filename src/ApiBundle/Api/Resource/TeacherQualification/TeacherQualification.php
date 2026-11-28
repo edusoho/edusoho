@@ -6,11 +6,10 @@ use ApiBundle\Api\Annotation\Access;
 use ApiBundle\Api\Annotation\ApiConf;
 use ApiBundle\Api\ApiRequest;
 use ApiBundle\Api\Resource\AbstractResource;
-use Biz\System\Service\SettingService;
+use AppBundle\Common\ArrayToolkit;
 use Biz\TeacherQualification\Service\TeacherQualificationService;
 use Biz\TeacherQualification\TeacherQualificationException;
 use Biz\User\Service\UserService;
-use Topxia\Service\Common\ServiceKernel;
 
 class TeacherQualification extends AbstractResource
 {
@@ -86,8 +85,8 @@ class TeacherQualification extends AbstractResource
         $qualifications = $this->getTeacherQualificationService()->searchTeacherQualification(
             $condition,
             ['updated_time' => 'DESC'],
-            0,
-            $total
+            $offset,
+            $limit
         );
 
         foreach ($qualifications as $key => $qualification) {
@@ -96,6 +95,9 @@ class TeacherQualification extends AbstractResource
             }
         }
         $this->getOCUtil()->multiple($qualifications, ['user_id'], 'profile', 'profile');
+        foreach ($qualifications as &$qualification) {
+            $qualification['profile'] = ArrayToolkit::parts($qualification['profile'] ?? [], ['truename']);
+        }
 
         return $this->makePagingObject($qualifications, $total, $offset, $limit);
     }
@@ -112,7 +114,7 @@ class TeacherQualification extends AbstractResource
      */
     private function getTeacherQualificationService()
     {
-        return ServiceKernel::instance()->createService('TeacherQualification:TeacherQualificationService');
+        return $this->service('TeacherQualification:TeacherQualificationService');
     }
 
     /**

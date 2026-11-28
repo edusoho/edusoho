@@ -9,8 +9,11 @@ use Biz\Activity\Service\ActivityService;
 use Biz\Activity\Service\TestpaperActivityService;
 use Biz\Activity\Type\Testpaper;
 use Biz\Question\Traits\QuestionAIAnalysisTrait;
+use Biz\Testpaper\TestpaperException;
+use Codeages\Biz\ItemBank\Answer\Constant\AnswerRecordStatus;
 use Codeages\Biz\ItemBank\Answer\Service\AnswerRandomSeqService;
 use Codeages\Biz\ItemBank\Assessment\Exception\AssessmentException;
+use Codeages\Biz\ItemBank\Item\Service\AttachmentService;
 
 class AnswerRecord extends AbstractResource
 {
@@ -21,6 +24,11 @@ class AnswerRecord extends AbstractResource
         $answerRecord = $this->getAnswerRecordService()->get($id);
         if (empty($answerRecord['answer_report_id'])) {
             return (object) [];
+        }
+
+        $activity = $this->getActivityService()->getActivityByAnswerSceneId($answerRecord['answer_scene_id']);
+        if (!$this->canViewReport($answerRecord, $activity)) {
+            throw TestpaperException::FORBIDDEN_ACCESS_TESTPAPER();
         }
 
         $answerReport = $this->getAnswerReportService()->get($answerRecord['answer_report_id']);
@@ -46,13 +54,13 @@ class AnswerRecord extends AbstractResource
         // 之前业务中只有考试需要做特殊处理，应该用到customComments字段
         $testpaperActivity = $this->getTestpaperActivityService()->getActivityByAnswerSceneId($answerScene['id']);
 
-        $activity = $this->getActivityService()->getActivityByAnswerSceneId($answerScene['id']);
-
         $user = $this->getCurrentUser();
         $activity['isOnlyStudent'] = $user['roles'] == ['ROLE_USER'];
         $resultShow = empty($testpaperActivity) || $this->getResultShow($answerRecord, $answerScene, $answerReport);
         if ($resultShow) {
             $assessment = $this->wrapAIAnalysis($assessment, $answerRecord);
+        } elseif ($answerRecord['user_id'] == $user->getId()) {
+            $this->hideExamSolutions($assessment);
         }
 
         return [
@@ -65,6 +73,38 @@ class AnswerRecord extends AbstractResource
             'activity' => empty($testpaperActivity) ? (object) [] : $testpaperActivity,
             'metaActivity' => empty($activity) ? (object) [] : $activity,
         ];
+    }
+
+    private function canViewReport($record, $activity)
+    {
+        $user = $this->getCurrentUser();
+        if (!$user->isLogin()) {
+            return false;
+        }
+        if ($record['user_id'] == $user->getId()) {
+            return true;
+        }
+        if (empty($activity['fromCourseId']) || !in_array($record['status'], [AnswerRecordStatus::REVIEWING, AnswerRecordStatus::FINISHED], true)) {
+            return false;
+        }
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        $courseId = $activity['fromCourseId'];
+        if ('exercise' === $activity['mediaType']) {
+            $canManage = $this->service('Course:MemberService')->isCourseTeacher($courseId, $user->getId());
+        } else {
+            $canManage = $this->service('Course:CourseService')->hasCourseManagerRole($courseId);
+        }
+        if ($canManage) {
+            return true;
+        }
+
+        $classroomService = $this->service('Classroom:ClassroomService');
+        $classroom = $classroomService->getClassroomByCourseId($courseId);
+
+        return !empty($classroom) && $classroomService->canHandleClassroom($classroom['id']);
     }
 
     private function wrapAIAnalysis($assessment, $answerRecord)
@@ -84,6 +124,28 @@ class AnswerRecord extends AbstractResource
         }
 
         return $assessment;
+    }
+
+    private function hideExamSolutions(&$assessment)
+    {
+        foreach ($assessment['sections'] as &$section) {
+            foreach ($section['items'] as &$item) {
+                $item['analysis'] = '';
+                $item['attachments'] = $this->getPromptAttachments($item['attachments'] ?? []);
+                foreach ($item['questions'] as &$question) {
+                    $question['answer'] = [];
+                    $question['analysis'] = '';
+                    $question['attachments'] = $this->getPromptAttachments($question['attachments'] ?? []);
+                }
+            }
+        }
+    }
+
+    private function getPromptAttachments($attachments)
+    {
+        return array_values(array_filter($attachments, function ($attachment) {
+            return in_array($attachment['module'] ?? null, [AttachmentService::MATERIAL_MODULE, AttachmentService::STEM_MODULE], true);
+        }));
     }
 
     protected function wrapperAnswerScene($answerScene)

@@ -347,7 +347,19 @@ class UserProcessorImpl extends BaseProcessor implements UserProcessor
 
     public function getUserInfo()
     {
-        $userId = $this->getParam('userId');
+        $currentUser = $this->getAuthenticatedUser();
+        if (empty($currentUser)) {
+            return $this->createErrorResponse('not_login', '您尚未登录！');
+        }
+
+        $userId = $this->getParam('userId', $currentUser['id']);
+        if (false === filter_var($userId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])) {
+            return $this->createErrorResponse('error', '用户参数错误');
+        }
+        if ((int) $userId !== (int) $currentUser['id']) {
+            return $this->createErrorResponse('access_denied', '无权访问该用户信息');
+        }
+
         $user = $this->controller->getUserService()->getUser($userId);
         if (empty($user)) {
             return [];

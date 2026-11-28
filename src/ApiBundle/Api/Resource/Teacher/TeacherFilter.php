@@ -22,10 +22,14 @@ class TeacherFilter extends Filter
         $this->transformAvatar($data);
         $this->destroyedNicknameFilter($data);
 
-        $data['promotedTime'] = date('c', $data['promotedTime']);
-        $data['lastPasswordFailTime'] = date('c', $data['lastPasswordFailTime']);
-        $data['approvalTime'] = date('c', $data['approvalTime']);
-        $data['email'] = '*****';
+        foreach (['promotedTime', 'lastPasswordFailTime', 'approvalTime'] as $timeField) {
+            if (isset($data[$timeField])) {
+                $data[$timeField] = date('c', $data[$timeField]);
+            }
+        }
+        if (isset($data['email'])) {
+            $data['email'] = '*****';
+        }
 
         if (!empty($data['verifiedMobile'])) {
             $data['verifiedMobile'] = substr_replace($data['verifiedMobile'], '****', 3, 4);

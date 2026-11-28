@@ -72,6 +72,27 @@ class BaseProcessor
         return $result;
     }
 
+    protected function getAuthenticatedUser()
+    {
+        $token = $this->controller->getToken($this->request);
+        if (!is_string($token) || '' === $token) {
+            return null;
+        }
+
+        // Protected mobile endpoints must not fall back to a browser session.
+        $token = $this->controller->getUserToken($this->request);
+        if (empty($token)) {
+            return null;
+        }
+
+        $user = $this->controller->getUser();
+        if (!$user->isLogin() || $user['id'] != $token['userId'] || !empty($user['locked']) || !empty($user['destroyed'])) {
+            return null;
+        }
+
+        return $user;
+    }
+
     protected function filterUsersFiled($users)
     {
         $container = $this->controller->getContainer();

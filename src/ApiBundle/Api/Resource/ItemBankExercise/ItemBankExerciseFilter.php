@@ -3,8 +3,10 @@
 namespace ApiBundle\Api\Resource\ItemBankExercise;
 
 use ApiBundle\Api\Resource\Filter;
+use ApiBundle\Api\Resource\User\UserFilter;
 use ApiBundle\Api\Util\AssetHelper;
 use ApiBundle\Api\Util\Money;
+use AppBundle\Common\ArrayToolkit;
 
 class ItemBankExerciseFilter extends Filter
 {
@@ -25,6 +27,13 @@ class ItemBankExerciseFilter extends Filter
         $this->transformCover($data['cover']);
         $data['price2'] = Money::convert($data['price']);
         $data['originPrice2'] = Money::convert($data['originPrice']);
+
+        if (!empty($data['updatedUser'])) {
+            $userFilter = new UserFilter();
+            $userFilter->setMode(Filter::SIMPLE_MODE);
+            $userFilter->filter($data['updatedUser']);
+            $data['updatedUser'] = ArrayToolkit::parts($data['updatedUser'], ['id', 'nickname', 'avatar']);
+        }
     }
 
     protected function simpleFields(&$data)

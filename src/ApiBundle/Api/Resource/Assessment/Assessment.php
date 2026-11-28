@@ -164,6 +164,7 @@ class Assessment extends AbstractResource
         if (empty($conditions['itemBankId'])) {
             throw CommonException::ERROR_PARAMETER_MISSING();
         }
+        $this->tryManageQuestionBank($conditions['itemBankId']);
         $conditions['displayable'] = 1;
         $conditions['parent_id'] = 0;
         $conditions['bank_id'] = $conditions['itemBankId'];
@@ -243,7 +244,12 @@ class Assessment extends AbstractResource
         if (!ArrayToolkit::requireds($fields, $requiredFields)) {
             throw CommonException::ERROR_PARAMETER_MISSING();
         }
-        $questionBank = $this->getQuestionBankService()->getQuestionBankByItemBankId($fields['itemBankId']);
+        $this->tryManageQuestionBank($fields['itemBankId']);
+    }
+
+    private function tryManageQuestionBank($itemBankId)
+    {
+        $questionBank = $this->getQuestionBankService()->getQuestionBankByItemBankId($itemBankId);
         if (empty($questionBank)) {
             throw QuestionBankException::NOT_FOUND_BANK();
         }
