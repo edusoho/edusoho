@@ -698,7 +698,8 @@ class MemberServiceImpl extends BaseService implements MemberService
         $seq = 0;
         foreach ($teachers as $index => $teacher) {
             $user = $users[$teacher['id']];
-            if (in_array('ROLE_TEACHER', $user['roles']) || $course['creator'] == $user['id']) {
+            $isExistingHiddenTeacher = isset($existTeachers[$teacher['id']]) && empty($teacher['isVisible']);
+            if (in_array('ROLE_TEACHER', $user['roles']) || $course['creator'] == $user['id'] || $isExistingHiddenTeacher) {
                 if (empty($multiClassId)) {
                     $teacherMultiClassId = empty($existTeachers[$teacher['id']]) ? 0 : $existTeachers[$teacher['id']]['multiClassId'];
                 } else {

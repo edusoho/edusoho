@@ -177,7 +177,7 @@ class BaseTestCase extends TestCase
         $user = $userService->register([
             'nickname' => 'admin',
             'email' => 'admin@admin.com',
-            'password' => 'admin',
+            'password' => 'Admin123!',
             'createdIp' => '127.0.0.1',
             'orgCode' => '1.',
             'orgId' => '1',

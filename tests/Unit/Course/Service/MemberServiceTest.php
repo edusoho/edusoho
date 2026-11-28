@@ -503,6 +503,44 @@ class MemberServiceTest extends BaseTestCase
         $this->getMemberService()->setCourseTeachers($course['id'], [[]]);
     }
 
+    public function testSetCourseTeachersHidesLastTeacherWhoseTeacherRoleWasCanceled()
+    {
+        $teacher = $this->createUser(['ROLE_USER', 'ROLE_TEACHER']);
+        $course = $this->mockNewCourse();
+        $this->getMemberService()->setCourseTeachers($course['id'], [
+            ['id' => $teacher['id'], 'isVisible' => 1],
+        ]);
+        $this->getUserService()->changeUserRoles($teacher['id'], ['ROLE_USER']);
+
+        $this->getMemberService()->setCourseTeachers($course['id'], [
+            ['id' => $teacher['id'], 'isVisible' => 0],
+        ]);
+
+        $courseMember = $this->getMemberService()->getCourseMember($course['id'], $teacher['id']);
+        $this->assertEquals('teacher', $courseMember['role']);
+        $this->assertEquals(0, $courseMember['isVisible']);
+        $course = $this->getCourseService()->getCourse($course['id']);
+        $this->assertEmpty($course['teacherIds']);
+    }
+
+    /**
+     * @expectedException \Biz\Common\CommonException
+     * @expectedExceptionMessage exception.common_parameter_missing
+     */
+    public function testSetCourseTeachersCannotShowTeacherWhoseTeacherRoleWasCanceled()
+    {
+        $teacher = $this->createUser(['ROLE_USER', 'ROLE_TEACHER']);
+        $course = $this->mockNewCourse();
+        $this->getMemberService()->setCourseTeachers($course['id'], [
+            ['id' => $teacher['id'], 'isVisible' => 1],
+        ]);
+        $this->getUserService()->changeUserRoles($teacher['id'], ['ROLE_USER']);
+
+        $this->getMemberService()->setCourseTeachers($course['id'], [
+            ['id' => $teacher['id'], 'isVisible' => 1],
+        ]);
+    }
+
     public function testRemarkStudent()
     {
         $user = $this->createNormalUser();
@@ -900,8 +938,10 @@ class MemberServiceTest extends BaseTestCase
 
         $results = $this->getMemberService()->batchBecomeStudents($course['id'], [$user['id']]);
 
-        // teacher 1 student 1
-        $this->assertCount(2, $results);
+        $this->assertEquals([$user['id']], array_column($results, 'userId'));
+        $this->assertEquals(['student'], array_column($results, 'role'));
+        $teacher = $this->getMemberService()->getCourseMember($course['id'], $course['creator']);
+        $this->assertEquals('teacher', $teacher['role']);
     }
 
     public function testBatchBecomeStudentsWithNotExistMemberIds()
@@ -1583,7 +1623,7 @@ class MemberServiceTest extends BaseTestCase
         $user = [];
         $user['email'] = 'normal@user.com';
         $user['nickname'] = 'normal';
-        $user['password'] = 'user123';
+        $user['password'] = 'User123!';
         $user = $this->getUserService()->register($user);
         $user['currentIp'] = '127.0.0.1';
         $user['roles'] = ['ROLE_USER'];

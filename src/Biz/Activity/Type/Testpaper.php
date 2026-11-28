@@ -159,6 +159,7 @@ class Testpaper extends Activity
         $ext['checkType'] = $sourceExt['checkType'];
         $ext['requireCredit'] = $sourceExt['requireCredit'];
         $ext['testMode'] = $sourceExt['testMode'];
+        $ext['validPeriodMode'] = $sourceExt['validPeriodMode'];
         $ext['finishCondition'] = $sourceExt['finishCondition'];
         $ext['answerMode'] = $sourceExt['answerMode'];
         $ext['endTime'] = $sourceExt['answerScene']['end_time'];
