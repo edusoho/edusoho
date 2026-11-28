@@ -1,26 +1,41 @@
-# EduSoho 网络课堂
+<p align="center">
+  <img src="app/Resources/static-src/app/img/bottom_logo.png" alt="EduSoho" width="180">
+</p>
 
-这是 EduSoho 网络课堂的官方代码仓库。EduSoho 由杭州阔知网络科技有限公司开发，支持在自己的服务器上管理课程、班级、教师和学员，安排学习任务并查看学习记录。
+<h1 align="center">EduSoho 网络课堂</h1>
 
-[下载最新版本](https://github.com/edusoho/edusoho/releases/latest) · [安装与升级](docs/installation.md) · [版本更新记录](CHANGELOG) · [反馈问题](https://github.com/edusoho/edusoho/issues)
+<p align="center">
+  <a href="https://www.edusoho.com/">官网</a> ·
+  <a href="https://demo.edusoho.com/">在线演示</a> ·
+  <a href="https://github.com/edusoho/edusoho/releases/latest">下载安装包</a> ·
+  <a href="docs/installation.md">安装文档</a> ·
+  <a href="https://developer.edusoho.com/">开发指南</a>
+</p>
 
-## 这个版本可以做什么
+EduSoho 网络课堂是由杭州阔知网络科技有限公司开发、支持私有化部署的在线教学平台。教育机构可用它搭建独立网校，企业可用它开展内部培训。教师可以组织课程、班级和考试，学员可以按任务学习，管理员可以查看学习进度和运营数据。
 
-| 场景 | 使用条件 |
-| --- | --- |
-| 建课、发布图文课时、管理学员、记录学习进度 | 可使用本地数据库和文件存储。首次安装后可以用这条流程检查站点。 |
-| 创建班级、题库、作业和考试 | 仓库包含这些模块的代码。涉及云附件或第三方服务时，需要配置相应服务。 |
-| 云视频转码、云直播、云短信 | 需要接入 EduSoho 教育云，并开通对应服务。 |
-| 商业插件、定制移动应用和商业技术支持 | 根据购买的产品和授权提供，具体范围可通过[官网](https://www.edusoho.com/)查询。 |
+## 主要功能
 
-## 部署和开发
+- **课程教学**　创建课程，按章节和任务编排图文、音视频和直播课时。
+- **班级与学员管理**　组织班级教学，管理教师和学员，跟踪学习进度。
+- **题库与考核**　管理题库和试卷，布置作业、练习和考试，查看答卷并批阅。
+- **网校运营**　管理课程商品、订单和优惠码，查看学员与学习数据。
+- **多端学习**　支持 PC 网校和 H5 微网校，学员可通过电脑或手机访问课程。
 
-建站用户可下载发布包，按[安装与升级指南](docs/installation.md)配置数据库、初始化管理员，并将网站运行目录指向 `web/`。发布包带有 PHP 依赖和已编译的前端资源。
+## 快速开始
 
-二次开发可从对应版本标签检出源码。[EduSoho 开发指南](https://developer.edusoho.com/)包含开发环境、前端构建、主题和插件扩展文档。
+1. 从 [GitHub Releases](https://github.com/edusoho/edusoho/releases/latest) 下载 `edusoho-*.tar.gz` 安装包并解压。
+2. 按[安装与升级指南](docs/installation.md)配置 PHP 和 MySQL，初始化站点和管理员账号。
+3. 将 Web 服务器的站点根目录指向项目的 `web/`，访问站点域名并登录后台。
 
-## 反馈和授权
+云视频转码、云直播和短信等功能需要配置相应服务。各版本的变更见 [CHANGELOG](CHANGELOG)。
 
-使用问题或功能缺陷可在 [GitHub Issues](https://github.com/edusoho/edusoho/issues) 提交，请注明 EduSoho 版本号、运行环境和实际现象。涉及个人资料、访问凭据或未公开的安全问题，请通过[官方联系渠道](https://www.edusoho.com/)私下联系维护方。
+## 开发与贡献
 
-本仓库适用 EduSoho V1.0 授权条款。非商业用途可在遵守协议的前提下免费使用，商业使用需要另行授权，修改和分发受协议约束。详见 [EduSoho V1.0 协议](https://github.com/edusoho/edusoho/wiki/EduSoho开源协议V1.0版本)和[安装时展示的条款](web/install/templates/step-0.html.twig)。随包的第三方组件按各自许可证使用。
+开发环境配置、前端构建、主题与插件扩展见 [EduSoho 开发指南](https://developer.edusoho.com/)。
+
+欢迎通过 [GitHub Issues](https://github.com/edusoho/edusoho/issues) 反馈缺陷或提出建议，也可以通过 [Pull Requests](https://github.com/edusoho/edusoho/pulls) 提交改进。反馈缺陷时，请附上 EduSoho 版本、运行环境和复现步骤。安全问题请通过[官网联系方式](https://www.edusoho.com/)私下报告。
+
+## 授权协议
+
+使用、修改和分发请遵守 [EduSoho 授权协议 V1.0](https://github.com/edusoho/edusoho/wiki/EduSoho%E5%BC%80%E6%BA%90%E5%8D%8F%E8%AE%AEV1.0%E7%89%88%E6%9C%AC)。商业使用须取得授权。随包的第三方组件按各自许可证使用。
