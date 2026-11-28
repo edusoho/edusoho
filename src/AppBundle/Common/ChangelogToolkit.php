@@ -12,7 +12,7 @@ class ChangelogToolkit
 
     public static function parseSingleChangelog($changelogStr)
     {
-        $pattern = '/^[^\d]+(\d+\.\d+\.\d+)\s*(\(|（)(\d+-\d+-\d+)(\)|）)([\s\S]*?)(【新增|【修复|【优化|新增|修复|优化)/';
+        $pattern = '/^[^\d]*(\d+\.\d+\.\d+(?:\.\d+)?)\s*(\(|（)(\d+-\d+-\d+)(\)|）)([\s\S]*?)(【新增|【修复|【优化|新增|修复|优化)/';
         preg_match($pattern, $changelogStr, $metas);
         if (!empty($metas)) {
             $result['version'] = trim($metas[1]);
@@ -37,8 +37,9 @@ class ChangelogToolkit
 
         foreach ($changelogArr as $line) {
             foreach ($types as $type) {
-                if (false !== strpos(trim($line), $type) && 0 == count($items)) {
+                if (false !== strpos($line, $type)) {
                     $items[] = trim($line);
+                    break;
                 }
             }
         }

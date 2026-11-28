@@ -1,0 +1,38 @@
+name: Publish community patch
+
+on:
+  push:
+    tags:
+      - 'v25.4.2.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Build and verify release files
+        run: |
+          bin/build-community-release "$GITHUB_REF_NAME"
+          cd "build/community/$GITHUB_REF_NAME"
+          shasum -a 256 -c SHA256SUMS
+      - name: Publish the verified tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          version="${tag#v}"
+          out="build/community/$tag"
+          notes="$RUNNER_TEMP/edusoho-release.md"
+          awk -v version="$version" '$1 == version {copy=1; next} copy && /^$/ {exit} copy {print "- " $0}' CHANGELOG > "$notes"
+          test -s "$notes"
+          echo >> "$notes"
+          echo "[安装与升级指南](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/community-install.md)" >> "$notes"
+          gh release create "$tag" --verify-tag --title "EduSoho 社区版 $version" \
+            --notes-file "$notes" --latest "$out/edusoho-$version.tar.gz" \
+            "$out/edusoho-25.4.2-to-$version.patch" "$out/SHA256SUMS"
