@@ -316,12 +316,18 @@ export default {
 
       document.body.style = "";
     },
+    getSectionReport(s) {
+      return (this.section_reports && this.section_reports[s]) || {};
+    },
+    getQuestionReport(s, i, q) {
+      const itemReports = this.getSectionReport(s).item_reports || [];
+      const itemReport = itemReports[i] || {};
+      const questionReports = itemReport.question_reports || [];
+      return questionReports[q] || {};
+    },
     getModeType(s, i, q) {
       if (this.mode !== "review") return true;
-      if (
-        this.section_reports[s].item_reports[i].question_reports[q].status ===
-        "reviewing"
-      ) {
+      if (this.getQuestionReport(s, i, q).status === "reviewing") {
         return true;
       } else {
         return false;
@@ -374,20 +380,18 @@ export default {
           no_answer: "",
           reviewing: "ibs-card-body__tag--warning"
         };
-        const data = this.section_reports[s].item_reports[i].question_reports[
-          q
-        ];
+        const data = this.getQuestionReport(s, i, q);
 
         const isTag = this.assessmentResponses?.section_responses?.[s]?.item_responses?.[i]?.question_responses?.[q]?.isTag ?? false;
 
         if (isTag) {
-          return `ibs-card-body__tag ${status[data.status]} ibs-card-body__tag--collect`;
+          return `ibs-card-body__tag ${status[data.status] || ""} ibs-card-body__tag--collect`;
         }
 
         if (this.setting) {
-          return `ibs-card-body__tag ${status[data.status]} ibs-none-pointer`;
+          return `ibs-card-body__tag ${status[data.status] || ""} ibs-none-pointer`;
         } else {
-          return `ibs-card-body__tag ${status[data.status]}`;
+          return `ibs-card-body__tag ${status[data.status] || ""}`;
         }
       }
     },

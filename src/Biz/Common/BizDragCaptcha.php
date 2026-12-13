@@ -121,8 +121,10 @@ class BizDragCaptcha extends BizAware
         if (empty($limitKey)) {
             return;
         }
-
         $biz = $this->biz;
+        if ($biz['performance_testing.enabled']) {
+            return ;
+        }
         $factory = $biz['ratelimiter.factory'];
         $limiter = $factory('drag_captcha', 100, 3600);
         $remain = $limiter->check($limitKey);

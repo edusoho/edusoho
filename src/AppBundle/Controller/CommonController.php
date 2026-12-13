@@ -115,6 +115,7 @@ class CommonController extends BaseController
                 'userId' => $user['id'],
                 'duration' => 3600 * 24 * 30,
                 'times' => 1,
+                'data' => array('client' => 'qrcode'),
             );
 
             $token = $this->getTokenService()->makeToken('mobile_login', $tokenFields);

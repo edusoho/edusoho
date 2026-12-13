@@ -1,0 +1,47 @@
+{% extends 'my/layout.html.twig' %}
+{% import 'macro.html.twig' as web_macro %}
+
+{% block title %}{{ 'registration.my_records'|trans }} - {{ parent() }}{% endblock %}
+
+{% block main %}
+  <div class="panel panel-default registration-record-panel">
+    <div class="panel-heading"><h1 class="panel-title">{{ 'registration.my_records'|trans }}</h1></div>
+    <div class="panel-body">
+      {% if records %}
+        <div class="table-responsive">
+          <table class="table registration-record-table">
+            <thead>
+              <tr>
+                <th>{{ 'registration.record.project'|trans }}</th>
+                <th>{{ 'registration.record.no'|trans }}</th>
+                <th>{{ 'registration.record.submitted_time'|trans }}</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for record in records %}
+                <tr>
+                  <td>
+                    <strong>{{ record.projectTitle|default('registration.record.project_unavailable'|trans) }}</strong>
+                    {% if record.typeName %}<div class="text-muted text-sm">{{ record.typeName }}</div>{% endif %}
+                  </td>
+                  <td>{{ record.recordNo }}</td>
+                  <td>{{ record.createdTime|date('Y-m-d H:i') }}</td>
+                  <td class="text-right">
+                    <a href="{{ path('my_registration_record_show', {recordNo: record.recordNo}) }}">{{ 'registration.view_details'|trans }}</a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {{ web_macro.paginator(paginator) }}
+      {% else %}
+        <div class="registration-empty">
+          <p>{{ 'registration.record.empty'|trans }}</p>
+          <a class="btn btn-primary" href="{{ path('homepage') }}">{{ 'registration.record.browse'|trans }}</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

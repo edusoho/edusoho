@@ -19,7 +19,7 @@ class ItemBankExerciseFilter extends Filter
         'categoryId', 'cover', 'studentNum', 'joinEnable', 'expiryMode', 'expiryDays', 'expiryStartDate', 'expiryEndDate',
         'isFree', 'price', 'originPrice', 'ratingNum', 'rating',
         'recommended', 'recommendedSeq', 'recommendedTime', 'createdTime', 'updatedTime', 'access', 'isMember', 'contractId', 'needSignContract',
-        'isContractSigned', 'contract', 'updatedUser', 'category', 'aiTeacherDomain', 'hidePrice', 'isAgentActive', 'agentDomainId',
+        'isContractSigned', 'contract', 'updatedUser', 'category', 'aiTeacherDomain', 'assessmentTypes', 'hidePrice', 'isAgentActive', 'agentDomainId', 'assistantName', 'assistantAvatar',
     ];
 
     protected function publicFields(&$data)

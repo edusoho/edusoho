@@ -107,6 +107,10 @@ class SystemCrontabInitializer
                 'expression' => '0 * * * *',
                 'class' => 'Biz\User\Job\DeleteExpiredTokenJob',
             ],
+            'Registration_ExportCleanupJob' => [
+                'expression' => '15 * * * *',
+                'class' => 'Biz\Registration\Job\RegistrationExportCleanupJob',
+            ],
             'SessionGcJob' => [
                 'expression' => '0 * * * *',
                 'class' => 'Codeages\Biz\Framework\Session\Job\SessionGcJob',

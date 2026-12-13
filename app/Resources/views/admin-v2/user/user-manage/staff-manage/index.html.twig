@@ -51,7 +51,11 @@
 
     <div class="form-group">
       <select id="keywordUserType" name="userStatus" class="form-control">
-        {{ select_options(dict('userStatus'), app.request.query.get('userStatus'), 'admin.user.manage.form.staff_status_option.default'|trans) }}
+        {{ select_options({
+          all: 'admin.user.manage.form.staff_status_option.all'|trans,
+          locked: 'admin.user.manage.form.staff_status_option.locked'|trans,
+          unlock: 'admin.user.manage.form.staff_status_option.unlock'|trans
+        }, app.request.query.get('userStatus'), 'admin.user.manage.form.staff_status_option.default'|trans) }}
       </select>
     </div>
 
@@ -72,7 +76,7 @@
       {% set smsSetting = setting('cloud_sms.sms_secondary_verification_export')|default('on') %}
       {% if (smsSetting == 'on' or smsSetting == 1) %}
         <button class="btn btn-primary mhs" type="button" id="student-add-btn" data-toggle="modal" data-target="#modal"
-                data-url="{{ path('admin_v2_secondary_verification', {exportFileName:'user', targetFormId: 'order-search-form'}) }}">{{ 'plugin.admin.user.manage.form.user_student_export_btn'|trans }}</button>
+                data-url="{{ path('admin_v2_secondary_verification', app.request.query.all|merge({exportFileName:'user', targetFormId: 'order-search-form'})) }}">{{ 'plugin.admin.user.manage.form.user_student_export_btn'|trans }}</button>
       {% else %}
         <a class="btn btn-primary mhs" id="user-export" data-toggle="modal" data-target="#modal"
            data-url="{{ path('admin_v2_user_export') }}">{{ 'plugin.admin.user.manage.form.user_staff_export_btn'|trans }}</a>

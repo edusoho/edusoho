@@ -124,7 +124,7 @@
         <span v-if="record.section_name === t('material')"
           >{{ text }}{{ t("subCountNumber") }}</span
         >
-        <span v-else>{{ text }}{{ t("countNumber") }}</span>
+        <span v-else>{{ t("itemEngine.questionCount")(text) }}</span>
       </template>
 
       <template slot="right_question_num" slot-scope="text, record">
@@ -134,9 +134,9 @@
         >
           ？</span
         >
-        <span v-else class="ibs-success-color"
-          >{{ text }}{{ t("countNumber") }}</span
-        >
+        <span v-else class="ibs-success-color">{{
+          t("itemEngine.questionCount")(text)
+        }}</span>
       </template>
 
       <template slot="wrong_question_num" slot-scope="text, record">
@@ -146,15 +146,16 @@
         >
           ？</span
         >
-        <span v-else class="ibs-danger-color"
-          >{{ text + Number(record.part_right_question_num)
-          }}{{ t("countNumber") }}</span
-        >
+        <span v-else class="ibs-danger-color">{{
+          t("itemEngine.questionCount")(
+            Number(text) + Number(record.part_right_question_num)
+          )
+        }}</span>
       </template>
 
       <template slot="no_answer_question_num" slot-scope="text, record">
         <span v-if="Number(record.reviewing_question_num)"> ？</span>
-        <span v-else>{{ text }}{{ t("countNumber") }}</span>
+        <span v-else>{{ t("itemEngine.questionCount")(text) }}</span>
       </template>
     </a-table>
 

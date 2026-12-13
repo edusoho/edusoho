@@ -93,10 +93,40 @@
           {{'user.settings.verification.notice_content'|trans|raw}}
         </div>
       </div>
+      {% if realNameAgreement.enabled|default(0) %}
+        <div class="col-md-11">
+          <div class="form-group cd-form-group real-name-agreement-confirm">
+            <input type="checkbox" id="agreementAccepted" name="agreementAccepted" value="1"
+                   data-msg-required="{{ 'user.settings.verification.agreement_required'|trans({'%title%': realNameAgreement.title}) }}">
+            <span class="real-name-agreement-confirm__text">
+              <label for="agreementAccepted">{{ 'user.settings.verification.agreement_read'|trans }}</label><a href="#real-name-agreement-modal" data-toggle="modal" aria-haspopup="dialog">《{{ realNameAgreement.title }}》</a>
+            </span>
+            {% if agreementError|default('') %}
+              <p class="form-error-message js-agreement-server-error" role="alert">{{ agreementError }}</p>
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
       <div class="col-md-5">
         <button type="submit" class="btn cd-btn cd-btn-primary cd-btn-lg" data-loading-text="{{ 'form.btn.submit.submiting'|trans }}">{{'form.btn.submit'|trans}}</button>
       </div>
       <input type="hidden" name="_csrf_token" value="{{ csrf_token('site') }}">
     </form>
+    {% if realNameAgreement.enabled|default(0) %}
+      <div class="modal fade real-name-agreement-modal" id="real-name-agreement-modal" tabindex="-1" role="dialog" aria-labelledby="real-name-agreement-title">
+        <div class="modal-dialog" role="document">
+          <div class="modal-content">
+            <div class="modal-header">
+              <button type="button" class="close" data-dismiss="modal" aria-label="{{ 'user.settings.verification.agreement_close'|trans }}"><span aria-hidden="true">&times;</span></button>
+              <h4 class="modal-title" id="real-name-agreement-title">{{ realNameAgreement.title }}</h4>
+            </div>
+            <div class="modal-body">{{ realNameAgreement.content|raw }}</div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-default" data-dismiss="modal">{{ 'user.settings.verification.agreement_close'|trans }}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endif %}
   {% endif %}
 {% endblock %}

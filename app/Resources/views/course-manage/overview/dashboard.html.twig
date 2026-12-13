@@ -1,4 +1,15 @@
 <!-- 概览 -->
+{% if memberStatus is defined %}
+    <div class="mlm mbm">
+        <div class="btn-group btn-group-sm" role="group" aria-label="{{ 'course.dashboard.learner_scope'|trans }}">
+            {% for scope, label in {active: 'course.dashboard.learner_scope.active', all: 'student.learning_status.all'} %}
+                <a class="btn {{ scope == memberStatus ? 'btn-primary' : 'btn-default' }}"
+                   {% if scope == memberStatus %}aria-current="true"{% endif %}
+                   href="{{ path('course_set_manage_course_overview', {courseSetId: course.courseSetId, courseId: course.id, memberStatus: scope}) }}">{{ label|trans }}</a>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}
 <div class="dashboard row">
     <div class="col-xs-4 item bottom-border">
         <span class="number">{{ summary.studentNum }}

@@ -24,6 +24,8 @@ class XAuthTokenAuthenticationListener extends BaseAuthenticationListener
         if (null === $rawToken = $this->getUserService()->getToken('mobile_login', $tokenInHeader)) {
             throw UserException::NOTFOUND_TOKEN();
         }
+        $this->checkAppVersionLimit($request, $rawToken);
+
         $user = $this->getUserService()->getUser($rawToken['userId']);
         if (RoleHelper::isStaff($user['roles']) && !PasswordValidator::isStrongLevel($user['passwordUpgraded'])) {
             throw UserException::NOTFOUND_TOKEN();

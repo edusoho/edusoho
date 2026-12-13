@@ -45,6 +45,48 @@ class ActivityLearnRecordDaoTest extends BaseTestCase
         self::assertEquals($record3, $result2);
     }
 
+    public function testSearchByStudentVideoWatchDetailConditions()
+    {
+        $currentTime = time();
+        $record1 = $this->getActivityLearnRecordDao()->create($this->getDefaultMockFields([
+            'userId' => 7,
+            'taskId' => 11,
+            'activityId' => 21,
+            'courseId' => 31,
+            'flowSign' => 'flow-for-video-task',
+            'startTime' => $currentTime,
+            'endTime' => $currentTime + 10,
+        ]));
+        $record2 = $this->getActivityLearnRecordDao()->create($this->getDefaultMockFields([
+            'userId' => 7,
+            'taskId' => 11,
+            'activityId' => 21,
+            'courseId' => 31,
+            'flowSign' => 'flow-for-video-task',
+            'startTime' => $currentTime + 10,
+            'endTime' => $currentTime + 20,
+        ]));
+        $this->getActivityLearnRecordDao()->create($this->getDefaultMockFields([
+            'userId' => 8,
+            'taskId' => 11,
+            'activityId' => 21,
+            'courseId' => 31,
+            'flowSign' => 'flow-for-video-task',
+            'startTime' => $currentTime + 20,
+            'endTime' => $currentTime + 30,
+        ]));
+
+        $records = $this->getActivityLearnRecordDao()->search([
+            'userId' => 7,
+            'taskId' => 11,
+            'activityId' => 21,
+            'courseId' => 31,
+            'flowSign' => 'flow-for-video-task',
+        ], ['startTime' => 'ASC'], 0, 10);
+
+        self::assertEquals([$record1['id'], $record2['id']], array_column($records, 'id'));
+    }
+
     protected function getDefaultMockFields($customFields = [])
     {
         return array_merge([

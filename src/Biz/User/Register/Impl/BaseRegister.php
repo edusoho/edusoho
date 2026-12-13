@@ -24,6 +24,11 @@ abstract class BaseRegister
             $registration['type'] = 'default';
         }
 
+        // 真实姓名允许中间空格，首尾空格在保存前统一去掉
+        if (isset($registration['truename'])) {
+            $registration['truename'] = trim($registration['truename']);
+        }
+
         $this->validate($registration);
         list($user, $registration) = $this->createUser($registration);
         $this->createUserProfile($registration, $user);

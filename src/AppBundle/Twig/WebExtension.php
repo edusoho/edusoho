@@ -145,6 +145,8 @@ class WebExtension extends \Twig_Extension
             new \Twig_SimpleFunction('avatar_path', [$this, 'avatarPath']),
             new \Twig_SimpleFunction('object_load', [$this, 'loadObject']),
             new \Twig_SimpleFunction('setting', [$this, 'getSetting']),
+            new \Twig_SimpleFunction('lms_learning_entry_name', [$this, 'getLmsLearningEntryName']),
+            new \Twig_SimpleFunction('lms_console_entry_name', [$this, 'getLmsConsoleEntryName']),
             new \Twig_SimpleFunction('set_price', [$this, 'getSetPrice']),
             new \Twig_SimpleFunction('percent', [$this, 'calculatePercent']),
             new \Twig_SimpleFunction('category_choices', [$this, 'getCategoryChoices']),
@@ -823,6 +825,7 @@ class WebExtension extends \Twig_Extension
             );
         }
 
+
         $config = [
             'appId' => $key,
             'timestamp' => time(),
@@ -913,7 +916,7 @@ class WebExtension extends \Twig_Extension
 
     public function isMicroMessenger()
     {
-        return false !== strpos($this->requestStack->getMasterRequest()->headers->get('User-Agent'), 'MicroMessenger');
+        return DeviceToolkit::isMicroMessenger($this->requestStack->getMasterRequest()->headers->get('User-Agent', ''));
     }
 
     public function isUCBrowse()
@@ -1469,18 +1472,51 @@ class WebExtension extends \Twig_Extension
         return $kernel->createService('Content:FileService')->parseFileUri($uri);
     }
 
-    public function getFilePath($uri, $default = '', $absolute = false)
+    /**
+     * 将文件的内部存储 URI 转换为可访问的 URL。
+     *
+     * 输入示例（数据库 file 表中的 uri 字段）：
+     *   public://system/2025/11-19/16055643b482496614.png
+     *
+     * 输出示例（转换后的 URL）：
+     *   /files/system/2025/11-19/16055643b482496614.png
+     *
+     * @param string      $uri       文件的内部存储路径（如：public://system/...）
+     * @param string|null $default   默认文件名（例如：avatar.png）。当 $uri 无效时返回该默认文件。
+     * @param bool        $absolute  是否返回绝对 URL，默认 false。
+     *                               - false：返回相对路径，如：
+     *                                 /files/system/2025/11-19/16055643b482496614.png
+     *                               - true：返回绝对路径，如：
+     *                                 https://www.myschool.com/files/system/2025/11-19/16055643b482496614.png
+     * @param string      $useCdn    控制是否使用 CDN，可选值：
+     *                               - "auto"：自动（若系统开启 CDN 则返回 CDN 地址）
+     *                               - "no"：不使用 CDN
+     *                               当为 auto 且开启 CDN 时返回示例：
+     *                               //sce9a9b7c1d7m6-sb-qn.qiqiuyun.net/files/system/2025/11-19/16055643b482496614.png
+     *
+     * @return string  转换后的可访问 URL
+     */
+    public function getFilePath($uri, $default = '', $absolute = false, $useCdn = 'auto')
     {
         $assets = $this->container->get('assets.default_package_util');
         $request = $this->requestStack->getMasterRequest();
 
         if (empty($uri)) {
-            $url = $assets->getUrl('assets/img/default/'.$default);
-
-            // $url = $request->getBaseUrl() . '/assets/img/default/' . $default;
-
-            if ($absolute) {
-                $url = $request->getSchemeAndHttpHost().$url;
+            $path = 'assets/img/default/'.$default;
+            
+            if ('no' === $useCdn) {
+                // 不使用CDN，直接使用站点地址
+                $baseUrl = $request->getBaseUrl();
+                $url = rtrim($baseUrl, '/').'/'.ltrim($path, '/');
+                if ($absolute) {
+                    $url = $request->getSchemeAndHttpHost().$url;
+                }
+            } else {
+                // 自动模式：使用assets服务，它会根据CDN配置自动处理
+                $url = $assets->getUrl($path);
+                if ($absolute) {
+                    $url = $request->getSchemeAndHttpHost().$url;
+                }
             }
 
             return $url;
@@ -1493,12 +1529,22 @@ class WebExtension extends \Twig_Extension
         $uri = $this->parseFileUri($uri);
 
         if ('public' == $uri['access']) {
-            $url = rtrim($this->container->getParameter('topxia.upload.public_url_path'), ' /').'/'.$uri['path'];
-            $url = ltrim($url, ' /');
-            $url = $assets->getUrl($url);
-
-            if ($absolute) {
-                $url = $request->getSchemeAndHttpHost().$url;
+            $path = rtrim($this->container->getParameter('topxia.upload.public_url_path'), ' /').'/'.$uri['path'];
+            $path = ltrim($path, ' /');
+            
+            if ('no' === $useCdn) {
+                // 不使用CDN，直接使用站点地址
+                $baseUrl = $request->getBaseUrl();
+                $url = rtrim($baseUrl, '/').'/'.ltrim($path, '/');
+                if ($absolute) {
+                    $url = $request->getSchemeAndHttpHost().$url;
+                }
+            } else {
+                // 自动模式：使用assets服务，它会根据CDN配置自动处理
+                $url = $assets->getUrl($path);
+                if ($absolute) {
+                    $url = $request->getSchemeAndHttpHost().$url;
+                }
             }
 
             return $url;
@@ -1695,12 +1741,22 @@ class WebExtension extends \Twig_Extension
         $cdnUrl = $cdn->get($package);
 
         if ($cdnUrl) {
-            $isSecure = $this->requestStack->getMasterRequest()->isSecure();
-            $protocal = $isSecure ? 'https:' : 'http:';
-            $path = $protocal.$cdnUrl.$path;
+            $request = $this->requestStack->getMasterRequest();
+
+            // 在 CLI 等无 HTTP 请求环境下，$request 可能为 null，避免调用 isSecure() 报错
+            if ($request) {
+                $isSecure = $request->isSecure();
+                $protocal = $isSecure ? 'https:' : 'http:';
+                $path = $protocal.$cdnUrl.$path;
+            } else {
+                // 没有请求对象时，仅拼接 CDN 域名和路径（不加协议，交给调用方或浏览器处理）
+                $path = $cdnUrl.$path;
+            }
         } elseif ($absolute) {
             $request = $this->requestStack->getMasterRequest();
-            $path = $request->getSchemeAndHttpHost().$path;
+            if ($request) {
+                $path = $request->getSchemeAndHttpHost().$path;
+            }
         }
 
         return $path;
@@ -2026,6 +2082,25 @@ class WebExtension extends \Twig_Extension
         return $source;
     }
 
+    public function getLmsLearningEntryName()
+    {
+        return \AppBundle\Common\LmsLearningEntryToolkit::resolveName(
+            $this->getSetting('lms', []), $this->getSetting('magic', []),
+            $this->container->get('request_stack')->getCurrentRequest()->getLocale()
+        );
+    }
+
+    public function getLmsConsoleEntryName()
+    {
+        $request = $this->container->get('request_stack')->getCurrentRequest();
+        $locale = $request ? $request->getLocale() : 'zh_CN';
+
+        return \AppBundle\Common\LmsLearningEntryToolkit::resolveConsoleName(
+            $this->getSetting('lms', []),
+            $locale
+        );
+    }
+
     public function getSetting($name, $default = null)
     {
         return $this->createService('System:SettingService')->node($name, $default);
@@ -2302,26 +2377,7 @@ class WebExtension extends \Twig_Extension
 
     public function getLoginEmailAddress($email)
     {
-        $dress = explode('@', $email);
-        $dress = strtolower($dress[1]);
-        $emailAddressMap = [
-            'gmail.com' => 'mail.google.com',
-            'vip.qq.com' => 'mail.qq.com',
-            'vip.163.com' => 'vip.163.com',
-            'vip.sina.com' => 'mail.sina.com.cn',
-            'foxmail.com' => 'mail.qq.com',
-            'hotmail.com' => 'www.hotmail.com',
-            '188.com' => 'www.188.com',
-            '139.com' => 'mail.10086.cn',
-            '126.com' => 'www.126.com',
-            'yeah.net' => 'yeah.net',
-        ];
-
-        if (!empty($emailAddressMap[$dress])) {
-            return 'http://'.$emailAddressMap[$dress];
-        }
-
-        return 'http://mail.'.$dress;
+        return UserToolkit::getEmailLoginUrl($email);
     }
 
     public function getCloudSdkUrl($type)

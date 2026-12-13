@@ -9,7 +9,7 @@ import Api from '@/api';
  *    imgUrl        (必填)   分享的小logo图片的地址
  *    link          (必填)   点击跳转的链接
  */
-const initShare = ({ title, desc, imgUrl, link }) => {
+const initShare = ({ title, desc, imgUrl, link, isCurrent = () => true }) => {
 
   const shareLink =
     window.location.href.split('#')[0].replace(/index.html/, 'redirect.html') +
@@ -19,6 +19,7 @@ const initShare = ({ title, desc, imgUrl, link }) => {
     url: window.location.href.split('#')[0],
   };
   Api.wechatJsSdkConfig({ params }).then(res => {
+    if (!isCurrent()) return;
     wx.config({
       // debug: true, // 开启调试模式,调用的所有api的返回值会在客户端alert出来，若要查看传入的参数，可以在pc端打开，参数信息会通过log打出，仅在pc端时才会打印。
       appId: res.appId, // 必填，公众号的唯一标识
@@ -28,6 +29,7 @@ const initShare = ({ title, desc, imgUrl, link }) => {
       jsApiList: res.jsApiList, // 必填，需要使用的JS接口列表
     });
     wx.ready(() => {
+      if (!isCurrent()) return;
       // 分享好友设置
       wx.updateAppMessageShareData({
         title,

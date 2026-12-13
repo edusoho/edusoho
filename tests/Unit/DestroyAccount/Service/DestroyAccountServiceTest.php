@@ -57,6 +57,29 @@ class DestroyAccountServiceTest extends BaseTestCase
         $this->assertEquals(1, $result['userId']);
     }
 
+    public function testGetLastDestroyAccountRecordByUserId()
+    {
+        $firstRecord = $this->createDestroyAccountRecord();
+        $this->getDestroyAccountRecordService()->rejectDestroyAccountRecord($firstRecord['id'], '资料不完整');
+
+        $secondRecord = $this->createDestroyAccountRecord('这是个多余的账号');
+
+        $result = $this->getDestroyAccountRecordService()->getLastDestroyAccountRecordByUserId(1);
+        $this->assertEquals($secondRecord['id'], $result['id']);
+        $this->assertEquals('audit', $result['status']);
+    }
+
+    public function testGetLastDestroyAccountRecordByUserIdWhenRejected()
+    {
+        $record = $this->createDestroyAccountRecord();
+        $this->getDestroyAccountRecordService()->rejectDestroyAccountRecord($record['id'], '不允许注销');
+
+        $result = $this->getDestroyAccountRecordService()->getLastDestroyAccountRecordByUserId(1);
+        $this->assertEquals($record['id'], $result['id']);
+        $this->assertEquals('rejected', $result['status']);
+        $this->assertEquals('不允许注销', $result['rejectedReason']);
+    }
+
     public function testCancelDestroyAccountRecord()
     {
         $this->createDestroyAccountRecord();
@@ -89,12 +112,12 @@ class DestroyAccountServiceTest extends BaseTestCase
         $this->assertEquals(1, $result);
     }
 
-    private function createDestroyAccountRecord()
+    private function createDestroyAccountRecord($reason = '释放手机号')
     {
         $fields = array(
             'userId' => 1,
             'nickname' => 'test',
-            'reason' => '释放手机号',
+            'reason' => $reason,
             'status' => 'audit',
             'ip' => '127.0.0.1',
         );

@@ -44,4 +44,151 @@ const GetUrlParam = paraName => {
   return '';
 };
 
-export { debounce, throttle, GetUrlParam };
+const bindPlayerPlaybackRateChange = player => {
+  const handlePlaybackRateChange = event => {
+    const target = event.target;
+    if (
+      !target ||
+      target.id !== 'setPlaybackRate' ||
+      !target.classList.contains('es-player-select') ||
+      !player ||
+      typeof player.setPlaybackRate !== 'function'
+    ) {
+      return;
+    }
+
+    player.setPlaybackRate(target.value);
+  };
+
+  document.addEventListener('change', handlePlaybackRateChange);
+
+  return () => {
+    document.removeEventListener('change', handlePlaybackRateChange);
+  };
+};
+
+let activePlayerSelectModalOwner = null;
+
+const getPlayerSelectModalActionTarget = target => {
+  if (!target || typeof target.closest !== 'function') {
+    return target;
+  }
+
+  const overlay = target.closest('.es-player-overlay');
+  if (overlay) {
+    return overlay;
+  }
+
+  const confirm = target.closest('.es-player-cbox');
+  if (confirm) {
+    return confirm;
+  }
+
+  const confirmButton = target.closest('.es-player-dialog-buttons button');
+  return confirmButton
+    ? confirmButton.querySelector('.es-player-cbox')
+    : target;
+};
+
+const stabilizePlayerSelectModal = () => {
+  const container = document.getElementById('es-player-dialog-container');
+  if (!container) {
+    return;
+  }
+
+  // Keep the fixed container as the viewport reference. Applying a transform
+  // here makes iOS Safari constrain the fixed overlay to the container margins.
+  container.style.isolation = 'isolate';
+  container.style.pointerEvents = 'auto';
+
+  const overlay = container.querySelector('.es-player-overlay');
+  if (overlay) {
+    overlay.style.position = 'fixed';
+    overlay.style.top = '0';
+    overlay.style.right = '0';
+    overlay.style.bottom = '0';
+    overlay.style.left = '0';
+    overlay.style.pointerEvents = 'auto';
+  }
+
+  const dialog = container.querySelector('.es-player-dialog');
+  if (dialog) {
+    dialog.style.webkitTransform = 'translate3d(0, 0, 0)';
+    dialog.style.transform = 'translate3d(0, 0, 0)';
+    dialog.style.zIndex = '2';
+  }
+
+  const confirmButton = container.querySelector('.es-player-dialog-buttons button');
+  if (confirmButton) {
+    confirmButton.style.position = 'relative';
+    confirmButton.style.zIndex = '3';
+    confirmButton.style.pointerEvents = 'auto';
+    confirmButton.style.touchAction = 'manipulation';
+  }
+};
+
+const guardPlayerSelectModalOwner = Player => {
+  const prototype = Player && Player.prototype;
+  if (
+    !prototype ||
+    typeof prototype.initSelectModalHandler !== 'function' ||
+    typeof prototype.selectModalClick !== 'function' ||
+    prototype.selectModalClick.isSelectModalOwnerGuarded
+  ) {
+    return;
+  }
+
+  const initSelectModalHandler = prototype.initSelectModalHandler;
+  const selectModalClick = prototype.selectModalClick;
+  const guardedSelectModalClick = function(event) {
+    const target = getPlayerSelectModalActionTarget(event && event.target);
+    const className = target && target.className;
+    const isSelectModalAction =
+      className === 'es-player-cbox' || className === 'es-player-overlay';
+
+    if (isSelectModalAction && activePlayerSelectModalOwner !== this) {
+      return;
+    }
+
+    if (target && event && target !== event.target) {
+      return selectModalClick.call(this, { target });
+    }
+
+    return selectModalClick.call(this, event);
+  };
+
+  guardedSelectModalClick.isSelectModalOwnerGuarded = true;
+  prototype.selectModalClick = guardedSelectModalClick;
+  prototype.initSelectModalHandler = function() {
+    const result = initSelectModalHandler.call(this);
+
+    if (typeof this.on === 'function') {
+      this.on('popSelectModal', () => {
+        activePlayerSelectModalOwner = this;
+        stabilizePlayerSelectModal();
+      });
+    }
+
+    return result;
+  };
+};
+
+const normalizePlayerTextTrackIndex = player => {
+  if (!player || typeof player.setTextTrack !== 'function') {
+    return;
+  }
+
+  const setTextTrack = player.setTextTrack.bind(player);
+  player.setTextTrack = trackIndex => setTextTrack(Number(trackIndex));
+};
+
+export {
+  debounce,
+  throttle,
+  GetUrlParam,
+  bindPlayerPlaybackRateChange,
+  getPlayerSelectModalActionTarget,
+  guardPlayerSelectModalOwner,
+  normalizePlayerTextTrackIndex,
+  stabilizePlayerSelectModal,
+};

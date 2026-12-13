@@ -50,6 +50,48 @@ class UserServiceTest extends BaseTestCase
         $this->assertFalse(in_array($registeredUser2['id'], $user));
     }
 
+    public function testGetUserIdsByKeywordWithProfileTruename()
+    {
+        $registeredUser1 = $this->getUserService()->register([
+            'nickname' => 'truename_search_user_1',
+            'password' => 'test_password',
+            'email' => 'truename_search_user_1@example.com',
+        ]);
+        $registeredUser2 = $this->getUserService()->register([
+            'nickname' => 'truename_search_user_2',
+            'password' => 'test_password',
+            'email' => 'truename_search_user_2@example.com',
+        ]);
+        $this->getUserService()->updateUserProfile($registeredUser1['id'], ['truename' => '同名学员']);
+        $this->getUserService()->updateUserProfile($registeredUser2['id'], ['truename' => '同名学员']);
+
+        $userIds = $this->getUserService()->getUserIdsByKeyword('同名学员');
+
+        $this->assertContains($registeredUser1['id'], $userIds);
+        $this->assertContains($registeredUser2['id'], $userIds);
+        $this->assertCount(2, $userIds);
+        $this->assertEquals([-1], $this->getUserService()->getUserIdsByKeyword('不存在的真实姓名'));
+    }
+
+    public function testGetUserIdsByKeywordMergesProfileTruenameForEmailAndMobileKeywords()
+    {
+        $emailTruenameUser = $this->getUserService()->register([
+            'nickname' => 'email_truename_user',
+            'password' => 'test_password',
+            'email' => 'email_truename_user@example.com',
+        ]);
+        $mobileTruenameUser = $this->getUserService()->register([
+            'nickname' => 'mobile_truename_user',
+            'password' => 'test_password',
+            'email' => 'mobile_truename_user@example.com',
+        ]);
+        $this->getUserService()->updateUserProfile($emailTruenameUser['id'], ['truename' => 'realname@example.com']);
+        $this->getUserService()->updateUserProfile($mobileTruenameUser['id'], ['truename' => '13912345678']);
+
+        $this->assertContains($emailTruenameUser['id'], $this->getUserService()->getUserIdsByKeyword('realname@example.com'));
+        $this->assertContains($mobileTruenameUser['id'], $this->getUserService()->getUserIdsByKeyword('13912345678'));
+    }
+
     /**
      * @group current
      */
@@ -502,6 +544,39 @@ class UserServiceTest extends BaseTestCase
 
         $foundUsers = $this->getUserService()->searchUsers(['email' => 'user2@user2.com'], ['createdTime' => 'DESC'], 0, 10);
         $this->assertEquals(1, count($foundUsers));
+    }
+
+    public function testSearchAndCountUsersByProfileTruenameKeywordCondition()
+    {
+        $user1 = $this->createUser('truenamekeyworduser1');
+        $user2 = $this->createUser('truenamekeyworduser2');
+        $this->getUserService()->updateUserProfile($user1['id'], ['truename' => '导出姓名']);
+        $this->getUserService()->updateUserProfile($user2['id'], ['truename' => '导出姓名']);
+
+        $conditions = ['keywordType' => 'truename', 'keyword' => '导出姓名'];
+        $users = $this->getUserService()->searchUsers($conditions, ['createdTime' => 'DESC'], 0, 10);
+        $actualUserIds = ArrayToolkit::column($users, 'id');
+        sort($actualUserIds);
+        $expectedUserIds = [$user1['id'], $user2['id']];
+        sort($expectedUserIds);
+
+        $this->assertEquals(2, $this->getUserService()->countUsers($conditions));
+        $this->assertEquals(2, $this->getUserService()->countUsers(['truename' => '导出姓名']));
+        $this->assertEquals($expectedUserIds, $actualUserIds);
+    }
+
+    public function testSearchUsersByProfileTruenameKeepsOtherConditions()
+    {
+        $matchedUser = $this->createUser('truenamefilteruser1');
+        $filteredUser = $this->createUser('truenamefilteruser2');
+        $this->getUserService()->updateUserProfile($matchedUser['id'], ['truename' => '条件姓名']);
+        $this->getUserService()->updateUserProfile($filteredUser['id'], ['truename' => '条件姓名']);
+
+        $conditions = ['keywordType' => 'truename', 'keyword' => '条件姓名', 'email' => $matchedUser['email']];
+        $users = $this->getUserService()->searchUsers($conditions, ['createdTime' => 'DESC'], 0, 10);
+
+        $this->assertEquals(1, $this->getUserService()->countUsers($conditions));
+        $this->assertEquals([$matchedUser['id']], ArrayToolkit::column($users, 'id'));
     }
 
     public function testSearchUsersWithOneParamterAndResultEqualsEmpty()

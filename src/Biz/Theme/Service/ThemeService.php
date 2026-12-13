@@ -18,6 +18,12 @@ interface ThemeService
 
     public function saveConfirmConfig();
 
+    public function saveConfigDirect($name, $config);
+
+    public function saveConfirmConfigDirect($name, $config);
+
+    public function getConfirmConfigDirect($name);
+
     public function resetConfig();
 
     public function resetCurrentConfig();

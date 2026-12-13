@@ -1,15 +1,23 @@
 export default {
   methods: {
     initAIAgentSdk(token, chatMetaData, bottom, right, draggable = false) {
+      const {
+        assistantName = '小知老师',
+        assistantAvatar = `${window.location.origin}/static-dist/app/img/ai-agent/default-avatar.png`,
+        ...chatMetadata
+      } = chatMetaData;
       const sdk = new window.AgentSDK({
         token: token,
-        uiIframeSrc: `${window.location.origin}/static-dist/libs/agent-web-sdk/ui/index.html`,
+        uiIframeSrc: `${window.location.origin}/static-dist/libs/agent-web-sdk/1.2.7/ui/index.html`,
+        apiBaseUrl: this.$store.state.developerSettings.aiApiServer,
         bottom: bottom,
         right: right,
         draggable: draggable,
+        assistantName: assistantName,
+        assistantAvatar: assistantAvatar,
       });
-      chatMetaData.workerUrl = `${window.location.origin}/agent_worker`;
-      sdk.setChatMetadata(chatMetaData);
+      chatMetadata.workerUrl = `${window.location.origin}/agent_worker`;
+      sdk.setChatMetadata(chatMetadata);
       sdk.on('clickLink', (data) => {
         const regex = /\/course\/(\d+)\/task\/(\d+)/;
         const matches = data.match(regex);

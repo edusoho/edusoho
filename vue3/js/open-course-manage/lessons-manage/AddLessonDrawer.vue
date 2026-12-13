@@ -140,7 +140,7 @@ const pagination = {
 async function searchReplay() {
   const searchQuery = {replayTagId: searchParams.replayTagId, keywordType: searchParams.keywordType, keyword: searchParams.keyword, offset: (pagination.current - 1) * pagination.pageSize, limit: pagination.pageSize};
   replays.loading = true;
-  const { data, paging } = await Api.liveReplay.searchLiveReplay(searchQuery);
+  const { data, paging } = await Api.liveReplay.search(searchQuery);
   pagination.total = paging.total;
   replays.loading = false;
   replays.data = data;
@@ -220,7 +220,7 @@ function handleSave() {
         if (isEdit) {
           await Api.openCourse.updateLesson(props.courseId, formState.editId, params);
         } else {
-          await Api.openCourse.createLesson(props.courseId, params);
+          await Api.openCourse.addLesson(props.courseId, params);
         }
       } finally {
         saveBtnLoading.value = false;
@@ -248,7 +248,7 @@ function handleReset() {
 
 const replayTagOptions = ref([]);
 async function fetchReplayTagOptions() {
-  const tags = await Api.tag.getTag();
+  const tags = await Api.tag.search();
   replayTagOptions.value = tags.map(item => ({
     value: item.id,
     label: item.name,

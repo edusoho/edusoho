@@ -1,0 +1,105 @@
+.mt-nav-container {
+  display: none;
+
+  @media (min-width: 768px) {
+    display: flex;
+    justify-content: center;
+    background-color: @brand-primary;
+  }
+
+  &__content {
+    width: 1200px;
+    display: flex;
+    column-gap: 24px;
+    flex-wrap: wrap;
+
+    &--first-item {
+      padding: 16px 12px;
+      background-color: white;
+      color: @brand-primary;
+      font-size: 16px;
+      font-style: normal;
+      font-weight: 600;
+      line-height: 24px;
+      cursor: pointer;
+    }
+
+    &--other-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+
+      .mt-text {
+        display: inline;
+        padding: 16px 12px;
+        background-color: @brand-primary;
+        color: white;
+        font-size: 16px;
+        font-style: normal;
+        font-weight: 400;
+        line-height: 24px;
+        cursor: pointer;
+      }
+
+      .mt-dropdown {
+
+        &__btn {
+          border: none;
+          padding: 0;
+          background: none;
+          pointer-events: auto;
+
+          .mt-arrow {
+            width: 22px;
+            height: 22px;
+            cursor: pointer;
+          }
+        }
+
+        &__menu {
+          min-width: 0;
+          padding: 4px;
+          border-radius: 8px;
+          box-shadow: 0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05);
+          outline: none;
+          width: fit-content;
+
+          &--container {
+            display: flex;
+            flex-direction: column;
+            max-height: 400px;
+            overflow-y: auto;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+
+            .mt-item {
+              padding: 5px 12px;
+              color: rgba(0, 0, 0, 0.88);
+              font-size: 14px;
+              cursor: pointer;
+              text-wrap: nowrap;
+              border-radius: 4px;
+
+              &:hover {
+                background-color: rgba(0, 0, 0, 0.04);
+              }
+            }
+
+            .mt-sub-item {
+              padding: 5px 12px 5px 19px;
+              color: rgba(0, 0, 0, 0.88);
+              font-size: 14px;
+              cursor: pointer;
+              text-wrap: nowrap;
+              border-radius: 4px;
+
+              &:hover {
+                background-color: rgba(0, 0, 0, 0.04);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

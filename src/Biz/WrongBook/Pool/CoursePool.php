@@ -6,6 +6,7 @@ use AppBundle\Common\ArrayToolkit;
 use Biz\Activity\Service\ActivityService;
 use Biz\Course\Service\CourseService;
 use Biz\Course\Service\CourseSetService;
+use Biz\System\Service\CacheService;
 use Biz\Task\Service\TaskService;
 use Biz\WrongBook\Dao\WrongQuestionBookPoolDao;
 use Biz\WrongBook\Dao\WrongQuestionCollectDao;
@@ -75,7 +76,7 @@ class CoursePool extends AbstractPool
 
         $collects = $this->getWrongQuestionCollectDao()->findCollectBYPoolId($pool['id']);
         $collectIds = array_unique(ArrayToolkit::column($collects, 'id'));
-        $wrongQuestions = $this->getWrongQuestionService()->searchWrongQuestion(['collect_ids' => $collectIds], [], 0, PHP_INT_MAX);
+        $wrongQuestions = $this->getWrongQuestionService()->findWrongQuestionByCollectIds($collectIds);
         $answerSceneIds = array_unique(ArrayToolkit::column($wrongQuestions, 'answer_scene_id'));
 
         $activitys = [];
@@ -118,48 +119,78 @@ class CoursePool extends AbstractPool
 
     public function buildTargetConditions($targetId, $conditions)
     {
-        $conditions = $this->handleConditions($conditions);
-        $tasks = $this->getCourseTaskService()->searchTasks($conditions, [], 0, PHP_INT_MAX);
-        $pools = $this->getWrongQuestionService()->searchWrongBookPool(['target_type' => 'course', 'target_id' => $targetId], [], 0, PHP_INT_MAX);
-        if(empty($pools)) {
-            return (object)[];
-        }
-        $poolIds = ArrayToolkit::column($pools, 'id');
+        // TODO 先加缓存临时给线上处理， 让线上减少压力， 后续这块必须重构
+        $cacheKey = sprintf('wrong_book:target_conditions:%d:%s', $targetId, md5(json_encode($conditions)));
 
-        $collects = $this->getWrongQuestionCollectDao()->search(['pool_ids' => $poolIds], [], 0, PHP_INT_MAX);
-        if(empty($collects)) {
-            return (object)[];
+        if (empty($conditions['courseId'])) {
+            return ['source' => [], 'tasks' => []];
         }
-        $collectIds = array_unique(ArrayToolkit::column($collects, 'id'));
-        $wrongQuestions = $this->getWrongQuestionService()->searchWrongQuestion(['collect_ids' => $collectIds], [], 0, PHP_INT_MAX);
-        if(empty($wrongQuestions)) {
-            return (object)[];
+
+        $course = $this->getCourseService()->tryManageCourse($conditions['courseId']);
+        if ($targetId != $course['courseSetId']) {
+            return ['source' => [], 'tasks' => []];
+        }
+
+        $cache = $this->getCacheService()->get($cacheKey);
+        if (null !== $cache) {
+            return $cache;
+        }
+
+        $sceneIds = $this->findTargetConditionSceneIds($conditions);
+        if (empty($sceneIds)) {
+            return ['source' => [], 'tasks' => []];
+        }
+
+        $wrongQuestions = $this->getWrongQuestionService()->searchWrongQuestion(
+            ['answer_scene_ids' => $sceneIds],
+            [],
+            0,
+            PHP_INT_MAX,
+            ['answer_scene_id']
+        );
+        if (empty($wrongQuestions)) {
+            return ['source' => [], 'tasks' => []];
         }
         $answerSceneIds = array_unique(ArrayToolkit::column($wrongQuestions, 'answer_scene_id'));
 
         $activitys = [];
         foreach ($answerSceneIds as $answerSceneId) {
             $activity = $this->getActivityService()->getActivityByAnswerSceneId($answerSceneId);
-            if (isset($conditions['courseId']) && $conditions['courseId'] != $activity['fromCourseId']) {
+            if (empty($activity) || $conditions['courseId'] != $activity['fromCourseId']) {
                 continue;
             }
             $activitys[] = $activity;
         }
-        $tasks = ArrayToolkit::index($tasks, 'activityId');
+
         $activityIds = ArrayToolkit::column($activitys, 'id');
         $taskTypes = array_values(array_unique(ArrayToolkit::column($activitys, 'mediaType')));
-
-        $newTasks = [];
-        foreach ($activityIds as $activityId) {
-            if (!empty($tasks[$activityId])) {
-                $newTasks[] = $tasks[$activityId];
-            }
-        }
+        $tasks = empty($activityIds) ? [] : $this->getCourseTaskService()->findTasksByActivityIds($activityIds);
 
         $result['source'] = $taskTypes;
-        $result['tasks'] = $this->handleArray($newTasks, ['id', 'title']);
+        $result['tasks'] = array_values($this->handleArray($tasks, ['id', 'title']));
+
+        $this->getCacheService()->set($cacheKey, $result, time() + 5 * 3600);
 
         return $result;
+    }
+
+    protected function findTargetConditionSceneIds($conditions)
+    {
+        if (empty($conditions['courseMediaType'])) {
+            return $this->findSceneIdsByCourseId($conditions['courseId']);
+        }
+
+        if (!in_array($conditions['courseMediaType'], ['testpaper', 'homework', 'exercise'])) {
+            return [];
+        }
+
+        $activities = $this->getActivityService()->findActivitiesByCourseIdAndType(
+            $conditions['courseId'],
+            $conditions['courseMediaType'],
+            true
+        );
+
+        return $this->generateSceneIds($activities);
     }
 
     protected function handleArray($data, $fields, $type = '')
@@ -274,7 +305,7 @@ class CoursePool extends AbstractPool
      */
     protected function getActivityService()
     {
-        return  $this->biz->service('Activity:ActivityService');
+        return $this->biz->service('Activity:ActivityService');
     }
 
     /**
@@ -299,5 +330,13 @@ class CoursePool extends AbstractPool
     private function getCourseSetService()
     {
         return $this->biz->service('Course:CourseSetService');
+    }
+
+    /**
+     * @return CacheService
+     */
+    protected function getCacheService()
+    {
+        return $this->biz->service('System:CacheService');
     }
 }

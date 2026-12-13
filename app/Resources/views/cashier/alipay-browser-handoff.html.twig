@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>支付宝支付</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; background: #f6f8fa; color: #18243a; }
+    main { display: flex; flex-direction: column; max-width: 440px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; padding: 24px 16px; }
+    h1 { margin: 0 0 24px; font-size: 20px; }
+    .instructions { padding: 22px 12px; border: 1px solid #dce5ef; border-radius: 16px; background: #fff; text-align: center; }
+    .instructions p { margin: 0 0 8px; font-size: 15px; }
+    .instruction-step { display: block; }
+    .indicator { align-self: flex-end; margin: 0 2px 16px 0; color: #1263bf; font-size: 34px; line-height: 1; }
+    .browser { display: inline-flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 12px; color: #1255a0; font-size: 14px; }
+    .browser-icon { position: relative; width: 32px; height: 32px; border: 2px solid currentColor; border-radius: 50%; }
+    .browser-icon::before { content: ''; position: absolute; inset: -2px 7px; border: 2px solid currentColor; border-radius: 50%; }
+    .browser-icon::after { content: ''; position: absolute; top: 13px; right: 0; left: 0; border-top: 2px solid currentColor; }
+    footer { padding-top: 32px; margin-top: auto; text-align: center; }
+    a { color: #1255a0; text-underline-offset: 3px; }
+    @media (max-width: 360px) { .instructions p { font-size: 13px; } }
+  </style>
+</head>
+<body>
+  <main aria-label="支付宝支付">
+    {% if state == 'guide' %}
+      <span class="indicator" aria-hidden="true">↗</span>
+      <section class="instructions" aria-label="在外部浏览器中继续支付">
+        <p><strong>点击微信右上角「···」</strong></p>
+        <p>请选择「在默认浏览器打开」<span class="instruction-step">并前往支付宝完成支付</span></p>
+        <span class="browser"><span class="browser-icon" aria-hidden="true"></span>在默认浏览器中打开</span>
+      </section>
+    {% elseif state == 'paid' %}
+      <h1>支付宝支付</h1>
+      <p>这笔订单已支付，请返回微信查看订单。</p>
+    {% elseif state == 'result' %}
+      <h1>支付宝支付</h1>
+      <p>请返回微信查看订单，支付结果以订单状态为准。</p>
+    {% else %}
+      <h1>支付宝支付</h1>
+      <p>付款链接已失效，请返回微信，在订单中重新发起付款。</p>
+    {% endif %}
+
+    {% if entry %}
+      <footer>
+        <a href="{{ entry == 'h5' ? '/h5/index.html#/my/order' : path('my_orders') }}">我已支付，查看订单</a>
+      </footer>
+    {% endif %}
+  </main>
+</body>
+</html>

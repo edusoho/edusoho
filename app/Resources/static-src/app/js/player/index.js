@@ -3,6 +3,7 @@ import PlayerFactory from './player-factory';
 import EsMessenger from '../../common/messenger';
 import DurationStorage from '../../common/duration-storage';
 import UAParser from 'ua-parser-js';
+import { normalizeTextTracks } from './player-utils';
 
 class Show {
 
@@ -86,7 +87,7 @@ class Show {
       timelimit: this.timelimit,
       enablePlaybackRates: this.enablePlaybackRates,
       disableModeSelection: this.disableModeSelection,
-      disableFullscreen: this.isHlsPlus == 1 && ['mobile', 'tablet'].indexOf(ua.getDevice().type) > -1,
+      disableFullscreen: ['mobile', 'tablet'].indexOf(ua.getDevice().type) > -1,
       videoH5: this.videoH5,
       controlBar: {
         disableVolumeButton: this.disableVolumeButton,
@@ -100,7 +101,7 @@ class Show {
         id: this.userId,
         name: this.userName
       },
-      textTrack: this.transToTextrack(this.subtitles),
+      textTrack: normalizeTextTracks(this.subtitles),
       autoplay: this.autoplay,
       customPos: customPos,
       mediaLength: this.fileLength,
@@ -152,29 +153,6 @@ class Show {
     const activityFinishData = $('#video-content').data('finishData');
 
     return activityFinishType === 'end' && activityFinishData;
-  }
-
-  transToTextrack(subtitles) {
-    let textTracks = [];
-    if (subtitles) {
-      for (let i in subtitles) {
-        let item = {
-          label: subtitles[i].name,
-          src: subtitles[i].url,
-          'default': ('default' in subtitles[i]) ? subtitles[i]['default'] : false
-        };
-        textTracks.push(item);
-      }
-    }
-
-    // set first item to default if no default
-    for (let i in textTracks) {
-      if (textTracks[i]['default']) {
-        return;
-      }
-      textTracks[0]['default'] = true;
-    }
-    return textTracks;
   }
 
   initMesseger() {

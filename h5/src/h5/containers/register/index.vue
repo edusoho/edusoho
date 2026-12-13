@@ -1,7 +1,16 @@
 <template>
   <div class="register">
-    <e-loading v-if="isLoading" />
+    <e-loading
+      v-if="isLoading"
+      :transparent="configReadState === 'pending' || authDisplayState === 'pending' || codeRequestsPending > 0"
+    />
     <span class="register-title">{{ $t('title.registerAccount') }}</span>
+    <e-loading-state
+      :status="configReadState"
+      :rows="0"
+      :label="$t('toast.loading')"
+      :error-text="$t('loading.readFailed')"
+    />
 
     <div class="flex justify-center text-16 mt-40">
       <div v-if="showRegisterModeTabs" class="p-10 mr-40" :class="{'border-b border-blue-500 font-medium': registerType === 'mobile'}" @click="toggleRegisterType('mobile')">手机号注册</div>
@@ -71,7 +80,7 @@
         type="primary"
         @click="clickCodeBtn"
       >
-        {{ $t('btn.sendCode') }}
+        {{ $t(codeRequestsPending ? 'loading.sendingCode' : 'btn.sendCode') }}
         <span v-show="count.showCount">({{ count.num }})</span>
       </van-button>
     </van-field>
@@ -83,6 +92,13 @@
       @click="handleSubmit"
       >{{ $t('btn.register') }}</van-button
     >
+    <e-loading-state
+      v-if="!popUpBottom"
+      :status="authDisplayState"
+      :rows="0"
+      :label="$t(loginTransitionState === 'pending' ? 'loading.returning' : 'loading.registering')"
+      :error-text="authDisplayError"
+    />
 
     <div v-if="userTerms || privacyPolicy" class="login-agree">
       <van-checkbox
@@ -123,12 +139,20 @@
         @click="registerSign"
         >{{ $t('btn.agreeAndRegister') }}</van-button
       >
+      <e-loading-state
+        v-if="popUpBottom"
+        :status="authDisplayState"
+        :rows="0"
+        :label="$t('loading.registering')"
+        :error-text="authDisplayError"
+      />
     </van-popup>
   </div>
 </template>
 <script>
 import activityMixin from '@/mixins/activity';
 import redirectMixin from '@/mixins/saveRedirect';
+import authFeedbackMixin from '@/mixins/authFeedback';
 import EDrag from '&/components/e-drag';
 import {mapActions, mapState} from 'vuex';
 // eslint-disable-next-line no-unused-vars
@@ -141,7 +165,7 @@ export default {
   components: {
     EDrag,
   },
-  mixins: [activityMixin, redirectMixin],
+  mixins: [activityMixin, redirectMixin, authFeedbackMixin],
   data() {
     return {
       registerInfo: {
@@ -250,6 +274,7 @@ export default {
       this.registerInfo.dragCaptchaToken = token;
     },
     async getRegisterSettings() {
+      this.setConfigReadState('registration', 'pending');
       await Api.getSettings({
         query: {
           type: 'register',
@@ -264,12 +289,15 @@ export default {
           } else if (this.registerMode === 'email_or_mobile') {
             this.registerType = 'mobile'
           }
+          this.setConfigReadState('registration', 'ready');
         })
         .catch(err => {
+          this.setConfigReadState('registration', 'error');
           Toast.fail(err.message);
         });
     },
     async getPrivacySetting() {
+      this.setConfigReadState('privacy', 'pending');
       await Api.getSettings({
         query: {
           type: 'user',
@@ -282,8 +310,10 @@ export default {
           if (res.auth.privacy_policy_enabled) {
             this.privacyPolicy = true;
           }
+          this.setConfigReadState('privacy', 'ready');
         })
         .catch(err => {
+          this.setConfigReadState('privacy', 'error');
           Toast.fail(err.message);
         });
     },
@@ -308,6 +338,7 @@ export default {
         );
 
         if (this.agreement || (this.privacyPolicy === false && this.userTerms === false)) {
+          const settleFeedback = this.startAuthFeedback();
           this.addUser(registerInfo)
             .then(res => {
               Toast.success({
@@ -315,6 +346,7 @@ export default {
                 message: this.$t('toast.registrationSuccess'),
               });
               this.afterLogin();
+              settleFeedback();
             })
             .then(() => {
               this.userLogin({
@@ -323,6 +355,7 @@ export default {
               });
             })
             .catch(err => {
+              settleFeedback('error', err.message);
               Toast.fail(err.message);
             });
           return;
@@ -336,6 +369,7 @@ export default {
           password,
           window.location.host,
         );
+        const settleFeedback = this.startAuthFeedback();
         this.addUser({
           email,
           emailToken,
@@ -347,12 +381,14 @@ export default {
             message: this.$t('toast.registrationSuccess'),
           });
           this.afterLogin();
+          settleFeedback();
         }).then(res => {
           this.userLogin({
             password,
             username: email,
           });
         }).catch(err => {
+          settleFeedback('error', err.message);
           Toast.fail(err.message);
         });
       }
@@ -369,6 +405,7 @@ export default {
       registerInfo.encrypt_password = encrypt;
 
       // 手机注册
+      const settleFeedback = this.startAuthFeedback();
       this.addUser(registerInfo)
         .then(res => {
           this.agreement = true;
@@ -378,6 +415,7 @@ export default {
             message: this.$t('toast.registrationSuccess'),
           });
           this.afterLogin();
+          settleFeedback();
         })
         .then(() => {
           this.userLogin({
@@ -386,6 +424,7 @@ export default {
           });
         })
         .catch(err => {
+          settleFeedback('error', err.message);
           Toast.fail(err.message);
           this.popUpBottom = false;
         });
@@ -407,6 +446,7 @@ export default {
     },
     handleSendSms() {
       const {mobile, email, code, emailToken, ...reset} = this.registerInfo;
+      this.codeRequestsPending += 1;
       this.sendSmsCenter({smsCode: code, mobile, ...reset})
         .then(res => {
           this.registerInfo.smsToken = res.smsToken;
@@ -428,6 +468,9 @@ export default {
               Toast.fail(err.message);
               break;
           }
+        })
+        .finally(() => {
+          this.codeRequestsPending -= 1;
         });
     },
     handleSendEmail() {
@@ -436,6 +479,7 @@ export default {
         email: email,
         dragCaptchaToken: this.registerInfo.dragCaptchaToken
       }
+      this.codeRequestsPending += 1;
       this.sendEmailCenter(params)
         .then(res => {
           this.registerInfo.emailToken = res.emailToken;
@@ -444,6 +488,9 @@ export default {
         .catch(err => {
           Toast.fail(err.message);
         })
+        .finally(() => {
+          this.codeRequestsPending -= 1;
+        });
     },
     // 倒计时
     countDown() {

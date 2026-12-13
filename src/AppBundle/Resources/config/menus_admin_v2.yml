@@ -878,6 +878,30 @@ admin_v2:
                     name: admin_v2.operation.content_operation.basic_group
                     is_group: true
                     children:
+                        admin_v2_registration:
+                            name: admin_v2.registration.menu
+                            router_name: admin_v2_registration
+                            group: 2
+                            visible: (setting('registration.enabled', false))
+                            children:
+                                admin_v2_registration_manage:
+                                    name: admin_v2.registration.project_tab
+                                    router_name: admin_v2_registration
+                                    disable: true
+                                admin_v2_registration_record:
+                                    name: admin_v2.registration.record_tab
+                                    router_name: admin_v2_registration_records
+                                    disable: true
+                                    children:
+                                        admin_v2_registration_record_detail:
+                                            name: admin_v2.registration.record_detail
+                                            disable: true
+                                        admin_v2_registration_record_download:
+                                            name: admin_v2.registration.record_download
+                                            disable: true
+                                        admin_v2_registration_record_export:
+                                            name: admin_v2.registration.record_export
+                                            disable: true
                         admin_v2_operation_certificate:
                             name: admin_v2.operation.certificate_menu
                             group: 2
@@ -1161,6 +1185,117 @@ admin_v2:
                                 admin_v2_learn_statistics:
                                     name: admin_v2.user.basic.statistics_tab
                                     router_name: admin_v2_user_learn_statistics
+                        admin_v2_my_student_show:
+                            quick_entrance_icon: 'user'
+                            router_name: admin_v2_my_student
+                            name: admin_v2.user.my_student_menu
+                            children:
+                                admin_v2_my_student_manage:
+                                    name: admin_v2.user.my_student.manage_tab
+                                    router_name: admin_v2_my_student
+                                    children:
+                                        admin_v2_my_student_create:
+                                            name: admin_v2.user.basic.basic_tab.create_btn
+                                            mode: modal
+                                            group: topBtn
+                                            visible: (app.user.type != 'system')
+                                            disable: true
+                                        admin_v2_my_student_edit:
+                                            name: admin_v2.user.basic.basic_tab.edit_btn
+                                            mode: modal
+                                            group: groupButton
+                                            visible: (user.type != 'system')
+                                            router_params:
+                                                id: (user.id)
+                                            disable: true
+                                        admin_v2_my_student_avatar:
+                                            name: admin_v2.user.basic.basic_tab.update_avatar_btn
+                                            mode: modal
+                                            group: groupButton
+                                            visible: (user.type != 'system')
+                                            router_params:
+                                                id: (user.id)
+                                            disable: true
+                                        admin_v2_my_student_roles:
+                                            name: admin_v2.user.basic.basic_tab.setting_roles_btn
+                                            mode: modal
+                                            group: groupButton
+                                            visible: (user.type != 'system')
+                                            router_params:
+                                                id: (user.id)
+                                            disable: true
+                                        admin_v2_my_student_change_nickname:
+                                            name: admin_v2.user.basic.basic_tab.change_nickname_btn
+                                            mode: modal
+                                            group: groupButton
+                                            visible: (user.type != 'system')
+                                            router_params:
+                                                userId: (user.id)
+                                            disable: true
+                                        admin_v2_my_student_change_password:
+                                            name: admin_v2.user.basic.basic_tab.change_password_btn
+                                            mode: modal
+                                            group: groupButton
+                                            visible: (user.type != 'system')
+                                            router_params:
+                                                userId: (user.id)
+                                            disable: true
+                                        admin_v2_my_student_send_passwordreset_email:
+                                            name: admin_v2.user.basic.basic_tab.send_passwordreset_email_btn
+                                            group: groupButton
+                                            class: send-passwordreset-email
+                                            mode: none
+                                            visible: (user.type != 'system')
+                                            router_params:
+                                                id: (user.id)
+                                            disable: true
+                                        admin_v2_my_student_send_emailverify_email:
+                                            name: admin_v2.user.basic.basic_tab.send_emailverify_email_btn
+                                            class: send-emailverify-email
+                                            group: groupButton
+                                            mode: none
+                                            visible: (user.type != 'system')
+                                            router_params:
+                                                id: (user.id)
+                                            disable: true
+                                        admin_v2_my_student_lock:
+                                            name: admin_v2.user.basic.basic_tab.lock_btn
+                                            group: groupButton
+                                            class: lock-user
+                                            mode: none
+                                            visible: (user.type != 'system' and user.locked == 0)
+                                            router_params:
+                                                id: (user.id)
+                                            disable: true
+                                        admin_v2_my_student_unlock:
+                                            name: admin_v2.user.basic.basic_tab.unlock_btn
+                                            class: unlock-user
+                                            group: groupButton
+                                            mode: none
+                                            visible: (user.type != 'system' and user.locked == 1)
+                                            router_params:
+                                                id: (user.id)
+                                            disable: true
+                                        admin_v2_my_student_delete:
+                                            name: admin_v2.user.basic.basic_tab.delete_btn
+                                            class: delete-user
+                                            group: groupButton
+                                            mode: none
+                                            visible: (user.type != 'system')
+                                            router_params:
+                                                id: (user.id)
+                                            disable: true
+                                        admin_v2_my_student_org_update:
+                                            name: admin_v2.user.basic.basic_tab.org_update_btn
+                                            mode: modal
+                                            group: groupButton
+                                            visible: (app.user.id != user.id and setting('magic.enable_org', 0) == 1)
+                                            router_params:
+                                                id: (user.id)
+                                            disable: true
+                                admin_v2_my_student_learn_statistics:
+                                    name: admin_v2.user.my_student.statistics_tab
+                                    router_name: admin_v2_my_student_learn_statistics
                         admin_v2_staff_show:
                             quick_entrance_icon: 'staff'
                             router_name: admin_v2_staff
@@ -1443,6 +1578,16 @@ admin_v2:
                                     name: admin_v2.system.site.basic_tab
                                     router_name: admin_v2_school_information
                                     disable: true
+                        admin_v2_ai_companion_assistant_setting:
+                            quick_entrance_icon: 'setting'
+                            name: AI伴学助手
+                            router_name: admin_v2_ai_companion_assistant
+                            visible: (is_ai_agent_enable())
+                            children:
+                                admin_v2_ai_companion_assistant:
+                                    name: AI伴学助手设置
+                                    router_name: admin_v2_ai_companion_assistant
+                                    disable: true
                         # 用户设置
                         admin_v2_setting_user:
                             name: admin_v2.system.user_menu
@@ -1563,6 +1708,13 @@ admin_v2:
                             admin_v2_course_purchase_agreement_eduit:
                               name: admin_v2_system.course_purchase_agreement.eduit
                               router_name: admin_v2_course_purchase_agreement_eduit
+                              disable: true
+                        admin_v2_real_name_agreement_setting:
+                          name: admin_v2.system.real_name_agreement_setting
+                          children:
+                            admin_v2_real_name_agreement:
+                              name: admin_v2.system.real_name_agreement_edit
+                              router_name: admin_v2_real_name_agreement
                               disable: true
                         # 用户内容审核设置
                         admin_v2_user_content_audit_control:
@@ -1693,13 +1845,13 @@ admin_v2:
                                 admin_v2_sms_secondary_verification_setting:
                                     name: admin_v2.system.sms_secondary_verification_tab
                         admin_v2_sms_defence:
-                            name: admin_v2.system.sms_defence_menu
-                            visible: false
+                            name: admin_v2.system.sms_defence.menu
+                            visible: true
                             children:
-                                admin_v2_sms_request_log_list:
-                                    name: admin_v2.sms.request.log.list_tab
-                                admin_v2_sms_black_ip_list:
-                                    name: admin_v2.sms.ip.black.list_tab
+                                admin_v2_sms_defence_request_log_list:
+                                    name: admin_v2.system.sms_defence.request_log.tab
+                                admin_v2_sms_defence_black_ip_list:
+                                    name: admin_v2.system.sms_defence.ip_blacklist.tab
                                     children:
                                         admin_v2_sms_black_ip_unlock:
                                             name: admin_v2.user.sms_black_ip_unlock_btn
@@ -1708,6 +1860,8 @@ admin_v2:
                                             mode: none
                                             router_params:
                                                 id: (smsRequestLog.id)
+                                admin_v2_defence_sms_settings:
+                                  name: admin_v2.system.sms_defence.settings.tab
         # 云市场模块
         admin_v2_cloud_center:
             name: admin_v2.nav.cloud_center
@@ -1947,6 +2101,11 @@ admin_v2:
                                     router_name: admin_v2_setting_developer
                                 admin_v2_setting_developer_magic:
                                     name: admin_v2.developer.magic_manage
+                                admin_v2_setting_developer_lms:
+                                    name: admin.lms_setting.title
+                                admin_v2_setting_alias_developer_registration:
+                                    name: admin_v2.registration.type_setting
+                                    router_name: admin_v2_setting_alias_developer_registration
                                 admin_v2_setting_developer_version:
                                     name: admin_v2.developer.version_manage
                         admin_v2_mocked_manage:

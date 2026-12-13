@@ -5,3 +5,51 @@
   font-size: 12px;
   text-align: left;
 }
+.real-name-agreement-modal {
+  .modal-title {
+    overflow-wrap: break-word;
+  }
+
+  .modal-body {
+    max-height: 60vh;
+    overflow: auto;
+    overflow-wrap: break-word;
+
+    img, video, iframe {
+      max-width: 100%;
+    }
+  }
+}
+
+.real-name-agreement-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 12px;
+  line-height: 20px;
+
+  input[type="checkbox"] {
+    flex: 0 0 auto;
+    margin: 0 6px 0 0;
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: break-word;
+
+    label {
+      display: inline;
+      margin: 0;
+      font-size: inherit;
+      font-weight: normal;
+      line-height: inherit;
+    }
+  }
+
+  .form-error-message {
+    position: static;
+    flex: 0 0 100%;
+    margin: 4px 0 0;
+  }
+}

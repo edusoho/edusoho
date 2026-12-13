@@ -188,8 +188,16 @@ export default {
       }
 
       if (this.typeList === 'course_list') {
+        const fromGoodsId = Number(this.classroom.goodsId);
         this.$router.push({
           path: `/course/${id}`,
+          ...(fromGoodsId > 0
+            ? {
+              query: {
+                fromGoodsId,
+              },
+            }
+            : {}),
         });
       }
     },

@@ -14,16 +14,19 @@
       <img src="static/images/wechat_press.png" alt="" />
       <div class="press-text text-14">请长按二维码开启课程通知</div>
     </div>
-    <van-button type="primary" class="btn-back-course" @click="backToCourse"
-      >返回课程</van-button
-    >
+    <van-button type="primary" class="btn-back-course" @click="backToCourse">
+      <span v-if="paymentFeedbackText" role="status">{{ paymentFeedbackText }}</span>
+      <template v-else>返回课程</template>
+    </van-button>
   </div>
 </template>
 
 <script>
 import { mapState } from 'vuex';
+import checkoutFeedback from '@/mixins/checkoutFeedback';
 
 export default {
+  mixins: [checkoutFeedback],
   data() {
     return {
       targetId: this.$route.query.targetId || '',
@@ -43,6 +46,7 @@ export default {
   },
   methods: {
     backToCourse() {
+      this.paymentFeedbackStage = 'returning';
       if (this.paidUrl) {
         window.location.href = this.paidUrl;
         return;

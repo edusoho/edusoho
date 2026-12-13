@@ -372,11 +372,20 @@ class EduCloudController extends BaseController
             'video_fingerprint_content' => ['domain', 'nickname'],
             'video_header' => null,
             'video_auto_play' => 'true',
+            'cloud_video_ua_blacklist_enabled' => 0,
+            'cloud_video_ua_blacklist' => [],
         ];
 
         if ('POST' == $request->getMethod()) {
             $set = $request->request->all();
+            try {
+                $set['cloud_video_ua_blacklist'] = $this->normalizeCloudVideoUaBlacklist($set['cloud_video_ua_blacklist'] ?? '');
+            } catch (\InvalidArgumentException $e) {
+                return $this->createJsonResponse(['success' => false, 'message' => $e->getMessage()], 400);
+            }
+            $set = FileToolkit::normalizePublicFilePaths($set, ['video_watermark_image', 'video_embed_watermark_image']);
             $storageSetting = array_merge($default, $storageSetting, $set);
+            $storageSetting = FileToolkit::normalizePublicFilePaths($storageSetting, ['video_watermark_image', 'video_embed_watermark_image']);
             if (!empty($set['isDeleteMP4'])) {
                 $this->deleteCloudMP4Files();
                 $storageSetting['delete_mp4_status'] = 'waiting';
@@ -413,6 +422,37 @@ class EduCloudController extends BaseController
             'headLeader' => $headLeader,
             'video' => $overview['video'],
         ]);
+    }
+
+    private function normalizeCloudVideoUaBlacklist($blacklist)
+    {
+        $items = preg_split('/\r\n|\r|\n/', (string) $blacklist);
+        $normalized = [];
+        $deduplicated = [];
+
+        foreach ($items as $item) {
+            $item = trim($item);
+            if ('' === $item) {
+                continue;
+            }
+            if (mb_strlen($item, 'UTF-8') > 200) {
+                throw new \InvalidArgumentException($this->trans('admin.edu_cloud.edu_video.ua_blacklist_item_too_long'));
+            }
+
+            $key = mb_strtolower($item, 'UTF-8');
+            if (isset($deduplicated[$key])) {
+                continue;
+            }
+
+            $deduplicated[$key] = true;
+            $normalized[] = $item;
+        }
+
+        if (count($normalized) > 100) {
+            throw new \InvalidArgumentException($this->trans('admin.edu_cloud.edu_video.ua_blacklist_too_many'));
+        }
+
+        return $normalized;
     }
 
     public function videoSwitchAction(Request $request)
@@ -1165,7 +1205,7 @@ class EduCloudController extends BaseController
             $appImSetting = $this->getSettingService()->get('app_im', []);
             $user = $this->getUser();
 
-            //去云平台判断im帐号是否存在
+            //去云平台判断im账号是否存在
             $api = IMAPIFactory::create();
             $imAccount = $api->get('/me/account');
 
@@ -1176,7 +1216,7 @@ class EduCloudController extends BaseController
             $status = $request->request->get('status', 0);
             $imStatus = $status ? 'enable' : 'disable';
 
-            //更改云IM帐号状态
+            //更改云IM账号状态
             $api->post('/me/account', ['status' => $imStatus]);
 
             $appImSetting['enabled'] = $status;

@@ -9,7 +9,7 @@ class EmailRegistrationTemplateTest extends BaseTestCase
 {
     public function testParse()
     {
-        $emailTitle = '请激活你的帐号 完成注册';
+        $emailTitle = '请激活你的账号 完成注册';
         $emailBody = ' 验证邮箱内容';
         $this->mockBiz('System:SettingService', array(
             array(

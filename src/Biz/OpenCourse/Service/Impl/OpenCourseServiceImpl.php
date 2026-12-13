@@ -34,8 +34,36 @@ class OpenCourseServiceImpl extends BaseService implements OpenCourseService
     public function searchCourses($conditions, $orderBy, $start, $limit, $columns = [])
     {
         $conditions = $this->_prepareCourseConditions($conditions);
+        $courses = $this->getOpenCourseDao()->search($conditions, $orderBy, $start, $limit, $columns);
+        foreach ($courses as &$course) {
+            $course['lesson'] = null;
+            $course['liveStatus'] = 'noLesson';
+        }
+        unset($course);
 
-        return $this->getOpenCourseDao()->search($conditions, $orderBy, $start, $limit, $columns);
+        if (empty($courses)) {
+            return $courses;
+        }
+
+        $lessons = $this->getOpenCourseLessonDao()->searchLessonsWithOrderBy(['courseIds' => ArrayToolkit::column($courses, 'id')], 0, PHP_INT_MAX);
+
+        foreach ($lessons as $lesson) {
+            $courseId = $lesson['courseId'];
+            foreach ($courses as &$course) {
+                if ($course['id'] != $courseId) {
+                    continue;
+                }
+                if (!empty($course['lesson'])) {
+                    continue;
+                }
+                $course['lesson'] = $lesson;
+                $course['liveStatus'] = $this->filterLessonStatus($lesson['startTime'], $lesson['endTime']);
+                $course['liveStatus'] = ('end' == $course['liveStatus'] && $this->hasReplay($lesson['replayStatus'])) ? 'hasReplay' : $course['liveStatus'];
+            }
+            unset($course);
+        }
+
+        return $courses;
     }
 
     public function countCourses($conditions)
@@ -918,19 +946,20 @@ class OpenCourseServiceImpl extends BaseService implements OpenCourseService
         return $this->countCourses($courseConditions);
     }
 
-    public function searchAndSortLiveCourses($conditions = [], $start, $limit)
+    public function searchAndSortLiveCourses($conditions = [], $start, $limit = 10)
     {
         if (empty($conditions)) {
             return [];
         }
 
-        if (!empty($conditions['title']) || !empty($conditions['categoryId'])) {
+        if (!empty($conditions['title']) || !empty($conditions['categoryId']) || !empty($conditions['ids'])) {
             $courseConditions = [
                 'type' => 'liveOpen',
                 'status' => 'published',
                 'parentId' => 0,
                 'categoryId' => empty($conditions['categoryId']) ? '' : $conditions['categoryId'],
                 'titleLike' => empty($conditions['title']) ? '' : $conditions['title'],
+                'ids' => empty($conditions['ids']) ? [] : $conditions['ids'],
             ];
 
             $total = $this->countCourses($courseConditions);
@@ -942,27 +971,91 @@ class OpenCourseServiceImpl extends BaseService implements OpenCourseService
             $conditions['courseIds'] = ArrayToolkit::column($courses, 'id');
         } elseif ($conditions['isHomePage']) {
             return $this->getLatestCourse($conditions);
+        } else {
+            $sort = $conditions['sort'] ?? 'createdTime';
+            // 默认降序
+            $direction = 'DESC';
+            // 如果带负号，改为降序，并去掉负号前缀
+            if (0 === strpos($sort, '-')) {
+                $direction = 'DESC';
+                $sort = substr($sort, 1);
+            }
+            // 白名单校验，防止非法字段排序
+            $allowedSortFields = ['recommendedSeq', 'studentNum', 'createdTime'];
+            if (!in_array($sort, $allowedSortFields)) {
+                $sort = 'createdTime';
+                $direction = 'DESC'; // 默认降序
+            }
+            $orderBys = [$sort => $direction];
+            $courseConditions = [
+                'type' => 'liveOpen',
+                'status' => 'published',
+            ];
+            $courses = $this->searchCourses($courseConditions, $orderBys, $start, $conditions['limit']);
+            $courses = ArrayToolkit::index($courses, 'id');
         }
 
-        $lessons = $this->getOpenCourseLessonDao()->searchLessonsWithOrderBy($this->_prepareLiveCourseLessonConditions($conditions), $start, $limit);
+        $conditions['courseIds'] = array_keys($courses);
+        $lessons = $this->getOpenCourseLessonDao()->searchLessonsWithOrderBy($this->_prepareLiveCourseLessonConditions($conditions), 0, PHP_INT_MAX);
 
         $results = [];
+        $courseMap = []; // 用于存储courseId对应的course对象
+
+        // 首先初始化所有课程，确保没有课时的课程也会被包含
+        foreach ($courses as $courseId => $course) {
+            if ('published' == $course['status']) {
+                $course['lesson'] = null; // 只保存第一个课时
+                $course['lessons'] = [];  // 保存所有课时
+                $course['liveStatus'] = 'noLesson'; // 默认状态，表示没有课时
+                $courseMap[$courseId] = $course;
+            }
+        }
+
+        // 处理课时数据
         foreach ($lessons as $lesson) {
             if (isset($conditions['courseIds']) && empty($courses[$lesson['courseId']])) {
                 continue;
             }
 
-            $course = !empty($courses[$lesson['courseId']]) ? $courses[$lesson['courseId']] : $this->getCourse($lesson['courseId']);
+            $courseId = $lesson['courseId'];
+            $course = !empty($courses[$courseId]) ? $courses[$courseId] : $this->getCourse($courseId);
 
             if ('published' != $course['status']) {
                 continue;
             }
 
-            $course['lesson'] = $lesson;
+            // 如果这个course还没有处理过，初始化它
+            if (!isset($courseMap[$courseId])) {
+                $course['lesson'] = null;
+                $course['lessons'] = [];
+                $courseMap[$courseId] = $course;
+            }
 
-            $course['liveStatus'] = $this->filterLessonStatus($lesson['startTime'], $lesson['endTime']);
-            $course['liveStatus'] = ('end' == $course['liveStatus'] && $this->hasReplay($lesson['replayStatus'])) ? 'hasReplay' : $course['liveStatus'];
+            // 将lesson添加到对应的course中
+            $courseMap[$courseId]['lessons'][] = $lesson;
+            // 只保存第一个课时到lesson字段
+            if (1 === count($courseMap[$courseId]['lessons'])) {
+                $courseMap[$courseId]['lesson'] = $lesson;
+            }
+
+            // 更新liveStatus（使用最新的lesson状态）
+            $courseMap[$courseId]['liveStatus'] = $this->filterLessonStatus($lesson['startTime'], $lesson['endTime']);
+            $courseMap[$courseId]['liveStatus'] = ('end' == $courseMap[$courseId]['liveStatus'] && $this->hasReplay($lesson['replayStatus'])) ? 'hasReplay' : $courseMap[$courseId]['liveStatus'];
+        }
+
+        foreach ($courseMap as $courseId => $course) {
             $results[] = $course;
+        }
+
+        if (!empty($conditions['ids'])) {
+            $orderedResults = [];
+            foreach ($conditions['ids'] as $courseId) {
+                if (isset($courseMap[$courseId])) {
+                    $orderedResults[] = $courseMap[$courseId];
+                }
+            }
+
+            return $orderedResults;
         }
 
         return $results;
@@ -1066,6 +1159,7 @@ class OpenCourseServiceImpl extends BaseService implements OpenCourseService
 
     protected function _prepareLiveCourseLessonConditions($conditions)
     {
+        $ids = $conditions['ids'] ?? null;
         $defaultConditions = ['categoryId' => '', 'isReplay' => 0, 'courseIds' => []];
         $conditions = ArrayToolkit::filter($conditions, $defaultConditions);
         $conditions = array_merge(['types' => ['liveOpen', 'replay'], 'status' => 'published', 'parentId' => 0], $conditions);
@@ -1077,6 +1171,9 @@ class OpenCourseServiceImpl extends BaseService implements OpenCourseService
         }
 
         unset($conditions['isReplay']);
+        if (isset($ids)) {
+            $conditions['courseIds'] = $ids;
+        }
 
         return $conditions;
     }
@@ -1202,6 +1299,11 @@ class OpenCourseServiceImpl extends BaseService implements OpenCourseService
             $user = $this->getUserService()->getUserByNickname($conditions['nickname']);
             $conditions['userId'] = $user ? $user['id'] : -1;
             unset($conditions['nickname']);
+        }
+
+        if (!empty($conditions['title'])) {
+            $conditions['titleLike'] = $conditions['title'];
+            unset($conditions['title']);
         }
 
         return $conditions;

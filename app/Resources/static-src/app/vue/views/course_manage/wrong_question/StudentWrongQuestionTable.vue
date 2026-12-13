@@ -24,7 +24,7 @@
     </template>
 
     <template slot="actions" slot-scope="actions, record, index">
-      <a-button type="link" @click="handleClickViewDetails(record.itemId, (pagination.current - 1) * 10 + index + 1)">查看详情</a-button>
+      <a-button type="link" @click="handleClickViewDetails(record.itemId, (pagination.current - 1) * 10 + index + 1)">{{ 'course.manage.wrong_question.table.view_detail' | trans }}</a-button>
     </template>
   </a-table>
 </template>
@@ -40,30 +40,30 @@ const columns = [
     scopedSlots: { customRender: 'order' }
   },
   {
-    title: '题目',
+    title: Translator.trans('course.manage.wrong_question.table.question'),
     dataIndex: 'itemTitle',
     width: '30%',
     scopedSlots: { customRender: 'itemTitle' }
   },
   {
-    title: '任务名称',
+    title: Translator.trans('course.manage.wrong_question.table.task_name'),
     dataIndex: 'sourceName',
     width: '15%',
     scopedSlots: { customRender: 'sourceName' }
   },
   {
-    title: '来源',
+    title: Translator.trans('course.manage.wrong_question.table.source'),
     dataIndex: 'sourceType',
     width: '20%',
     scopedSlots: { customRender: 'sourceType' }
   },
   {
-    title: '答错人次',
+    title: Translator.trans('course.manage.wrong_question.table.wrong_times'),
     dataIndex: 'wrong_times',
     width: '15%'
   },
   {
-    title: '操作',
+    title: Translator.trans('course.manage.wrong_question.table.operation'),
     width: '10%',
     scopedSlots: { customRender: 'actions' }
   },
@@ -93,10 +93,10 @@ export default {
     return {
       columns,
       sources: {
-        testpaper: '考试任务',
-        homework: '作业任务',
-        exercise: '练习任务',
-        wrong_question_exercise: '错题练习',
+        testpaper: Translator.trans('course.manage.wrong_question.search.source.testpaper'),
+        homework: Translator.trans('course.manage.wrong_question.search.source.homework'),
+        exercise: Translator.trans('course.manage.wrong_question.search.source.exercise'),
+        wrong_question_exercise: Translator.trans('course.manage.wrong_question.search.source.wrong_question_exercise'),
       }
     }
   },

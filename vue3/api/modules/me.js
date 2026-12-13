@@ -13,4 +13,10 @@ export default {
   async getPermissions(permissions) {
     return apiClient.get('/me/permission', {params: {permissions}});
   },
+  async searchContract(params) {
+    return apiClient.get('/me/contract', {params});
+  },
+  async searchItemBankExercise(params) {
+    return apiClient.get('/me/item_bank_exercise', {params});
+  },
 };

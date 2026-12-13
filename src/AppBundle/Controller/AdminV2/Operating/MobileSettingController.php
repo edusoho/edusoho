@@ -51,6 +51,7 @@ class MobileSettingController extends BaseController
 
         if ('POST' === $request->getMethod()) {
             $settingMobile = $request->request->all();
+            $settingMobile = FileToolkit::normalizePublicFilePaths($settingMobile, ['logo', 'applogo', 'appcover', 'splash1', 'splash2', 'splash3', 'splash4', 'splash5']);
 
             $mobile = array_merge($settingMobile, $operationMobile, $courseGrids);
 
@@ -125,6 +126,7 @@ class MobileSettingController extends BaseController
 
         if ('POST' == $request->getMethod()) {
             $operationMobile = $request->request->all();
+            $operationMobile = FileToolkit::normalizePublicFilePaths($operationMobile, ['banner1', 'banner2', 'banner3', 'banner4', 'banner5']);
             $mobile = array_merge($courseGrids, $settingMobile, $operationMobile);
 
             $this->getSettingService()->set('operation_mobile', $operationMobile);

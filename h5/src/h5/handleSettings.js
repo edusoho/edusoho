@@ -3,6 +3,7 @@ import i18n from "@/lang";
 import whiteList from "@/router/config/white-list";
 import Api from "@/api";
 import {GetUrlParam} from "@/utils/utils";
+import { isAlipayOrderReference } from '@/utils/alipay-checkout';
 import * as types from "@/store/mutation-types";
 
 export const handleLocale = (locale) => {
@@ -23,6 +24,10 @@ export const handleUgc = (ugc) => {
 
 export const handleStorage = (storage) => {
   store.commit(types.GET_SETTINGS, { key: 'storageSetting', setting: storage })
+}
+
+export const handleDeveloper = (developer) => {
+  store.commit(types.GET_SETTINGS, { key: 'developerSettings', setting: developer })
 }
 
 export const handleVip = (vip) => {
@@ -68,8 +73,11 @@ export const handleWap = (wap) => {
     return hash.match(/#.*\?/g)[0].slice(1, -1);
   };
 
-  const isWhiteList = whiteList.includes(getPathNameByHash(hashStr));
-  const hashParamArray = getPathNameByHash(hashStr).split('/');
+  const routePath = getPathNameByHash(hashStr);
+  const alipayOrder = new URLSearchParams(hashStr.split('?')[1]).get('alipayOrder');
+  const isWhiteList = whiteList.includes(routePath) ||
+    (['/fastlogin', '/binding', '/auth/social'].includes(routePath) && isAlipayOrderReference(alipayOrder));
+  const hashParamArray = routePath.split('/');
   const hashHasToken = hashParamArray.includes('loginToken');
   const courseId = hashParamArray[hashParamArray.indexOf('course') + 1];
 

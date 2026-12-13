@@ -11,6 +11,10 @@ class BatchCreate {
     this.init();
   }
 
+  getFileIds() {
+    return this.fileIds;
+  }
+
   init() {
     this.initUploader();
     this.initEvent();
@@ -138,7 +142,12 @@ class BatchCreate {
 
   getUploadProcess() {
     let video = $('.js-upload-params').get().reduce((prams, dom) => {
-      prams[$(dom).attr('name')] = $(dom).find('option:selected').val();
+      let $dom = $(dom);
+      if ($dom.is('select')) {
+        prams[$dom.attr('name')] = $dom.find('option:selected').val();
+      } else {
+        prams[$dom.attr('name')] = $dom.val();
+      }
       return prams;
     }, {});
 

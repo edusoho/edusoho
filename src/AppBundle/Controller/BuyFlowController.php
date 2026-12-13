@@ -53,6 +53,17 @@ abstract class BuyFlowController extends BaseController
 //            }
 //        }
 
+        if ($this->canFreeJoin($id)) {
+            $event = $this->needInformationCollectionAfterJoin($id, $request->getRequestUri());
+            if (!empty($event) && empty($event['allowSkip'])) {
+                if ('POST' === $request->getMethod()) {
+                    return $this->createJsonResponse(['url' => $event['url']]);
+                }
+
+                return $this->redirect($event['url']);
+            }
+        }
+
         $this->tryFreeJoin($id);
 
         if ($this->isJoined($id)) {
@@ -158,7 +169,9 @@ abstract class BuyFlowController extends BaseController
 
     abstract protected function tryFreeJoin($id);
 
+    abstract protected function canFreeJoin($id);
+
     abstract protected function needInformationCollectionBeforeJoin($targetId);
 
-    abstract protected function needInformationCollectionAfterJoin($targetId);
+    abstract protected function needInformationCollectionAfterJoin($targetId, $goto = null);
 }

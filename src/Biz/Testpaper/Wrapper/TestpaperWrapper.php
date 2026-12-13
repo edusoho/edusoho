@@ -166,6 +166,12 @@ class TestpaperWrapper
             foreach ($item['questions'] as $itemQuestion) {
                 if (1 != $itemQuestion['isDelete']) {
                     $question['subs'][$itemQuestion['id']] = $this->wrapQuestion($item, $itemQuestion);
+                } else {
+                    $question['subs'][$itemQuestion['id']] = [
+                        'id' => $itemQuestion['id'],
+                        'seq' => strval($itemQuestion['seq']),
+                        'isDeleted' => true,
+                    ];
                 }
             }
         } else {
@@ -233,7 +239,11 @@ class TestpaperWrapper
     protected function fillStemAnswer($stem, $answers)
     {
         foreach ($answers as $answer) {
-            $stem = preg_replace('/(\[\[]])/is', '[['.$answer.']]', $stem, 1);
+            // 答案按纯文本转义后再写回题干，避免 <p>、<body> 被当成标签把题干拆坏
+            $escaped = htmlspecialchars(html_entity_decode((string) $answer, ENT_QUOTES, 'UTF-8'), ENT_QUOTES, 'UTF-8');
+            $stem = preg_replace_callback('/(\[\[]])/is', function () use ($escaped) {
+                return '[['.$escaped.']]';
+            }, $stem, 1);
         }
 
         return $stem;

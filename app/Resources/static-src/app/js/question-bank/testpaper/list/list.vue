@@ -207,15 +207,15 @@ export default {
     handleDelete(paper) {
       const refresh = this.fetchTestPaper;
       this.$confirm({
-        title: '确定要删除该试卷吗？',
+        title: Translator.trans('question.bank.paper.delete.confirm'),
         icon: 'exclamation-circle',
-        okText: '删除',
-        cancelText: '取消',
+        okText: Translator.trans('question.bank.paper.delete'),
+        cancelText: Translator.trans('site.cancel'),
         centered: true,
         onOk: async () => {
           try {
             await Testpaper.delete({ids: [paper.id]});
-            this.$message.success('删除成功');
+            this.$message.success(Translator.trans('question.bank.paper.delete.success'));
             const params = {
               limit: this.pagination.pageSize,
               offset: (this.pagination.current - 1) * this.pagination.pageSize
@@ -223,7 +223,7 @@ export default {
             this.selectedRowKeys = this.selectedRowKeys.filter(key => key !== paper.id);
             await refresh(params);
           } catch (err) {
-            this.$message.success('删除失败', err);
+            this.$message.success(Translator.trans('question.bank.paper.delete.failed'), err);
           }
         },
       });
@@ -253,8 +253,8 @@ export default {
         await this.toEdit(paper);
       } else  {
         this.$confirm({
-          title: '确定要进行编辑吗？',
-          content: '当前试卷可能已被应用在考试中，修改试卷内容，可能会对学员答题记录、答题成绩等产生影响',
+          title: Translator.trans('question.bank.paper.edit.confirm.title'),
+          content: Translator.trans('question.bank.paper.edit.confirm.content'),
           icon: "exclamation-circle",
           okText: Translator.trans("question.bank.paper.edit"),
           cancelText: Translator.trans("site.cancel"),
@@ -267,13 +267,13 @@ export default {
     },
     async batchDelete() {
       this.$confirm({
-        title: `确定要删除${this.selectedRowKeys.length}份试卷吗？`,
+        title: Translator.trans('question.bank.paper.batch.delete.confirm', {count: this.selectedRowKeys.length}),
         icon: "exclamation-circle",
-        okText: "删除",
+        okText: Translator.trans('question.bank.paper.delete'),
         cancelText: Translator.trans("site.cancel"),
         onOk: async () => {
           await Testpaper.delete({ids: this.selectedRowKeys});
-          this.$message.success('删除成功');
+          this.$message.success(Translator.trans('question.bank.paper.delete.success'));
           const params = {
             limit: this.pagination.pageSize,
             offset: (this.pagination.current - 1) * this.pagination.pageSize
@@ -448,7 +448,7 @@ export default {
           </a-button>
           <a-tooltip v-if="['generating'].includes(record.status) || ['closed', 'open'].includes(record.status) && record.type === 'random'">
             <template slot="title">
-              随机试卷仅草稿状态可编辑
+              {{ 'question.bank.paper.random.edit.tip'|trans }}
             </template>
             <div>
               <a-button type="link"
@@ -469,14 +469,14 @@ export default {
                     class="operation-group-button-active"
                     @click="handleRegenerate(record)"
           >
-            重新生成
+            {{ 'question.bank.paper.regenerate'|trans }}
           </a-button>
           <a-button v-if="record.status === 'failure'"
                     type="link"
                     class="operation-group-button-active"
                     @click="handleDelete(record)"
           >
-            删除
+            {{ 'question.bank.paper.delete'|trans }}
           </a-button>
           <a-dropdown v-if="['closed', 'draft'].includes(record.status) || record.type === 'regular'"
                       :trigger="['click']"
@@ -486,8 +486,8 @@ export default {
                       class="operation-group-button-active">...
             </a-button>
             <a-menu slot="overlay">
-              <a-menu-item v-if="['closed', 'draft'].includes(record.status)" key="delete" @click="handleDelete(record)">删除</a-menu-item>
-              <a-menu-item v-if="record.type === 'regular'" key="export" @click="exportPaper(record)">导出</a-menu-item>
+              <a-menu-item v-if="['closed', 'draft'].includes(record.status)" key="delete" @click="handleDelete(record)">{{ 'question.bank.paper.delete'|trans }}</a-menu-item>
+              <a-menu-item v-if="record.type === 'regular'" key="export" @click="exportPaper(record)">{{ 'question.bank.paper.export'|trans }}</a-menu-item>
             </a-menu>
           </a-dropdown>
         </div>

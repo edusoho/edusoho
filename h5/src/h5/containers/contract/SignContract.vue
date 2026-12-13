@@ -1,6 +1,13 @@
 <template>
   <div>
-    <van-loading v-if="!contractDetail.content" class="loading-center" />
+    <e-loading-state
+      v-if="!contractDetail.content"
+      :status="contractReadState"
+      layout="text"
+      class="contract-feedback"
+      :empty-text="$t('loading.noContractContent')"
+      :error-text="$t('loading.readFailed')"
+    />
 
     <template v-else>
       <div class="sign-contract-container">
@@ -78,6 +85,7 @@
 <script>
 import { Toast } from 'vant'
 import Api from '@/api'
+import ELoadingState from '&/components/e-loading-state/e-loading-state.vue';
 import { truenameValidator, phoneNumberValidator, IDNumberValidator, handSignatureValidator } from './validator.js'
 import WriteSignature from './WriteSignature.vue';
 
@@ -91,7 +99,8 @@ const baseRules = {
 export default {
   name: 'SignContract',
   components: {
-    WriteSignature
+    WriteSignature,
+    ELoadingState,
   },
   data() {
     return {
@@ -99,6 +108,7 @@ export default {
       id: this.$route.params.id,
       goodsKey: this.$route.params.goodsKey,
       contractDetail: {},
+      contractReadState: 'pending',
       writeSignatureVisible: false,
       submitLoading: false,
       formItems: {}
@@ -121,7 +131,12 @@ export default {
       const res = await Api.getSignContractTemplate({
         query: { id: this.id, goodsKey: this.goodsKey },
         params: { viewMode: 'html' }
-      })
+      }).catch(error => {
+        this.contractReadState = 'error';
+        throw error;
+      });
+
+      this.contractReadState = res.content ? 'ready' : 'empty';
 
       this.contractDetail = res
 
@@ -178,11 +193,8 @@ export default {
   padding: 0 16px;
 }
 
-.loading-center {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  margin: -15px 0 0 -15px;
+.contract-feedback {
+  padding: 16px;
 }
 
 ::v-deep .van-cell.van-field {

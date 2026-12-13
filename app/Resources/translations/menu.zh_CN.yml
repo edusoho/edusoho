@@ -675,6 +675,13 @@ admin_v2.operation.announcement.basic_tab.create_btn: 新增公告
 
 # 运营-内容运营-资讯
 admin_v2.operation.content_operation.basic_group: 内容运营
+admin_v2.registration.menu: 报名项目
+admin_v2.registration.project_tab: 报名项目
+admin_v2.registration.record_tab: 报名记录
+admin_v2.registration.type_setting: 报名类型配置
+admin_v2.registration.record_detail: 查看报名详情
+admin_v2.registration.record_download: 下载报名附件
+admin_v2.registration.record_export: 导出报名记录
 admin_v2.operation.article_menu: 资讯管理
 admin_v2.operation.article.basic_tab: 资讯管理
 admin_v2.operation.article.basic_tab.create_btn: 添加资讯
@@ -747,6 +754,7 @@ admin_v2.operation.message.basic_tab: 私信管理
 # 用户-用户管理-用户管理
 admin_v2.user.user_group: 用户管理
 admin_v2.user.student_menu: 学员管理
+admin_v2.user.my_student_menu: 我的学员
 admin_v2.user.staff_menu: 员工管理
 
 # 用户-用户管理-用户管理-tab
@@ -754,6 +762,8 @@ admin_v2.user.basic.basic_tab: 学员管理
 admin_v2.user.staff.basic_tab: 员工管理
 admin_v2.user.basic.fans_tab: 服务号粉丝
 admin_v2.user.basic.statistics_tab: 学习数据统计
+admin_v2.user.my_student.manage_tab: 我的学员管理
+admin_v2.user.my_student.statistics_tab: 我的学员学习数据统计
 
 admin_v2.user.basic.basic_tab.create_btn: '添加学员'
 admin_v2.user.basic.basic_tab.edit_btn: '编辑学员信息'
@@ -1001,9 +1011,10 @@ admin_v2.system.anti_fraud_reminder_tab: APP防诈骗弹窗设置
 admin_v2.system.sms_secondary_verification_tab: 短信验证设置
 
 # 系统-系统管理-短信防御管理
-admin_v2.system.sms_defence_menu: 短信防御
-admin_v2.sms.request.log.list_tab: 短信请求日志
-admin_v2.sms.ip.black.list_tab: 短信IP黑名单
+admin_v2.system.sms_defence.menu: 短信防御
+admin_v2.system.sms_defence.request_log.tab: 短信请求日志
+admin_v2.system.sms_defence.ip_blacklist.tab: 短信IP黑名单
+admin_v2.system.sms_defence.settings.tab: 短信防御设置
 
 # 数据-数据概览
 admin_v2.data_statistics.overview.menu: 数据概览
@@ -1089,3 +1100,8 @@ admin_v2.cloud.question_bank.attachment_setting.basic_tab: 题库附件设置
 
 admin_v2.total_site_export: 全站导出权限
 admin_v2.question.tag_manage: 题目标签管理
+
+admin.lms_setting.title: 'AI学习平台设置'
+
+admin_v2.system.real_name_agreement_setting: '实名认证协议设置'
+admin_v2.system.real_name_agreement_edit: '协议编辑'

@@ -108,14 +108,19 @@ export default class VideoPlay {
     });
 
     const $taskContentIframe = $('#task-content-iframe', window.parent.document);
+    const $fullscreenRoot = $('html, body', window.parent.document);
+    const togglePseudoFullscreen = (isFullscreen) => {
+      $taskContentIframe.toggleClass('fullscreen', isFullscreen);
+      $fullscreenRoot.toggleClass('pseudo-fullscreen-lock', isFullscreen);
+    };
 
     messenger.on('requestFullscreen', (msg) => {
-      if (msg.isFullscreen) {
-        $taskContentIframe.addClass('fullscreen');
-      } else {
-        $taskContentIframe.removeClass('fullscreen');
-      }
-    })
+      togglePseudoFullscreen(Boolean(msg && msg.isFullscreen));
+    });
+
+    $(window).one('unload', () => {
+      togglePseudoFullscreen(false);
+    });
   }
 
   _onFinishLearnTask(msg) {

@@ -13,7 +13,8 @@ trait QuestionImportTrait
 {
     private function replaceRemoteImgToLocalImg($text)
     {
-        preg_match_all('/<img.*? src=\\\\"(.*?)\\\\"/', $text, $matches);
+        $pattern = '/<img\b[^>]*?\s+src=\\\\"(https?:\/\/.*?)\\\\"/i';
+        preg_match_all($pattern, $text, $matches);
         $imgs = $matches[1] ?? [];
         if (empty($imgs)) {
             return $text;
@@ -22,7 +23,7 @@ trait QuestionImportTrait
         $replaceImgs = array_combine($imgs, $this->convertImgUri(array_column($localImgs, 'uri')));
 
         return preg_replace_callback(
-            '/<img.*? src=\\\\"(.*?)\\\\"/',
+            $pattern,
             function ($match) use ($replaceImgs) {
                 return "<img src=\\\"{$replaceImgs[$match[1]]}\\\"";
             },
@@ -74,17 +75,25 @@ trait QuestionImportTrait
             return $text;
         }
         foreach ($formulas as &$formula) {
-            $formula = html_entity_decode($formula, ENT_QUOTES);
+            $formula = $this->decodeFormulaHtmlEntities($formula);
         }
         $unescapeFormulas = str_replace('\\\\', '\\', $formulas);
         $replaceImgs = array_combine($formulas, $this->convertFormulaToImg($unescapeFormulas));
         $replaceFunc = function ($match) use ($replaceImgs) {
             $tex = str_replace('\\\ ', '', $match[3]);
+            $img = $replaceImgs[$this->decodeFormulaHtmlEntities($match[3])];
 
-            return "<span$match[1] data-tex=\\\"$tex\\\"$match[4] data-img=\\\"{$replaceImgs[html_entity_decode($match[3], ENT_QUOTES)]}\\\"></span>";
+            return "<span$match[1] data-tex=\\\"$tex\\\"$match[4] data-img=\\\"$img\\\"></span>";
         };
 
         return preg_replace_callback('/<span( data-display)?([^>]*?) data-tex=\\\\"(.*?)\\\\"( data-display)?(.*?)><\/span>/', $replaceFunc, $text);
+    }
+
+    private function decodeFormulaHtmlEntities($formula)
+    {
+        // CKEditor can encode data-tex twice. Decode only these two attribute layers,
+        // and keep the original encoded attribute when writing the HTML back.
+        return html_entity_decode(html_entity_decode($formula, ENT_QUOTES), ENT_QUOTES);
     }
 
     private function convertFormulaToImg(array $formulas)

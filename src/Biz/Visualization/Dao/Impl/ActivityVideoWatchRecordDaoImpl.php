@@ -25,7 +25,7 @@ class ActivityVideoWatchRecordDaoImpl extends AdvancedDaoImpl implements Activit
                 'courseId = :courseId',
                 'activityId = :activityId',
             ],
-            'orderbys' => ['id', 'createdTime'],
+            'orderbys' => ['id', 'createdTime', 'startTime', 'endTime'],
         ];
     }
 }

@@ -2,6 +2,8 @@
 
 namespace AppBundle\Extensions\DataTag;
 
+use Biz\OpenCourse\Service\OpenCourseService;
+
 class OpenCoursesDataTag extends CourseBaseDataTag implements DataTag
 {
     /**
@@ -26,7 +28,7 @@ class OpenCoursesDataTag extends CourseBaseDataTag implements DataTag
         if (!empty($arguments['orderBy']) && 'recommendedSeq' == $arguments['orderBy']) {
             if (count($courses) < $arguments['count']) {
                 $unrecommendedCourses = $this->getOpenCourseService()->searchCourses([
-                    'status' => 'published   ',
+                    'status' => 'published',
                     'recommended' => 0,
                 ], ['createdTime' => 'DESC'],
                     0, ($arguments['count'] - count($courses))
@@ -52,6 +54,8 @@ class OpenCoursesDataTag extends CourseBaseDataTag implements DataTag
             $orderBy = ['recommendedSeq' => 'ASC'];
         } elseif (!empty($arguments['orderBy']) && 'hitNum' == $arguments['orderBy']) {
             $orderBy = ['hitNum' => 'DESC'];
+        } elseif (!empty($arguments['orderBy']) && 'studentNum' == $arguments['orderBy']) {
+            $orderBy = ['studentNum' => 'DESC'];
         }
 
         if (!empty($arguments['categoryId'])) {
@@ -61,6 +65,9 @@ class OpenCoursesDataTag extends CourseBaseDataTag implements DataTag
         return [$conditions, $orderBy];
     }
 
+    /**
+     * @return OpenCourseService
+     */
     protected function getOpenCourseService()
     {
         return $this->getServiceKernel()->getBiz()->service('OpenCourse:OpenCourseService');

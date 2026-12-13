@@ -1,5 +1,5 @@
 <template>
-    <div>
+    <div v-if="hasValidSku">
         <div class="clearfix">
             <a v-if="sku.isMember" :class="btnClass" class="goods-btn-hover pull-right" :href="sku.learnUrl">
                 <slot>{{ 'goods.show_page.goto_learn'|trans }}</slot>
@@ -63,7 +63,7 @@
             },
             sku: {
                 type: Object,
-                default: null
+                default: () => ({}),
             },
             goods: {
                 type: Object,
@@ -83,12 +83,19 @@
             }
         },
         methods: {
+            hasSku(sku) {
+                return Boolean(sku && sku.targetId);
+            },
             renderModal(template) {
                 axios.get('/goods/buy_flow/modal?' + qs.stringify({template: template}), {}).then(res => {
                     $('#modal').modal('show').html(res.data);
                 });
             },
             buySku() {
+                if (!this.hasSku(this.sku)) {
+                    return;
+                }
+
                 if(this.goods.product.target.status == 'closed') {
                     return
                 }
@@ -134,6 +141,12 @@
             },
             mainBtnView(sku) {
                 this.needBuyVip = 0;
+                if (!this.hasSku(sku)) {
+                    this.buyViewMode = '';
+                    this.buyViewText = '';
+                    return;
+                }
+
                 if(this.goods.product.target.status == 'closed') {
                     this.buyViewMode = 'text';
                     this.buyViewText = Translator.trans('goods.show_page.closed_tips');
@@ -193,6 +206,11 @@
             $(function () {
                 $("[data-toggle='popover']").popover();
             });
+        },
+        computed: {
+            hasValidSku() {
+                return this.hasSku(this.sku);
+            },
         },
         watch: {
             sku: {

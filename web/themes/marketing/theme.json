@@ -1,0 +1,12 @@
+{
+  "code": "marketing",
+  "name": "营销主题",
+  "description": "",
+  "author": "EduSoho官方",
+  "version": "1.0.0",
+  "support_version": "8.0.0+",
+  "support_config": true,
+  "date": "2025-05-06",
+  "thumb": "static-src/img/theme.jpg",
+  "protocol": "3"
+}

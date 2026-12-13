@@ -14,6 +14,7 @@ class AudioActivityDaoImpl extends GeneralDaoImpl implements AudioActivityDao
         return [
             'serializes' => ['media' => 'json'],
             'conditions' => [
+                'id in (:ids)',
                 /*S2B2C 增加syncId*/
                 'syncId = :syncId',
                 'syncId in (:syncIds)',

@@ -54,11 +54,12 @@ class CourseSet extends AbstractResource
         if (array_key_exists('recommendedSeq', $sort)) {
             $courseSets = $this->getRecommendedSeq($conditions, $sort, $offset, $limit);
         } else {
+            $searchLimit = empty($conditions['ids']) ? $limit : count($conditions['ids']);
             $courseSets = $this->getCourseSetService()->searchCourseSets(
                 $conditions,
                 $sort,
                 $offset,
-                $limit,
+                $searchLimit,
                 [],
                 true
             );
@@ -79,6 +80,15 @@ class CourseSet extends AbstractResource
             }
         }
 
+        if (array_key_exists('ids', $conditions)) {
+            // 按传入 ids 顺序排序
+            $idsPos = array_flip($conditions['ids']);
+            usort($courseSets, function ($a, $b) use ($idsPos) {
+                return $idsPos[$a['id']] <=> $idsPos[$b['id']];
+            });
+            $courseSets = array_slice($courseSets, 0, $limit);
+        }
+
         $tryLookVideoCourses = array_filter($courses, function ($course) {
             return !empty($course['tryLookVideo']);
         });
@@ -88,9 +98,12 @@ class CourseSet extends AbstractResource
         array_walk($courseSets, function (&$courseSet) use ($courses, $tryLookVideoCourses) {
             if (isset($tryLookVideoCourses[$courseSet['id']])) {
                 $courseSet['vipLevelId'] = $tryLookVideoCourses[$courseSet['id']]['vipLevelId'];
+                $courseSet['course'] = $tryLookVideoCourses[$courseSet['id']];
             } else {
                 $courseSet['vipLevelId'] = $courses[$courseSet['id']]['vipLevelId'];
+                $courseSet['course'] = $courses[$courseSet['id']];
             }
+            $courseSet['course']['videoMaxLevel'] = $this->getCourseService()->getVideoMaxLevel($courseSet['course']['id']);
         });
 
         return $this->makePagingObject($courseSets, $total, $offset, $limit);

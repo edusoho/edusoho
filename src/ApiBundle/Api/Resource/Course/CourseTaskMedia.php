@@ -69,15 +69,22 @@ class CourseTaskMedia extends AbstractResource
         $media = $this->$method($course, $task, $activity, $request->getHttpRequest(), $ssl);
 
         list($watermarkSetting, $fingerPrintSetting) = $this->fingerPrintWatermark();
-        $taskResult = $this->getTaskResultService()->getUserTaskResultByTaskId($task['id']);
+        // 游客合法预览时不查询任务学习记录(避免抛未登录异常);登录用户继续返回真实历史播放位置
+        $user = $this->getCurrentUser();
+        $taskResult = null;
+        if ($user->isLogin()) {
+            $taskResult = $this->getTaskResultService()->getUserTaskResultByTaskId($task['id']);
+        }
 
         return [
             'mediaType' => $activity['mediaType'],
             'media' => $media,
+            'activity' => ArrayToolkit::parts($activity, ['finishType', 'finishData']),
+            'taskResult' => empty($taskResult) ? null : ArrayToolkit::parts($taskResult, ['status']),
             'format' => $request->query->get('format', 'common'),
             'watermarkSetting' => $watermarkSetting,
             'fingerPrintSetting' => $fingerPrintSetting,
-            'lastLearnTime' => empty($taskResult) ? 0: $taskResult['lastLearnTime'],
+            'lastLearnTime' => empty($taskResult) ? 0 : $taskResult['lastLearnTime'],
         ];
     }
 

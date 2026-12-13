@@ -41,6 +41,7 @@ export default {
   components: {TestpaperTypeTag, AddTestPaperDrawer},
   props: {
     itemBankId: null,
+    questionBankId: null,
     exerciseId: null,
     moduleId: null,
   },
@@ -88,7 +89,7 @@ export default {
   },
   methods: {
     preview(record) {
-      window.location.href = `${window.location.origin}/question_bank/${this.itemBankId}/testpaper/${record.assessmentId}/preview`
+      window.location.href = `${window.location.origin}/question_bank/${this.questionBankId}/testpaper/${record.assessmentId}/preview`
     },
     onSelectChange(selectedRowKeys) {
       this.selectedRowKeys = selectedRowKeys;
@@ -101,10 +102,11 @@ export default {
         this.selectedRowKeys = this.selectedRowKeys.filter(key => !currentPageDataIds.includes(key));
       }
     },
-    async fetchTestPaper(params) {
+    async fetchTestPaper(params = {}) {
       this.loading = true;
       const {data, paging} = await Testpaper.searchExercise({
-        limit: 20,
+        limit: params.limit || params.pageSize || this.pagination.pageSize,
+        offset: 0,
         exerciseId: this.exerciseId,
         moduleId: this.moduleId,
         ...params
@@ -121,12 +123,35 @@ export default {
     getTableTotal(total) {
       return Translator.trans('question.bank.paper.pageTotal', {total});
     },
-    async handlePaginationChange(page, pageSize) {
-      const pager = {...this.pagination};
-      pager.current = page;
-      pager.pageSize = pageSize;
+    async handleTableChange(pagination) {
+      const pager = { ...this.pagination };
+      pager.current = pagination.current;
+      pager.pageSize = pagination.pageSize;
       this.pagination = pager;
-      await this.handleTableChange(this.pagination);
+
+      const params = {
+        limit: pagination.pageSize,
+        offset: (pagination.current - 1) * pagination.pageSize
+      };
+
+      await this.fetchTestPaper(params);
+    },
+    async handlePaginationChange(page, pageSize) {
+      await this.handleTableChange({
+        current: page,
+        pageSize
+      });
+    },
+    async refreshAfterDelete(deletedCount) {
+      const pager = {...this.pagination};
+      const total = Math.max(0, pager.total - deletedCount);
+      pager.current = Math.min(pager.current, Math.max(1, Math.ceil(total / pager.pageSize)));
+      this.pagination = pager;
+
+      await this.fetchTestPaper({
+        limit: pager.pageSize,
+        offset: (pager.current - 1) * pager.pageSize
+      });
     },
     async batchDelete() {
       this.$confirm({
@@ -137,17 +162,12 @@ export default {
         onOk: async () => {
           await Testpaper.deleteExercise({exerciseId: this.exerciseId, ids: this.selectedRowKeys});
           this.$message.success('删除成功');
-          const params = {
-            limit: this.pagination.pageSize,
-            offset: (this.pagination.current - 1) * this.pagination.pageSize
-          };
-          await this.fetchTestPaper(params);
+          await this.refreshAfterDelete(this.selectedRowKeys.length);
           this.selectedRowKeys = [];
         }
       });
     },
     handleDelete(paper) {
-      const refresh = this.fetchTestPaper;
       this.$confirm({
         title: '确定要移除该试卷吗？',
         icon: 'exclamation-circle',
@@ -158,12 +178,8 @@ export default {
           try {
             await Testpaper.deleteExercise({exerciseId: this.exerciseId, ids: [paper.id]});
             this.$message.success('移除成功');
-            const params = {
-              limit: this.pagination.pageSize,
-              offset: (this.pagination.current - 1) * this.pagination.pageSize
-            };
             this.selectedRowKeys = this.selectedRowKeys.filter(key => key !== paper.id);
-            await refresh(params);
+            await this.refreshAfterDelete(1);
           } catch (err) {
             this.$message.success('移除失败', err);
           }
@@ -243,6 +259,7 @@ export default {
         :page-size-options="pageSizeOptions"
         :show-total="total => getTableTotal(total)"
         v-model="pagination.current"
+        :page-size="pagination.pageSize"
         :total="pagination.total"
         @showSizeChange="handlePaginationChange"
         @change="handlePaginationChange"

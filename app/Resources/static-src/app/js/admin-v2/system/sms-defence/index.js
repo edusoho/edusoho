@@ -18,7 +18,7 @@ export default class UnlockBlackIp {
       }).on('ok', () => {
         const $target = $(event.currentTarget);
         $.post($target.data('url'), resp => {
-          if (resp.success) {
+          if (resp === true) {
             $target.closest('tr').remove();
             cd.message({
               type: 'success',

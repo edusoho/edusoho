@@ -49,7 +49,9 @@ class ClassroomReport extends AbstractResource
         $startDate = $request->query->get('startDate');
         $endDate = $request->query->get('endDate');
 
-        return $this->getClassroomReportService()->getStudentTrend($classroomId, new DateTimeRange($startDate, $endDate));
+        $memberStatus = $request->query->has('memberStatus') ? ('all' === $request->query->get('memberStatus') ? 'all' : 'active') : null;
+
+        return $this->getClassroomReportService()->getStudentTrend($classroomId, new DateTimeRange($startDate, $endDate), $memberStatus);
     }
 
     /**

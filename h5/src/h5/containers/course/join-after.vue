@@ -66,9 +66,13 @@
         </div>
 
         <div style="position: relative;" v-if="active == 1">
-          <div v-if="bindItemBankList.length === 0">
-            <van-empty description="暂无题库" />
-          </div>
+          <e-loading-state
+            v-if="bankReadState !== 'ready'"
+            :status="bankReadState"
+            layout="list"
+            :empty-text="$t('loading.noQuestionBanks')"
+            :error-text="$t('loading.readFailed')"
+          />
           <div v-else class="flex flex-col p-16 gap-12">
             <div v-for="item in bindItemBankList" :key="item.id">
               <goods-item-bank :item="item"/>
@@ -92,6 +96,7 @@
       v-model="isShowForm"
       class="minHeight50"
       :title="userInfoCollectForm.formTitle"
+      :closeable="!!userInfoCollectForm.allowSkip"
       :close-on-click-overlay="false"
       :safe-area-inset-bottom="true"
       @cancel="onCancelForm"
@@ -136,6 +141,7 @@ import { mapState, mapMutations } from 'vuex';
 import { Dialog, Toast } from 'vant';
 import infoCollection from '@/components/info-collection.vue';
 import Api from '@/api';
+import ELoadingState from '&/components/e-loading-state/e-loading-state.vue';
 import * as types from '@/store/mutation-types.js';
 import closedFixed from '@/components/closed-fixed.vue'
 
@@ -173,6 +179,7 @@ export default {
   inheritAttrs: true,
 
   components: {
+    ELoadingState,
     GoodsItemBank,
     // eslint-disable-next-line vue/no-unused-components
     Directory,
@@ -216,6 +223,7 @@ export default {
       showTabs: true, // 是否显示 tabs
       showDrainage: false,
       bindItemBankList: [],
+      bankReadState: 'pending',
       aiAgentSdk: null,
     };
   },
@@ -274,7 +282,7 @@ export default {
             forbidClick: true,
           });
           this.getInfoCollectionEvent(this.paramsList).then(res => {
-            if (Object.keys(res).length) {
+            if (Object.keys(res).length && !res.isSubmited) {
               this.userInfoCollect = res;
               this.getInfoCollectionForm(res.id).then(res => {
                 this.isShowForm = true;
@@ -320,6 +328,9 @@ export default {
   async created() {
     this.showDialog();
     this.initTabs();
+    if (!this.currentJoin) {
+      this.checkMandatoryInfoCollection();
+    }
   },
 
   destroyed() {
@@ -342,6 +353,8 @@ export default {
             domainId: res.aiTeacherDomain,
             courseId: res.courseId,
             courseName: res.courseSetTitle,
+            assistantName: res.assistantName,
+            assistantAvatar: res.assistantAvatar,
           }, null, null, true);
           if (res.studyPlanGenerated) {
             this.aiAgentSdk.setVariable('studyPlanGenerated' ,true)
@@ -351,13 +364,24 @@ export default {
           this.aiAgentSdk.boot();
           if (!res.studyPlanGenerated) {
             this.aiAgentSdk.showReminder({
-              title: "HI，我是你的 AI 老师小知～",
+              title: `Hi，我是${res.assistantName || '小知老师'}～`,
               content: `欢迎加入《${res.courseSetTitle}》课程，我将在你学习的过程中为你提供专业答疑、督学提醒等学习服务，现在点击下方「制定学习计划」来生成专属学习计划吧！`,
               buttonContent: 'plan.generate',
             })
           }
         }
       })
+    },
+    checkMandatoryInfoCollection() {
+      this.getInfoCollectionEvent(this.paramsList).then(res => {
+        if (Object.keys(res).length && !res.isSubmited && !res.allowSkip) {
+          this.userInfoCollect = res;
+          this.getInfoCollectionForm(res.id).then(form => {
+            this.userInfoCollectForm = { ...form };
+            this.isShowForm = true;
+          });
+        }
+      });
     },
 
     initTabs() {
@@ -619,12 +643,19 @@ export default {
     },
 
     async getBindItemBank() {
-      this.bindItemBankList = await Api.getBindItemBank({
-        params: {
-          bindType: 'course',
-          bindId: this.$route.params.id,
-        }
-      })
+      this.bankReadState = 'pending';
+      try {
+        this.bindItemBankList = await Api.getBindItemBank({
+          params: {
+            bindType: 'course',
+            bindId: this.$route.params.id,
+          },
+        });
+        this.bankReadState = this.bindItemBankList.length ? 'ready' : 'empty';
+      } catch (error) {
+        this.bankReadState = 'error';
+        throw error;
+      }
     }
   },
 };

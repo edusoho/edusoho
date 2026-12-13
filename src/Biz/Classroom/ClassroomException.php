@@ -64,6 +64,12 @@ class ClassroomException extends AbstractException
 
     const AT_LEAST_ONE_COURSE = 5001828;
 
+    const INVALID_TEACHER_IDS = 4001829;
+
+    const TEACHER_NOT_FOUND = 4001830;
+
+    const NOT_CLASSROOM_TEACHER = 4001831;
+
     public $messages = [
         4041801 => 'exception.classroom.not_found',
         4031802 => 'exception.classroom.forbidden_manage_classroom',
@@ -93,5 +99,8 @@ class ClassroomException extends AbstractException
         5001826 => 'exception.classroom.expired_member',
         5001827 => 'exception.classroom.forbidden_create_thread_event',
         5001828 => 'exception.classroom.at_least_one_course',
+        4001829 => 'exception.classroom.invalid_teacher_ids',
+        4001830 => 'exception.classroom.teacher_not_found',
+        4001831 => 'exception.classroom.not_classroom_teacher',
     ];
 }

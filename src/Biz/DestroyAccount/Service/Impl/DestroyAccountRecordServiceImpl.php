@@ -75,6 +75,11 @@ class DestroyAccountRecordServiceImpl extends BaseService implements DestroyAcco
         return $this->getDestroyAccountRecordDao()->getLastAuditDestroyAccountRecordByUserId($userId);
     }
 
+    public function getLastDestroyAccountRecordByUserId($userId)
+    {
+        return $this->getDestroyAccountRecordDao()->getLastDestroyAccountRecordByUserId($userId);
+    }
+
     public function searchDestroyAccountRecords($conditions, $orderBy, $start, $limit)
     {
         $records = $this->getDestroyAccountRecordDao()->search($conditions, $orderBy, $start, $limit);
@@ -105,7 +110,7 @@ class DestroyAccountRecordServiceImpl extends BaseService implements DestroyAcco
 
             //更新用户相关信息
             $this->updateUserInfoForDestroyAccount($record['userId'], $destroyedAccount);
-            $this->getLogService()->info('destroy_account_record', 'pass', '通过注销帐号申请', ['destroyedAccountId' => $destroyedAccount['id'], 'nickname' => $record['nickname'], 'reason' => $record['reason'], 'auditUserNickname' => $auditUser['nickname'], 'mobile' => $user['verifiedMobile'], 'email' => $user['email']]);
+            $this->getLogService()->info('destroy_account_record', 'pass', '通过注销账号申请', ['destroyedAccountId' => $destroyedAccount['id'], 'nickname' => $record['nickname'], 'reason' => $record['reason'], 'auditUserNickname' => $auditUser['nickname'], 'mobile' => $user['verifiedMobile'], 'email' => $user['email']]);
             $this->commit();
         } catch (\Exception $e) {
             $this->getLogger()->error($e->getMessage());
@@ -131,7 +136,7 @@ class DestroyAccountRecordServiceImpl extends BaseService implements DestroyAcco
         $record = $this->updateDestroyAccountRecord($id, $fields);
 
         $this->dispatchEvent('user.reject.destroy', new Event($user, ['reason' => $reason]));
-        $this->getLogService()->info('destroy_account_record', 'reject', '拒绝注销帐号申请', ['auditUserNickname' => $auditUser['nickname'], 'nickname' => $record['nickname'], 'reason' => $record['reason'], 'rejectedReason' => $reason]);
+        $this->getLogService()->info('destroy_account_record', 'reject', '拒绝注销账号申请', ['auditUserNickname' => $auditUser['nickname'], 'nickname' => $record['nickname'], 'reason' => $record['reason'], 'rejectedReason' => $reason]);
 
         return $record;
     }

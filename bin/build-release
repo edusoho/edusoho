@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Patches on this release line are cumulative from the 25.4.2 tree.
-base=ec046e7e6e9c0c8ef1ca97d90da4057a8a1b8505
-tag=${1:?Usage: bin/build-release v25.4.2}
-[[ "$tag" == v25.4.2 ]] || { echo "Expected the v25.4.2 tag" >&2; exit 1; }
+# Generate the update against the published community v25.4.2 tag.
+base=37f6b0ad0bc57c1d395b98aa62b1a1b62063b750
+tag=${1:?Usage: bin/build-release v26.4.5}
+[[ "$tag" == v26.4.5 ]] || { echo "Expected the v26.4.5 tag" >&2; exit 1; }
 ref="refs/tags/$tag"
 version=${tag#v}
 cd "$(git rev-parse --show-toplevel)"
 git merge-base --is-ancestor "$base" "$ref"
-git show "$ref:app/config/parameters_version.yml" | grep -Fx "    app_version: $version"
+git show "$ref:app/config/parameters_version.yml" | grep -Fx "  app_version: $version"
 git show "$ref:src/AppBundle/System.php" | grep -Fx "    const VERSION = '$version';"
 
 out="build/release/$tag"

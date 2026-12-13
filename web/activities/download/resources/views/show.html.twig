@@ -32,7 +32,7 @@
                 data-file-id="{{ material.id }}"
                 data-url="{{ path('course_activity_download', { courseId: activity.fromCourseId, activityId: material.lessonId, materialId: material.id }) }}"
               >
-                下载
+                {{ 'cloud_file.download_btn'|trans }}
               </a>
             </div>
           </div>

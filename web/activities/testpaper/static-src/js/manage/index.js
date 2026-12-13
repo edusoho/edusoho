@@ -381,7 +381,7 @@ class Testpaper {
       }
 
       return diffMs <= TEN_HOURS_IN_MS;
-    }, "固定考试时间不能超过10个小时");
+    }, Translator.trans('validate.valid_maxDuration'));
 
     $.validator.addMethod("minDuration", function(value, element) {
       const startTime = $('[name="startTime"]').val();
@@ -398,7 +398,7 @@ class Testpaper {
       }
 
       return diffMs > 0;
-    }, "考试时间需大于0");
+    }, Translator.trans('validate.valid_minDuration'));
   }
 
   initEvent() {
@@ -862,11 +862,11 @@ class Testpaper {
 
       if ($('#examMode').val() == 0) {
         this.$fixedTimeTip
-          .text('模拟考试时长必须 > 0')
+          .text(Translator.trans('activity.testpaper_manage.mock_duration_error_hint'))
           .show();
       } else {
         this.$fixedTimeTip
-          .text('练习考试时长必须 > 0')
+          .text(Translator.trans('activity.testpaper_manage.practise_duration_error_hint'))
           .show();
       }
 
@@ -876,7 +876,9 @@ class Testpaper {
 
       if (diffMs > 0 && diffMs <= TEN_HOURS_IN_MS) {
         this.$testDuration
-          .text(diffHours > 0 ? `考试时长： ${diffHours}小时${diffMinutes}分钟` : `考试时长： ${diffMinutes}分`)
+          .text(diffHours > 0
+            ? Translator.trans('activity.testpaper_manage.duration_hours_minutes', { hours: diffHours, minutes: diffMinutes })
+            : Translator.trans('activity.testpaper_manage.duration_minutes', { minutes: diffMinutes }))
           .css('color', 'rgba(0, 0, 0, 0.56)')
           .show();
       }
@@ -982,9 +984,9 @@ class Testpaper {
     const examModeValue = $this.data('value');
 
     if (examModeValue == 0) {
-      this.$fixedTimeTip.text('模拟考试时长必须 > 0');
+      this.$fixedTimeTip.text(Translator.trans('activity.testpaper_manage.mock_duration_error_hint'));
     } else {
-      this.$fixedTimeTip.text('练习考试时长必须 > 0');
+      this.$fixedTimeTip.text(Translator.trans('activity.testpaper_manage.practise_duration_error_hint'));
     }
 
     this.$element.find('#examMode').val(examModeValue);

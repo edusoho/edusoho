@@ -1,5 +1,6 @@
 <template>
   <div>
+    <e-loading-state v-if="progressive" v-bind="feedback" layout="list" @retry="searchReviews(failedOffset)" />
     <div class="reviews" v-if="reviews.length">
       <div
         class="review-item clearfix"
@@ -78,14 +79,15 @@
 </template>
 
 <script>
+import ELoadingState from '&/components/e-loading-state/e-loading-state.vue';
+import { readFailure } from '@/utils/goods-loading';
 import Api from '@/api';
 import i18n from '@/lang'
 
 export default {
   name: 'reviews',
-  components: {},
+  components: { ELoadingState },
   data() {
-    this.searchReviews();
     return {
       reviews: [],
       paging: {
@@ -93,9 +95,14 @@ export default {
         offset: 0,
         total: 0,
       },
+      feedback: { status: 'pending' },
+      failedOffset: 0,
       searched: false,
       searching: false,
     };
+  },
+  created() {
+    this.searchReviews();
   },
   computed: {
     multiOffset() {
@@ -103,6 +110,7 @@ export default {
     },
   },
   props: {
+    progressive: Boolean,
     targetType: {
       type: String,
       default: null,
@@ -129,6 +137,7 @@ export default {
         return;
       }
       this.searching = true;
+      this.feedback = { status: 'pending' };
       Api.searchReviews({
         params: {
           targetType: this.targetType,
@@ -140,12 +149,17 @@ export default {
         },
       })
         .then(res => {
+          if (this._isDestroyed) return;
+          this.feedback = { status: 'ready' };
           this.reviews = this.reviews.concat(res.data);
           this.paging = res.paging;
           this.searched = true;
           this.searching = false;
         })
         .catch(err => {
+          if (this._isDestroyed) return;
+          this.feedback = readFailure(err);
+          this.failedOffset = offset;
           console.error(err);
           this.searching = false;
         });

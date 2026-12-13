@@ -355,6 +355,7 @@ class ThreadServiceImpl extends BaseService implements ThreadService
 
             $this->wavePost($parent['id'], 'subposts', 1);
         }
+        $fields = ArrayToolkit::parts($fields, ['threadId','content', 'adopted', 'ats', 'userId', 'parentId', 'subposts', 'ups', 'targetType', 'targetId', 'auditStatus', 'createdTime']);
 
         $post = $this->getThreadPostDao()->create($fields);
 

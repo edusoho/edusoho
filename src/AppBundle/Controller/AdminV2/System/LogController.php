@@ -161,6 +161,9 @@ class LogController extends BaseController
             $log['shouldShowModal'] = false;
             $log['shouldShowTemplate'] = true;
             if (empty($logData)) {
+                if ($this->hasUserParam($transConfigs, $log)) {
+                    $log['shouldShowTemplate'] = false;
+                }
                 continue;
             }
 
@@ -203,6 +206,18 @@ class LogController extends BaseController
                             $urlParam[$param] = $urlParamValue;
                         }
                         $transJsonData[$key] = $this->generateUrl($paramConfig['path'], $urlParam);
+                    } elseif ('user' == $paramConfig['type']) {
+                        $userId = $this->getArrayValueByConventKey($paramConfig['param']['id'], $logData);
+                        $userName = $this->getArrayValueByConventKey($paramConfig['param']['name'], $logData);
+                        if (false === $userName || '' === (string) $userName) {
+                            $log['shouldShowTemplate'] = false;
+                            $log['shouldShowModal'] = false;
+                            continue 2;
+                        }
+                        $transJsonData[$key] = [
+                            'userId' => false === $userId ? 0 : $userId,
+                            'userName' => $userName,
+                        ];
                     }
                 }
             }
@@ -210,7 +225,64 @@ class LogController extends BaseController
             $log['urlParamsJson'] = $transJsonData;
         }
 
+        return $this->setUserLinkToUrlParams($logs);
+    }
+
+    private function hasUserParam($transConfigs, $log)
+    {
+        $templateParam = isset($transConfigs[$log['module']][$log['action']]['templateParam']) ? $transConfigs[$log['module']][$log['action']]['templateParam'] : [];
+
+        foreach ($templateParam as $paramConfig) {
+            if (is_array($paramConfig) && isset($paramConfig['type']) && 'user' == $paramConfig['type']) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function setUserLinkToUrlParams($logs)
+    {
+        $userIds = [];
+        foreach ($logs as $log) {
+            foreach ($log['urlParamsJson'] as $key => $paramValue) {
+                if (is_array($paramValue) && !empty($paramValue['userId'])) {
+                    $userIds[] = $paramValue['userId'];
+                }
+            }
+        }
+
+        if (empty($userIds)) {
+            return $logs;
+        }
+
+        $users = $this->getUserService()->findUsersByIds(array_values(array_unique($userIds)));
+
+        foreach ($logs as &$log) {
+            foreach ($log['urlParamsJson'] as $key => $paramValue) {
+                if (!is_array($paramValue) || !array_key_exists('userId', $paramValue)) {
+                    continue;
+                }
+
+                $log['urlParamsJson'][$key] = $this->getUserLinkHtml(
+                    $paramValue['userId'],
+                    $paramValue['userName'],
+                    $users
+                );
+            }
+        }
+
         return $logs;
+    }
+
+    private function getUserLinkHtml($userId, $userName, $users)
+    {
+        $userUrl = '';
+        if (!empty($userId) && !empty($users[$userId]['uuid'])) {
+            $userUrl = $this->generateUrl('admin_v2_user_show', ['id' => $users[$userId]['uuid']]);
+        }
+
+        return LogDataUtils::makeUserLink($userName, $userUrl);
     }
 
     private function mask($logs)

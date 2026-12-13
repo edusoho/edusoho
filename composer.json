@@ -69,7 +69,8 @@
     "symfony/http-client": "^4",
     "symfony/service-contracts": "^1",
     "symfony/http-client-contracts": "^1.1.10",
-    "mpdf/mpdf": "^8.2"
+    "mpdf/mpdf": "^8.2",
+    "zoujingli/ip2region": "^3.0"
   },
   "require-dev": {
     "phpunit/phpunit": "5.7.27",

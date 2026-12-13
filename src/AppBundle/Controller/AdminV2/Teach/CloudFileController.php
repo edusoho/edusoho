@@ -9,6 +9,7 @@ use Biz\CloudFile\Service\CloudFileService;
 use Biz\CloudPlatform\CloudAPIFactory;
 use Biz\Course\Service\MaterialService;
 use Biz\File\Service\UploadFileService;
+use Biz\File\Service\UploadFileTagService;
 use Biz\MaterialLib\Service\MaterialLibService;
 use Biz\System\Service\SettingService;
 use Biz\Taxonomy\Service\TagService;
@@ -299,6 +300,28 @@ class CloudFileController extends BaseController
         return $this->redirect($this->generateUrl('admin_v2_cloud_file_manage'));
     }
 
+    public function batchTagAddAction(Request $request)
+    {
+        $data = $request->request->all();
+        $fileIds = $data['fileIds'];
+        if (!is_array($fileIds)) {
+            $fileIds = explode(',', $fileIds);
+        }
+
+        $tagIds = $data['tags'];
+        if (!is_array($tagIds)) {
+            $tagIds = explode(',', $tagIds);
+        }
+
+        if (empty($fileIds) || empty($tagIds)) {
+            return $this->createJsonResponse(false);
+        }
+
+        $this->getUploadFileService()->updateTagsByIds($fileIds, $tagIds);
+
+        return $this->createJsonResponse(true);
+    }
+
     /**
      * @return SettingService
      */
@@ -337,6 +360,14 @@ class CloudFileController extends BaseController
     protected function getMaterialLibService()
     {
         return $this->createService('MaterialLib:MaterialLibService');
+    }
+
+    /**
+     * @return UploadFileTagService
+     */
+    protected function getUploadFileTagService()
+    {
+        return $this->createService('File:UploadFileTagService');
     }
 
     /**

@@ -1,6 +1,6 @@
 <template>
   <a-modal
-    title="详情"
+    :title="'course.manage.wrong_question.modal.title' | trans"
     width="900px"
     :visible="visible"
     :footer="null"

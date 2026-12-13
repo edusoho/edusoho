@@ -1,4 +1,24 @@
 (function() {
+  const Modal = $.fn.modal && $.fn.modal.Constructor;
+
+  if (Modal) {
+    // CKEditor appends its dialogs to body, outside the Bootstrap modal element.
+    Modal.prototype.enforceFocus = function() {
+      $(document)
+        .off('focusin.bs.modal')
+        .on('focusin.bs.modal', $.proxy(function(e) {
+          const isCkeditorDialog = $(e.target).closest('.cke_dialog, .cke_dialog_container').length > 0;
+
+          if (document !== e.target &&
+            this.$element[0] !== e.target &&
+            !this.$element.has(e.target).length &&
+            !isCkeditorDialog) {
+            this.$element.trigger('focus');
+          }
+        }, this));
+    };
+  }
+
   $(document).on('click.modal.data-api', '[data-toggle="modal"]', function() {
     let $this = $(this),
       href = $this.attr('href'),

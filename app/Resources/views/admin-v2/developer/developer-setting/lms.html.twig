@@ -1,0 +1,47 @@
+{% extends 'admin-v2/layout.html.twig' %}
+{% set menu = 'admin_v2_setting_developer_lms' %}
+{% block title %}{{ 'admin.lms_setting.title'|trans }} - {{ parent() }}{% endblock %}
+{% block main %}
+  {{ web_macro.flash_messages() }}
+  <form class="form-horizontal" method="post">
+    <div class="form-group">
+      <label class="col-md-3 control-label" for="learning-entry-name">{{ 'admin.lms_setting.name_zh'|trans }}</label>
+      <div class="col-md-8 controls">
+        <input id="learning-entry-name" class="form-control" name="learning_entry_name" maxlength="20" value="{{ entryName }}" placeholder="AI 学习端">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="col-md-3 control-label" for="learning-entry-name-en">{{ 'admin.lms_setting.name_en'|trans }}</label>
+      <div class="col-md-8 controls">
+        <input id="learning-entry-name-en" class="form-control" name="learning_entry_name_en" maxlength="20" value="{{ entryNameEn }}" placeholder="AI Learning">
+        <p class="help-block">{{ 'admin.lms_setting.name_help'|trans }}</p>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="col-md-3 control-label" for="console-entry-name">{{ 'admin.lms_setting.console_name_zh'|trans }}</label>
+      <div class="col-md-8 controls">
+        <input id="console-entry-name" class="form-control" name="console_entry_name" maxlength="20" value="{{ consoleEntryName }}" placeholder="AI管理端">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="col-md-3 control-label" for="console-entry-name-en">{{ 'admin.lms_setting.console_name_en'|trans }}</label>
+      <div class="col-md-8 controls">
+        <input id="console-entry-name-en" class="form-control" name="console_entry_name_en" maxlength="20" value="{{ consoleEntryNameEn }}" placeholder="AI Admin">
+        <p class="help-block">{{ 'admin.lms_setting.console_name_help'|trans }}</p>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="col-md-3 control-label">{{ 'admin.lms_setting.integration'|trans }}</label>
+      <div class="col-md-8 controls">
+        <p class="form-control-static">{{ (parameter('lms_integration_enabled', false) ? 'admin.lms_setting.enabled' : 'admin.lms_setting.disabled')|trans }}</p>
+        <p class="help-block">{{ 'admin.lms_setting.integration_help'|trans }}</p>
+      </div>
+    </div>
+    <div class="form-group">
+      <div class="col-md-offset-3 col-md-8 controls">
+        <button class="btn btn-primary" type="submit">{{ 'form.btn.submit'|trans }}</button>
+      </div>
+    </div>
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token('site') }}">
+  </form>
+{% endblock %}

@@ -68,7 +68,7 @@ const save = async () => {
           .map(itemRef => { return dayjs(itemRef.value).format('YYYY-MM-DD') }),
         isDiagnosisActive: formState.isDiagnosisActive === true ? 1 : 0,
       };
-      await Api.aiCompanionStudy.createAgentConfig(params);
+      await Api.agent.addConfig(params);
     } else {
       const params = {
         isActive: formState.isActive === true ? 1 : 0,
@@ -78,12 +78,12 @@ const save = async () => {
           .map(itemRef => { return dayjs(itemRef.value).format('YYYY-MM-DD') }),
         isDiagnosisActive: formState.isDiagnosisActive === true ? 1 : 0,
       };
-      await Api.aiCompanionStudy.updateAgentConfig(props.courseId, params);
+      await Api.agent.updateConfig(props.courseId, params);
     }
   } finally {
     spinning.value = false;
   }
-  agentConfig.value = await Api.aiCompanionStudy.getAgentConfig(props.courseId);
+  agentConfig.value = await Api.agent.getConfig(props.courseId);
   message.success('保存成功');
 };
 
@@ -92,7 +92,7 @@ const domainOptions = ref([]);
 const agentConfig = ref();
 onMounted(async () => {
   spinning.value = true;
-  agentConfig.value = await Api.aiCompanionStudy.getAgentConfig(props.courseId);
+  agentConfig.value = await Api.agent.getConfig(props.courseId);
   masking.value = agentConfig.value.agentEnable !== true;
   if (agentConfig.value.id) {
     formState.isActive = agentConfig.value?.isActive == 1 ?? false;
@@ -104,7 +104,7 @@ onMounted(async () => {
   }
   spinning.value = false;
 
-  const options = await Api.aiCompanionStudy.getDomains();
+  const options = await Api.domain.search();
   domainOptions.value = options.map(item => ({
     label: item.name,
     value: item.id,
@@ -113,7 +113,7 @@ onMounted(async () => {
     if (formState.domainId) {
       return
     }
-    const domain = await Api.aiCompanionStudy.getDomainId({courseId: props.courseId});
+    const domain = await Api.domain.addMatch({courseId: props.courseId});
     if (domain.id.trim()) {
       formState.domainId = domain.id;
     }

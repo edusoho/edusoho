@@ -81,6 +81,10 @@ import loadScript from "load-script";
 import answerModel from "./answer-model";
 import Emitter from "common/vue/mixins/emitter";
 import Locale from "common/vue/mixins/locale";
+import {
+  parseFillAnswers,
+  fillAnswersToStem
+} from "common/vue/components/item-bank/fill-answer";
 const base = {
   stem: "",
   score: 2,
@@ -247,23 +251,12 @@ export default {
       return newStr;
     },
     getFillAnswer(value) {
-      let result = [];
-      let regex = /\[\[(?:[^[\]]+|\[[^[\]]+\])+\]\]/g;
-      let match;
-
-      while ((match = regex.exec(value)) !== null) {
-        let content = match[0];
-        result.push(content.substring(2, content.length - 2));
-      }
-
-      return result;
+      // 题干里截出来的可能是 HTML 片段（含格式标签/实体），统一还原成纯文本答案
+      return parseFillAnswers(value);
     },
     getEditFillStem(str) {
-      let index = 0;
-      const self = this;
-      return str.replace(/\[\[(?:[^[\]]+|\[[^[\]]+\])+\]\]/g, function() {
-        return `[[${self.questions.answer[index++]}]]`;
-      });
+      // 答案回填时必须转义，否则 <p>、<body> 会被编辑器当标签解析，把题干拆行
+      return fillAnswersToStem(str, this.questions.answer);
     },
     getFromInfo() {
       if (!this.checkFillRule(this.form.getFieldValue(`questions['stem']`))) {

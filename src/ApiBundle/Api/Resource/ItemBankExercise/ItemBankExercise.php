@@ -6,8 +6,13 @@ use AgentBundle\Biz\AgentConfig\Service\AgentConfigService;
 use ApiBundle\Api\Annotation\ApiConf;
 use ApiBundle\Api\ApiRequest;
 use ApiBundle\Api\Resource\AbstractResource;
+use ApiBundle\Api\Util\AssetHelper;
+use AppBundle\Common\ArrayToolkit;
+use Biz\AI\Constant\AICompanionAssistantConfig;
 use Biz\Contract\Service\ContractService;
 use Biz\ItemBankExercise\ItemBankExerciseException;
+use Biz\ItemBankExercise\Service\AssessmentExerciseService;
+use Biz\ItemBankExercise\Service\ExerciseModuleService;
 use Biz\User\Service\UserService;
 
 class ItemBankExercise extends AbstractResource
@@ -62,8 +67,29 @@ class ItemBankExercise extends AbstractResource
         if (!empty($itemBankExercise['canLearn'])) {
             $itemBankExercise = $this->appendAiTeacherDomainIfNecessary($itemBankExercise);
         }
+        $identity = $this->getAssistantIdentity();
+        $itemBankExercise['assistantName'] = $identity['assistantName'];
+        $itemBankExercise['assistantAvatar'] = $identity['assistantAvatar'];
 
         return $itemBankExercise;
+    }
+
+    private function getAssistantIdentity()
+    {
+        $setting = $this->service('System:SettingService')->get(AICompanionAssistantConfig::SETTING_NAME, []);
+        $path = AICompanionAssistantConfig::DEFAULT_AVATAR_PATH;
+        if (!empty($setting['assistantAvatar'])) {
+            global $kernel;
+            $webRoot = realpath($kernel->getRootDir().'/../web');
+            if ($webRoot && is_file($webRoot.'/'.$setting['assistantAvatar'])) {
+                $path = $setting['assistantAvatar'];
+            }
+        }
+
+        return [
+            'assistantName' => AICompanionAssistantConfig::getName($setting),
+            'assistantAvatar' => AssetHelper::uriForPath('/'.ltrim($path, '/')),
+        ];
     }
 
     /**
@@ -103,13 +129,15 @@ class ItemBankExercise extends AbstractResource
 
         if (array_key_exists('recommendedSeq', $sort)) {
             $sort = ['recommended' => 'DESC', 'recommendedSeq' => 'ASC', 'updatedTime' => 'DESC'];
-            $itemBankExercises = $this->getItemBankExerciseService()->search($conditions, $sort, $offset, $limit);
+            $searchLimit = empty($conditions['ids']) ? $limit : count($conditions['ids']);
+            $itemBankExercises = $this->getItemBankExerciseService()->search($conditions, $sort, $offset, $searchLimit);
         } elseif (array_key_exists('studentNum', $sort) && array_key_exists('lastDays', $conditions)) {
             $itemBankExercises = $this->getItemBankExerciseService()->searchOrderByStudentNumAndLastDays($conditions, $conditions['lastDays'], $offset, $limit);
         } elseif (array_key_exists('rating', $sort) && array_key_exists('lastDays', $conditions)) {
             $itemBankExercises = $this->getItemBankExerciseService()->searchOrderByRatingAndLastDays($conditions, $conditions['lastDays'], $offset, $limit);
         } else {
-            $itemBankExercises = $this->getItemBankExerciseService()->search($conditions, $sort, $offset, $limit);
+            $searchLimit = empty($conditions['ids']) ? $limit : count($conditions['ids']);
+            $itemBankExercises = $this->getItemBankExerciseService()->search($conditions, $sort, $offset, $searchLimit);
         }
         $userIds = array_values(array_unique(array_column($itemBankExercises, 'updated_user_id')));
         $users = $this->getUserService()->findUsersByIds($userIds);
@@ -120,6 +148,40 @@ class ItemBankExercise extends AbstractResource
         $categories = $this->getCategoryService()->findCategoriesByIds($categoryIds);
         foreach ($itemBankExercises as &$itemBankExercise) {
             $itemBankExercise['category'] = $categories[$itemBankExercise['categoryId']] ?? null;
+        }
+        $bankIds = array_column($itemBankExercises, 'id');
+        if (!empty($bankIds)) {
+            foreach ($itemBankExercises as &$itemBankExercise) {
+                $modules = $this->getExerciseModuleService()->findByExerciseIdAndType($itemBankExercise['id'], ExerciseModuleService::TYPE_ASSESSMENT);
+                $moduleIds = ArrayToolkit::column($modules, 'id');
+                if (empty($modules)) {
+                    throw ItemBankExerciseException::NOTFOUND_MODULE();
+                }
+                $moduleId = $conditions['moduleId'];
+                if (!empty($moduleId) && !in_array($moduleId, $moduleIds)) {
+                    $moduleId = $modules[0]['id'];
+                }
+                $moduleId = empty($moduleId) ? $modules[0]['id'] : $moduleId;
+                list($offset, $limit) = $this->getOffsetAndLimit($request);
+                $total = $this->getAssessmentExerciseService()->count($conditions);
+                $assessmentExercises = $this->getAssessmentExerciseService()->search(
+                    ['moduleId' => $moduleId],
+                    ['createdTime' => 'ASC'],
+                    $offset,
+                    $limit
+                );
+                $assessmentIds = ArrayToolkit::column($assessmentExercises, 'assessmentId');
+                $assessmentTypes = $this->getAssessmentService()->searchAssessments(['ids' => $assessmentIds, 'parent_id' => 0], [], 0, PHP_INT_MAX, ['bank_id', 'type']);
+                $itemBankExercise['assessmentTypes'] = array_values(array_unique(array_column($assessmentTypes, 'type')));
+            }
+        }
+        if (!empty($conditions['ids'])) {
+            // 按传入 ids 顺序排序
+            $idsPos = array_flip($conditions['ids']);
+            usort($itemBankExercises, function ($a, $b) use ($idsPos) {
+                return $idsPos[$a['id']] <=> $idsPos[$b['id']];
+            });
+            $itemBankExercises = array_slice($itemBankExercises, 0, $limit);
         }
 
         return $this->makePagingObject($itemBankExercises, $this->getItemBankExerciseService()->count($conditions), $offset, $limit);
@@ -196,5 +258,29 @@ class ItemBankExercise extends AbstractResource
     private function getAgentConfigService()
     {
         return $this->biz->service('AgentBundle:AgentConfig:AgentConfigService');
+    }
+
+    /**
+     * @return \Codeages\Biz\ItemBank\Assessment\Service\AssessmentService
+     */
+    protected function getAssessmentService()
+    {
+        return $this->biz->service('ItemBank:Assessment:AssessmentService');
+    }
+
+    /**
+     * @return ExerciseModuleService
+     */
+    protected function getExerciseModuleService()
+    {
+        return $this->biz->service('ItemBankExercise:ExerciseModuleService');
+    }
+
+    /**
+     * @return AssessmentExerciseService
+     */
+    protected function getAssessmentExerciseService()
+    {
+        return $this->biz->service('ItemBankExercise:AssessmentExerciseService');
     }
 }

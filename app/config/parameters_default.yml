@@ -41,6 +41,8 @@ parameters:
         - '/pay/center/pay/llpay/return'
         - '/pay/center/pay/llpay/notify'
         - '/cashier/wechat/notify'
+        - '/callback/wechat_app/virtual_payment/notify'
+        - '/callback/wechat_app/message_push'
         - '/agreement/course/purchase'
         - 'disclaimers'
         - '/agent_worker'
@@ -49,3 +51,5 @@ parameters:
     qrcode_protocol_whitelist_default:
         - 'weixin'
         - 'alipays'
+    performance_testing_enabled: false
+    lms_integration_enabled: false

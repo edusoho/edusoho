@@ -1,7 +1,7 @@
 <template>
   <div class="login">
     <span class="login-title">{{ $t('title.loginWithMobileNumber') }}</span>
-    <span class="login-des">{{ $t('title.automaticallyRegistered') }}</span>
+    <span v-if="!$route.query.alipayOrder" class="login-des">{{ $t('title.automaticallyRegistered') }}</span>
     <van-field
       v-model="userinfo.mobile"
       :border="false"
@@ -41,10 +41,16 @@
         type="primary"
         @click="clickSmsBtn"
       >
-        {{ $t('btn.sendCode') }}
+        {{ $t(codeRequestsPending ? 'loading.sendingCode' : 'btn.sendCode') }}
         <span v-show="count.showCount">({{ count.num }})</span>
       </van-button>
     </van-field>
+    <e-loading-state
+      :status="configReadState"
+      :rows="0"
+      :label="$t('toast.loading')"
+      :error-text="$t('loading.readFailed')"
+    />
     <van-button
       :disabled="btnDisable"
       type="default"
@@ -52,6 +58,13 @@
       @click="handleSubmit(handleSubmitSuccess)"
       >{{ $t('btn.login') }}</van-button
     >
+    <e-loading-state
+      v-if="!popUpBottom"
+      :status="authDisplayState"
+      :rows="0"
+      :label="$t(loginTransitionState === 'pending' ? 'loading.returning' : 'loading.signingIn')"
+      :error-text="authDisplayError"
+    />
     <div class="login-bottom text-center">
       <div v-if="userTerms || privacyPolicy" class="login-agree">
         <van-checkbox
@@ -98,6 +111,13 @@
         @click="agreeSign(handleSubmitSuccess)"
         >{{ $t('btn.agreeAndSignin') }}</van-button
       >
+      <e-loading-state
+        v-if="popUpBottom"
+        :status="authDisplayState"
+        :rows="0"
+        :label="$t(loginTransitionState === 'pending' ? 'loading.returning' : 'loading.signingIn')"
+        :error-text="authDisplayError"
+      />
     </van-popup>
   </div>
 </template>
@@ -107,6 +127,7 @@ import Api from '@/api';
 import { Toast } from 'vant';
 import activityMixin from '@/mixins/activity';
 import redirectMixin from '@/mixins/saveRedirect';
+import authFeedbackMixin from '@/mixins/authFeedback';
 import fastLoginMixin from '@/mixins/fastLoginWithDrag';
 import { mapActions } from 'vuex';
 
@@ -115,7 +136,7 @@ export default {
   components: {
     EDrag,
   },
-  mixins: [activityMixin, redirectMixin, fastLoginMixin],
+  mixins: [activityMixin, redirectMixin, fastLoginMixin, authFeedbackMixin],
   data() {
     return {
       userinfo: {
@@ -124,6 +145,7 @@ export default {
         smsCode: '', // 验证码
         smsToken: '', // 验证码token
         type: 'sms_login',
+        ...(this.$route.query.alipayOrder ? { allowNotExistMobile: 0 } : {}),
       },
       userTerms: false, // 用户协议
       privacyPolicy: false, // 隐私协议
@@ -158,6 +180,7 @@ export default {
   methods: {
     ...mapActions(['addUser', 'setMobile', 'sendSmsSend', 'fastLogin']),
     async getPrivacySetting() {
+      this.setConfigReadState('privacy', 'pending');
       this.registerSettings = await Api.getSettings({
         query: {
           type: 'user',
@@ -170,8 +193,10 @@ export default {
           if (res.auth.privacy_policy_enabled) {
             this.privacyPolicy = true;
           }
+          this.setConfigReadState('privacy', 'ready');
         })
         .catch(err => {
+          this.setConfigReadState('privacy', 'error');
           Toast.fail(err.message);
         });
     },
@@ -201,6 +226,7 @@ export default {
     changeLogin() {
       this.$router.push({
         name: 'login',
+        query: this.$route.query,
       });
     },
   },

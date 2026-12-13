@@ -9,6 +9,7 @@ use Biz\InfoSecurity\Service\MobileMaskService;
 class ItemBankExerciseMemberFilter extends Filter
 {
     protected $publicFields = [
+        'memberStatus', 'exitedAt',
         'id', 'exerciseId', 'questionBankId', 'role', 'locked', 'user', 'joinedChannel', 'deadline', 'createdTime', 'joinedChannelText', 'learningProgressPercent',
         'remark','needHideNickname'
     ];

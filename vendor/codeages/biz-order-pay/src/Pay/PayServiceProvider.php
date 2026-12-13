@@ -68,10 +68,12 @@ class PayServiceProvider implements ServiceProviderInterface
             'wechat_app' => array(
                 'class' => '\Codeages\Biz\Pay\Payment\WeChatAppGateway',
                 'appid' => '',
-                'mch_id' => '',
-                'key' => '',
-                'cert_path' => '',
-                'key_path' => '',
+                'secret' => '',
+                'offerId' => '',
+                'env' => 1,
+                'formalAppKey' => '',
+                'sandboxAppKey' => '',
+                'sessionKeyProvider' => null,
             ),
         );
 

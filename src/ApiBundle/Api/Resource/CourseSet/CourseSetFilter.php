@@ -10,13 +10,13 @@ use ApiBundle\Api\Util\Money;
 class CourseSetFilter extends Filter
 {
     protected $simpleFields = [
-        'id', 'title', 'subtitle', 'summary', 'type', 'cover', 'studentNum', 'maxCoursePrice', 'minCoursePrice', 'discount', 'discountType', 'maxOriginPrice', 'minOriginPrice', 'status', 'defaultCourseId', 'goodsId', 'productId', 'course', 'canLearn', 'discountId', 'categoryId',
-        'videoMaxLevel', 'vipLevelId',
+        'id', 'title', 'subtitle', 'summary', 'type', 'cover', 'studentNum', 'maxCoursePrice', 'minCoursePrice', 'discount', 'discountType', 'discountEndtime', 'maxOriginPrice', 'minOriginPrice', 'status', 'defaultCourseId', 'goodsId', 'productId', 'course', 'canLearn', 'discountId', 'categoryId',
+        'videoMaxLevel', 'vipLevelId', 'course',
     ];
 
     protected $publicFields = [
         'tags', 'category', 'serializeMode', 'goals', 'audiences', 'ratingNum', 'rating', 'noteNum',
-        'recommended', 'recommendedSeq', 'recommendedTime', 'orgId', 'orgCode', 'discountId', 'discount', 'discountType', 'maxRate', 'hitNum', 'materialNum', 'parentId', 'locked', 'maxCoursePrice', 'minCoursePrice', 'teachers', 'creator', 'createdTime', 'updatedTime', 'goodsId', 'productId',
+        'recommended', 'recommendedSeq', 'recommendedTime', 'orgId', 'orgCode', 'discountId', 'discount', 'discountType', 'discountEndtime', 'maxRate', 'hitNum', 'materialNum', 'parentId', 'locked', 'maxCoursePrice', 'minCoursePrice', 'teachers', 'creator', 'createdTime', 'updatedTime', 'goodsId', 'productId',
         'hidePrice',
     ];
 

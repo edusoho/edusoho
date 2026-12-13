@@ -53,6 +53,25 @@ class SimpleValidatorTest extends BaseTestCase
         $this->assertEquals(false, $result);
     }
 
+    public function testTruenameWithSpace()
+    {
+        // 姓名中间支持空格
+        $this->assertTrue(SimpleValidator::truename('张 三丰'));
+        $this->assertTrue(SimpleValidator::truename('欧阳 娜娜'));
+        $this->assertTrue(SimpleValidator::truename('Li Ming'));
+        $this->assertTrue(SimpleValidator::truename('张 三 丰'));
+
+        // 首尾空格在校验前被去掉，结果与不带空格时一致
+        $this->assertTrue(SimpleValidator::truename('  张 三丰  '));
+
+        // 空格不能替代其他字符，也不能只有空格
+        $this->assertFalse(SimpleValidator::truename('   '));
+
+        // 空格之外的特殊符号仍然不支持
+        $this->assertFalse(SimpleValidator::truename('张 三丰!'));
+        $this->assertFalse(SimpleValidator::truename('张@三丰'));
+    }
+
     public function testIdcard()
     {
         $result = SimpleValidator::idcard('331082199307178894');

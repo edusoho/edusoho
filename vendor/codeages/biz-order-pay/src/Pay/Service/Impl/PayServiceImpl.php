@@ -39,6 +39,8 @@ class PayServiceImpl extends BaseService implements PayService
             'rate',
             'app_pay',
             'time_expire',
+            'virtual_product_id',
+            'virtual_goods_price',
         ));
 
         if ('recharge' == $data['type']) {
@@ -411,6 +413,10 @@ class PayServiceImpl extends BaseService implements PayService
     {
         $paymentGateway = $this->getPayment($payment);
         list($result, $response) = $paymentGateway->converterRefundNotify($data);
+        if (empty($result['status']) || RefundedStatus::NAME !== $result['status']) {
+            return $response;
+        }
+
         $tradeSn = $result['trade_sn'];
 
         $this->updateTradeToRefunded($tradeSn, $data);
@@ -424,13 +430,16 @@ class PayServiceImpl extends BaseService implements PayService
         $lock = $this->biz['lock'];
         $lock->get($lockKey);
 
-        $trade = $this->getPayTradeDao()->getByTradeSn($tradeSn);
-        if (RefundedStatus::NAME == $trade['status']) {
-            return $trade;
-        }
+        try {
+            $trade = $this->getPayTradeDao()->getByTradeSn($tradeSn);
+            if (RefundedStatus::NAME == $trade['status']) {
+                return $trade;
+            }
 
-        $trade = $this->getTradeContext($trade['id'])->refunded($data);
-        $lock->release($lockKey);
+            $trade = $this->getTradeContext($trade['id'])->refunded($data);
+        } finally {
+            $lock->release($lockKey);
+        }
 
         return $trade;
     }

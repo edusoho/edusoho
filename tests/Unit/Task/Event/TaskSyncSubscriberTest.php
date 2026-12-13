@@ -391,6 +391,14 @@ class TaskSyncSubscriberTest extends BaseTestCase
                 'returnValue' => [],
             ],
         ]);
+        $activityService = $this->mockBiz('Activity:ActivityService', [
+            ['functionName' => 'deleteActivity', 'withParams' => [2, true]],
+            ['functionName' => 'deleteActivity', 'withParams' => [3, true]],
+            ['functionName' => 'deleteActivity', 'withParams' => [4, true]],
+            ['functionName' => 'deleteActivity', 'withParams' => [5, true]],
+            ['functionName' => 'deleteActivity', 'withParams' => [6, true]],
+            ['functionName' => 'deleteActivity', 'withParams' => [7, true]],
+        ]);
 
         $event = new Event([
             'id' => 1,
@@ -401,10 +409,8 @@ class TaskSyncSubscriberTest extends BaseTestCase
         $eventSubscriber = new TaskSyncSubscriber($this->biz);
         $eventSubscriber->onCourseTaskDelete($event);
 
-        $job = $this->getSchedulerJobDao()->getByName('activity_delete_job_2');
-        $this->assertNotEmpty($job);
-        $this->assertEquals('Biz\Activity\Job\DeleteActivityJob', $job['class']);
-        $this->assertEquals(['ids' => [2, 3, 4, 5, 6, 7]], $job['args']);
+        $this->assertNull($this->getSchedulerJobDao()->getByName('activity_delete_job_2'));
+        $activityService->shouldHaveReceived('deleteActivity')->times(6);
 
         $job = $this->getSchedulerJobDao()->getByName('task_delete_event_job_2');
         $this->assertEquals('Biz\Task\Job\CourseTaskDeleteEventJob', $job['class']);

@@ -32,17 +32,7 @@ class SmsSend extends AbstractResource
                 return null;
             }
         }
-        if ($request->getHttpRequest()->isXmlHttpRequest()) {
-            $fields = [
-                'fingerprint' => $request->getHttpRequest()->get('encryptedPoint'),
-                'userAgent' => $request->getHttpRequest()->headers->get('user-agent'),
-                'ip' => $request->getHttpRequest()->getClientIp(),
-                'mobile' => $request->getHttpRequest()->get('mobile'),
-            ];
-            if ($this->getSmsDefenceService()->validate($fields)) {
-                return new JsonResponse(['ACK' => 'ok', 'allowance' => 0]);
-            }
-        }
+
         $smsType = $request->request->get('type', '');
         $mobile = $request->request->get('mobile', '');
         $allowNotExistMobile = $request->request->get('allowNotExistMobile', 1);
@@ -72,9 +62,28 @@ class SmsSend extends AbstractResource
 
         $bizSmsCode = $this->convertType($smsType);
 
-        // 根据业务自主更新频控器状态
-        $smsToken = $this->getBizSms()->send($bizSmsCode, $mobile);
+        $visit = [
+            'scene' => $smsType,
+            'fingerprint' => $request->getHttpRequest()->get('encryptedPoint'),
+            'userAgent' => $request->getHttpRequest()->headers->get('user-agent'),
+            'ip' => $request->getHttpRequest()->getClientIp(),
+            'mobile' => $mobile,
+        ];
+        // 手机端尚未实现指纹(fingerprint)逻辑，所以手机端请求接口暂不对指纹进行检查
+        $visit = $this->getSmsDefenceService()->checkVisit($visit, ['checkFingerprint' => $request->getHttpRequest()->isXmlHttpRequest()]);
+        if ($visit['isDenied'] == '1') {
+            return new JsonResponse(['ACK' => 'ok', 'allowance' => 0]);
+        }
 
+        try {
+            $smsToken = $this->getBizSms()->send($bizSmsCode, $mobile, ['visitId' => $visit['id']]);
+            $this->getSmsDefenceService()->markSendStatus($visit['id'], 'SENT');
+        } catch (\Exception $e) {
+            $this->getSmsDefenceService()->markSendStatus($visit['id'], 'FAILED', substr($e->getMessage(), 0, 200));
+            throw $e;
+        }
+
+        // 根据业务自主更新频控器状态
         $this->updateSmsStatus($request->getHttpRequest()->getClientIp(), $smsType);
 
         return [

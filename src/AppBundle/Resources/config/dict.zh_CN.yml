@@ -237,6 +237,7 @@ boughtType:
 
 userKeyWordType:
     nickname: 学员名
+    truename: 姓名
     wechatNickname: 微信昵称
     verifiedMobile: 手机号
     email: 邮件地址
@@ -245,6 +246,7 @@ userKeyWordType:
 
 staffKeyWordType:
   nickname: 员工名
+  truename: 姓名
   wechatNickname: 微信昵称
   verifiedMobile: 手机号
   email: 邮件地址
@@ -317,6 +319,7 @@ staffKeyWordTypes:
 
 userStatisticsTypes:
   nickname: 学员名
+  truename: 真实姓名
   mobile: 手机号
 
 questionType:
@@ -705,3 +708,6 @@ replayKeyWordType:
     anchor: 主讲人
     courseTitle: 课程名称
 
+isDenied:
+  no: 未拦截
+  yes: 已拦截

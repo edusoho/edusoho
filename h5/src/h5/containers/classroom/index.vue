@@ -1,6 +1,12 @@
 <template>
   <div class="course-detail">
-    <e-loading v-if="isLoading" />
+    <e-loading v-if="isLoading" transparent />
+    <e-loading-state
+      v-if="entryReadState !== 'ready'"
+      :status="entryReadState"
+      layout="page"
+      :error-text="$t('loading.readFailed')"
+    />
     <component
       :is="currentComp"
       :details="details"
@@ -14,10 +20,11 @@ import joinAfter from './join-after.vue';
 import joinBefore from './join-before.vue';
 import { mapState } from 'vuex';
 import Api from '@/api';
+import ELoadingState from '&/components/e-loading-state/e-loading-state.vue';
 import { Toast } from 'vant';
 
 export default {
-  components: {},
+  components: { ELoadingState },
   data() {
     return {
       details: {
@@ -48,6 +55,7 @@ export default {
         hitNum: '0',
       },
       currentComp: '',
+      entryReadState: 'pending',
     };
   },
   computed: {
@@ -76,8 +84,10 @@ export default {
         }
         this.getComponent(res.member);
         this.getDetails(res);
+        this.entryReadState = 'ready';
       })
       .catch(err => {
+        this.entryReadState = 'error';
         Toast.fail(err.message);
       });
   },

@@ -3,6 +3,7 @@
 namespace Biz\User\Service\Impl;
 
 use AppBundle\Common\TimeMachine;
+use AppBundle\Integration\TokenRevocationNotifier;
 use Biz\BaseService;
 use Biz\User\Dao\TokenDao;
 use Biz\User\Service\TokenService;
@@ -17,7 +18,7 @@ class TokenServiceImpl extends BaseService implements TokenService
         }
         $token = [];
         $token['type'] = $type;
-        $token['token'] = $this->_makeTokenValue();
+        $token['token'] = empty($args['secure']) ? $this->_makeTokenValue() : bin2hex(random_bytes(24));
         $token['data'] = !isset($args['data']) ? '' : $args['data'];
         $token['times'] = empty($args['times']) ? 0 : (int) $args['times'];
         $token['remainedTimes'] = $token['times'];
@@ -93,6 +94,9 @@ class TokenServiceImpl extends BaseService implements TokenService
         }
 
         $this->getTokenDao()->delete($token['id']);
+        if (isset($token['type']) && 'mobile_login' === $token['type']) {
+            $this->notifyMobileLoginDeleted(isset($token['token']) ? $token['token'] : '');
+        }
     }
 
     public function findTokensByUserIdAndType($userId, $type)
@@ -102,7 +106,15 @@ class TokenServiceImpl extends BaseService implements TokenService
 
     public function destroyTokensByUserId($userId)
     {
-        return $this->getTokenDao()->destroyTokensByUserId($userId);
+        $loginTokens = $this->findTokensByUserIdAndType($userId, 'mobile_login');
+        $result = $this->getTokenDao()->destroyTokensByUserId($userId);
+        foreach ($loginTokens as $loginToken) {
+            if (isset($loginToken['token'])) {
+                $this->notifyMobileLoginDeleted($loginToken['token']);
+            }
+        }
+
+        return $result;
     }
 
     public function getTokenByType($type)
@@ -112,7 +124,15 @@ class TokenServiceImpl extends BaseService implements TokenService
 
     public function deleteTokenByTypeAndUserId($type, $userId)
     {
-        return $this->getTokenDao()->deleteByTypeAndUserId($type, $userId);
+        $loginTokens = 'mobile_login' === $type ? $this->findTokensByUserIdAndType($userId, $type) : [];
+        $result = $this->getTokenDao()->deleteByTypeAndUserId($type, $userId);
+        foreach ($loginTokens as $loginToken) {
+            if (isset($loginToken['token'])) {
+                $this->notifyMobileLoginDeleted($loginToken['token']);
+            }
+        }
+
+        return $result;
     }
 
     public function deleteExpiredTokens($limit)
@@ -151,5 +171,10 @@ class TokenServiceImpl extends BaseService implements TokenService
     protected function getTokenDao()
     {
         return $this->createDao('User:TokenDao');
+    }
+
+    private function notifyMobileLoginDeleted($plainToken)
+    {
+        (new TokenRevocationNotifier())->notify($plainToken);
     }
 }

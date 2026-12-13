@@ -14,6 +14,7 @@ class VideoActivityDaoImpl extends GeneralDaoImpl implements VideoActivityDao
         return [
             'serializes' => ['media' => 'json'],
             'conditions' => [
+                'id in (:ids)',
                 /*S2B2C新增syncId*/
                 'syncId = :syncId',
                 'syncId in (:syncIds)',

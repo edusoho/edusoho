@@ -550,6 +550,95 @@ class AssessmentServiceImpl extends BaseService implements AssessmentService
         }
     }
 
+    public function deleteAssessmentQuestions(array $sectionItems, array $questionIds)
+    {
+        if (empty($sectionItems) || empty($questionIds)) {
+            return;
+        }
+        $deletedQuestionIds = array_fill_keys($questionIds, true);
+        $retainQuestion = function ($question) use ($deletedQuestionIds) {
+            return !isset($deletedQuestionIds[$question['question_id']]);
+        };
+        $toDeleteSectionItems = [];
+        $sectionQuestionChanges = [];
+        $assessmentIds = [];
+        foreach ($sectionItems as $sectionItem) {
+            $scoreRules = array_values(array_filter($sectionItem['score_rule'], $retainQuestion));
+            if (count($scoreRules) == count($sectionItem['score_rule'])) {
+                continue;
+            }
+            $assessmentIds[] = $sectionItem['assessment_id'];
+            if (empty($scoreRules)) {
+                $toDeleteSectionItems[] = $sectionItem;
+                continue;
+            }
+            $questionScores = array_values(array_filter($sectionItem['question_scores'], $retainQuestion));
+            $fields = [
+                'score_rule' => $scoreRules,
+                'question_scores' => $questionScores,
+                'score' => array_sum(array_column($questionScores, 'score')),
+                'question_count' => count($scoreRules),
+            ];
+            $this->getSectionItemService()->updateAssessmentSectionItem($sectionItem['id'], $fields);
+            $sectionId = $sectionItem['section_id'];
+            if (!isset($sectionQuestionChanges[$sectionId])) {
+                $sectionQuestionChanges[$sectionId] = ['score' => 0, 'question_count' => 0];
+            }
+            $sectionQuestionChanges[$sectionId]['score'] += $sectionItem['score'] - $fields['score'];
+            $sectionQuestionChanges[$sectionId]['question_count'] += $sectionItem['question_count'] - $fields['question_count'];
+        }
+        $this->updateStatisticsForDeletedQuestions($sectionQuestionChanges);
+        $this->modifyAssessmentsAndSectionsWithToDeleteSectionItems($toDeleteSectionItems);
+        $this->getSectionItemService()->deleteAssessmentSectionItems($toDeleteSectionItems);
+
+        // Whole-item deletion already reorders its assessments.
+        $assessmentIds = array_values(array_diff(array_unique($assessmentIds), array_column($toDeleteSectionItems, 'assessment_id')));
+        if ($assessmentIds) {
+            $this->getSectionItemService()->sortAssessmentSectionItemsSeq($assessmentIds);
+        }
+    }
+
+    private function updateStatisticsForDeletedQuestions($sectionQuestionChanges)
+    {
+        if (empty($sectionQuestionChanges)) {
+            return;
+        }
+        $sections = $this->getSectionService()->searchAssessmentSections(
+            ['ids' => array_keys($sectionQuestionChanges)],
+            [],
+            0,
+            count($sectionQuestionChanges)
+        );
+        $toUpdateSections = [];
+        $assessmentQuestionChanges = [];
+        foreach ($sections as $section) {
+            $change = $sectionQuestionChanges[$section['id']];
+            $toUpdateSections[$section['id']] = [
+                'total_score' => $section['total_score'] - $change['score'],
+                'question_count' => $section['question_count'] - $change['question_count'],
+            ];
+            $assessmentId = $section['assessment_id'];
+            if (!isset($assessmentQuestionChanges[$assessmentId])) {
+                $assessmentQuestionChanges[$assessmentId] = ['score' => 0, 'question_count' => 0];
+            }
+            $assessmentQuestionChanges[$assessmentId]['score'] += $change['score'];
+            $assessmentQuestionChanges[$assessmentId]['question_count'] += $change['question_count'];
+        }
+        $this->getSectionService()->updateAssessmentSections($toUpdateSections);
+        $assessments = $this->findAssessmentsByIds(array_keys($assessmentQuestionChanges));
+        $toUpdateAssessments = [];
+        foreach ($assessments as $assessment) {
+            $change = $assessmentQuestionChanges[$assessment['id']];
+            $toUpdateAssessments[$assessment['id']] = [
+                'total_score' => $assessment['total_score'] - $change['score'],
+                'question_count' => $assessment['question_count'] - $change['question_count'],
+            ];
+        }
+        if ($toUpdateAssessments) {
+            $this->getAssessmentDao()->batchUpdate(array_keys($toUpdateAssessments), $toUpdateAssessments);
+        }
+    }
+
     public function getAssessmentSnapshotBySnapshotAssessmentId($snapshotAssessmentId)
     {
         return $this->getAssessmentSnapshotDao()->getBySnapshotAssessmentId($snapshotAssessmentId);

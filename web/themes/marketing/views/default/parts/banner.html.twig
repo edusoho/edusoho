@@ -1,0 +1,107 @@
+{#{% set categories = data('CategoryTree', {code: 'course'}) %}
+<pre>{{ dump(categories) }}</pre>#}
+
+{#{% set categories = data('CategoryTree', {code: 'classroom'}) %}#}
+{#<pre>{{ dump(categories) }}</pre>#}
+
+{% set displayType = config.displayType|default('course') %}
+{% set categories = [] %}
+
+{% if config.displayCategory|default(false) %}
+  {% if displayType == 'course' %}
+    {% set categories = data('CategoryTree', {code: 'course'}) %}
+  {% elseif displayType == 'classroom' %}
+    {% set categories = data('CategoryTree', {code: 'classroom'}) %}
+  {% endif %}
+{% endif %}
+
+{% set exploreUrl = displayType == 'course' ? 'course_set_explore' :'classroom_explore'  %}
+
+<div class="mt-banner-container" id="banner-{{ index }}-role-container">
+  {% if config.content is empty %}
+    <img class="mt-empty" src="{{ asset('themes/marketing/static-src/img/banner-defual-carousel.png') }}" alt="">
+  {% else %}
+    <div id="banner-{{ index }}-carousel" class="mt-carousel carousel slide" data-ride="carousel">
+      <ol class="mt-carousel__indicators carousel-indicators">
+        {% for content in config.content %}
+          <li data-target="#banner-{{ index }}-carousel" data-slide-to="{{ loop.index0 }}" class="{% if loop.index0 == 0 %}active{% endif %}"></li>
+        {% endfor %}
+      </ol>
+      <div class="mt-carousel__inner carousel-inner" role="listbox">
+        {% for content in config.content %}
+          <a class="mt-carousel__inner--item item {% if loop.index0 == 0 %}active{% endif %}" href="{{ content.url }}" target="_blank">
+            <img src="{{ content.uri }}" alt="">
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+  {% if config.displayCategory|default(false) %}
+    <div class="mt-category-container">
+      <div class="mt-category-container__content">
+        <div class="mt-category-container__content--left">
+          <div class="mt-header">{{ displayType == 'course' ? '全部课程' : '全部班级' }}</div>
+          <div class="{% if categories is empty %}mt-empty-body{% else %}mt-body{% endif %}">
+            {% if categories is empty %}
+              <div class="mt-empty-body__content">
+                <img class="mt-empty-body__content--img" src="{{ asset('themes/marketing/static-src/img/data-empty.png') }}" alt="">
+                <div class="mt-empty-body__content--text">暂无分类数据</div>
+              </div>
+            {% else %}
+              <div class="mt-body__content">
+                {% for category in categories %}
+                  <div class="mt-body__content--item js-banner-category-item" data-role-index="{{ index }}" data-item-index="{{ loop.index0 }}" data-children-length="{{ category.children|length }}">
+                    <div class="mt-top">
+                      <a href="{{ path(exploreUrl, {category:category.code}) }}" class="mt-top__name" target="_blank">{{ category.name }}</a>
+                      <svg class="mt-top__arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                           viewBox="0 0 16 16" fill="none">
+                        <path
+                          d="M8.78126 8.00004L5.48144 4.70017L6.42425 3.75737L10.6669 8.00004L6.42425 12.2427L5.48145 11.2999L8.78126 8.00004Z"
+                          fill="currentColor"/>
+                      </svg>
+                    </div>
+                    <div class="mt-bottom">
+                      {% if category.children is not empty %}
+                        {% for subCategory in category.children %}
+                          <a href="{{ path(exploreUrl, {category:category.code, subCategory:subCategory.code}) }}" class="mt-bottom__item" target="_blank">{{ subCategory.name }}</a>
+                        {% endfor %}
+                      {% endif %}
+                    </div>
+                  </div>
+                  {% if loop.index != categories|length %}
+                    <div class="mt-body__content--divider"></div>
+                  {% endif %}
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+        <div class="mt-category-container__content--right js-banner-category-detail-page" data-role-index="{{ index }}">
+          <div class="mt-scroll-container">
+            {% for category in categories %}
+              <div class="mt-body js-banner-category-item-detail">
+                <a class="mt-body__header" href="{{ path(exploreUrl, {category:category.code}) }}" target="_blank">{{ category.name }}</a>
+                {% if category.children is not empty %}
+                  <div class="mt-body__body">
+                    {% for subCategory in category.children %}
+                      <div class="mt-body__body--item">
+                        <a class="mt-name" href="{{ path(exploreUrl, {category:category.code, subCategory:subCategory.code}) }}" target="_blank">{{ subCategory.name }}</a>
+                        {% if subCategory.children is not empty %}
+                          <div class="mt-third-category">
+                            {% for thirdCategory in subCategory.children %}
+                              <a class="mt-third-category__item" href="{{ path(exploreUrl, {category:category.code, subCategory:subCategory.code, selectedthirdLevelCategory:thirdCategory.code}) }}" target="_blank">{{ thirdCategory.name }}</a>
+                            {% endfor %}
+                          </div>
+                        {% endif %}
+                      </div>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+</div>

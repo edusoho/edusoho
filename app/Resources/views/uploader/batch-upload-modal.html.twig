@@ -1,16 +1,26 @@
 {% extends 'bootstrap-modal-layout.html.twig' %}
 {% set modal_class = 'modal-lg' %}
 
-{% block title %}{{'upload.content_title'|trans}}{% endblock %}
+{% block stylesheets %}
+  <style>
+    .uploader-content .uploader-bottom .select2-container-multi .select2-choices {
+      height: auto;
+    }
+  </style>
+{% endblock %}
 
-{% do script([cloud_sdk_url('uploader'), 'libs/jquery-sortable.js', 'app/js/batch-upload/index.js']) %}
+{% block title %}
+	{{'upload.content_title'|trans}}
+{% endblock %}
+
+{% do script([cloud_sdk_url('uploader'), 'libs/jquery-sortable.js', 'libs/select2.js', 'app/js/batch-upload/index.js']) %}
 
 {% block body %}
-  {% set mediaType = 'video' %}
-  {% set showVideoQuality = 1 %}
-  {% include 'file-chooser/parts/upload-file.html.twig' %}
+	{% set mediaType = 'video' %}
+	{% set showVideoQuality = 1 %}
+	{% include 'file-chooser/parts/upload-file.html.twig' %}
 {% endblock %}
 
 {% block footer %}
-  <button type="button" class="btn btn-primary" data-dismiss="modal">{{'form.btn.close'|trans}}</button>
+	<button type="button" class="btn btn-primary" data-dismiss="modal" data-url="{{ path('admin_v2_cloud_file_batch_tag_add') }}">{{'form.btn.close'|trans}}</button>
 {% endblock %}

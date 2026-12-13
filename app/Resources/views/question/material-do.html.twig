@@ -8,9 +8,13 @@
   </div>
 
 	{% for subQuestion in question.subs|default([]) %}
-    {% set questionTemplate = getQuestionTypeTemplate(subQuestion.type,'do') %}
-    {% if questionTemplate %}
-      {% include questionTemplate with {question:subQuestion, parentQuestion:question} %}
+    {% if subQuestion.isDeleted|default(false) %}
+      {% include 'question/part/question-delete.html.twig' with {showScore:1, question:subQuestion} %}
+    {% else %}
+      {% set questionTemplate = getQuestionTypeTemplate(subQuestion.type,'do') %}
+      {% if questionTemplate %}
+        {% include questionTemplate with {question:subQuestion, parentQuestion:question} %}
+      {% endif %}
     {% endif %}
 	{% endfor %}
 </div>

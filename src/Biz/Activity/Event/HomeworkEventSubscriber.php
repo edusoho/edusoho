@@ -9,15 +9,53 @@ use Codeages\Biz\ItemBank\Answer\Service\AnswerRecordService;
 use Codeages\Biz\ItemBank\Answer\Service\AnswerReportService;
 use Codeages\Biz\ItemBank\Assessment\Service\AssessmentSectionItemService;
 use Codeages\Biz\ItemBank\Assessment\Service\AssessmentService;
+use Codeages\Biz\ItemBank\Item\Service\ItemService;
+use Codeages\Biz\ItemBank\Item\Type\MaterialItem;
 
 class HomeworkEventSubscriber extends EventSubscriber
 {
     public static function getSubscribedEvents()
     {
         return [
+            'item.update' => 'onItemUpdate',
             'item.delete' => 'onItemDelete',
             'item.batchDelete' => 'onItemBatchDelete',
         ];
+    }
+
+    public function onItemUpdate(Event $event)
+    {
+        $item = $event->getSubject();
+        if (MaterialItem::TYPE != $item['type']) {
+            return;
+        }
+        $originItem = $event->getArgument('originItem');
+        $questions = $this->getItemService()->searchQuestions(['item_id' => $item['id']], [], 0, PHP_INT_MAX, ['id']);
+        $deletedQuestionIds = array_diff(array_column($originItem['questions'], 'id'), array_column($questions, 'id'));
+        if (empty($deletedQuestionIds)) {
+            return;
+        }
+        $assessmentIds = $this->findHomeworkAssessmentIdsByBankId($item['bank_id']);
+        if (empty($assessmentIds)) {
+            return;
+        }
+        $sectionItems = $this->getAssessmentSectionItemService()->searchAssessmentSectionItems(
+            ['assessmentIds' => $assessmentIds, 'item_ids' => [$item['id']]],
+            [],
+            0,
+            PHP_INT_MAX
+        );
+        $sectionItems = array_filter($sectionItems, function ($sectionItem) use ($deletedQuestionIds) {
+            return !empty(array_intersect(array_column($sectionItem['score_rule'], 'question_id'), $deletedQuestionIds));
+        });
+        if (empty($sectionItems)) {
+            return;
+        }
+        $assessmentIds = array_values(array_unique(array_column($sectionItems, 'assessment_id')));
+        $assessmentSnapshots = $this->getAssessmentService()->createAssessmentSnapshotsIncludeSectionsAndItems($assessmentIds);
+        $this->getAnswerRecordService()->replaceAssessmentsWithSnapshotAssessments($assessmentSnapshots);
+        $this->getAnswerReportService()->replaceAssessmentsWithSnapshotAssessments($assessmentSnapshots);
+        $this->getAssessmentService()->deleteAssessmentQuestions($sectionItems, $deletedQuestionIds);
     }
 
     public function onItemDelete(Event $event)
@@ -65,6 +103,23 @@ class HomeworkEventSubscriber extends EventSubscriber
         $this->getAssessmentSectionItemService()->deleteAssessmentSectionItems($toDeleteSectionItems);
     }
 
+    private function findHomeworkAssessmentIdsByBankId($bankId)
+    {
+        $homeworkActivities = $this->getHomeworkActivityDao()->search(['assessmentBankId' => $bankId], [], 0, PHP_INT_MAX, ['assessmentId']);
+        if (empty($homeworkActivities)) {
+            return [];
+        }
+        $assessments = $this->getAssessmentService()->searchAssessments(
+            ['bank_id' => $bankId, 'ids' => array_column($homeworkActivities, 'assessmentId'), 'displayable' => 0],
+            [],
+            0,
+            count($homeworkActivities),
+            ['id']
+        );
+
+        return array_column($assessments, 'id');
+    }
+
     /**
      * @return AssessmentService
      */
@@ -103,5 +158,13 @@ class HomeworkEventSubscriber extends EventSubscriber
     private function getHomeworkActivityDao()
     {
         return $this->getBiz()->dao('Activity:HomeworkActivityDao');
+    }
+
+    /**
+     * @return ItemService
+     */
+    private function getItemService()
+    {
+        return $this->getBiz()->service('ItemBank:Item:ItemService');
     }
 }

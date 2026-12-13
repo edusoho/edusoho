@@ -5,6 +5,7 @@ namespace Biz\Classroom\Dao\Impl;
 use AppBundle\Common\TimeMachine;
 use Biz\Classroom\Dao\ClassroomDao;
 use Codeages\Biz\Framework\Dao\AdvancedDaoImpl;
+use Codeages\Biz\Framework\Dao\DaoException;
 
 class ClassroomDaoImpl extends AdvancedDaoImpl implements ClassroomDao
 {
@@ -33,6 +34,21 @@ class ClassroomDaoImpl extends AdvancedDaoImpl implements ClassroomDao
 
     public function search($conditions, $orderBy, $start, $limit, $columns = [])
     {
+        if (!is_array($orderBy)) {
+            throw new DaoException('SQL order by must be an array.');
+        }
+
+        $declares = $this->declares();
+        foreach ($orderBy as $field => $direction) {
+            if (!in_array($field, $declares['orderbys'], true)) {
+                throw new DaoException('SQL order by field is not allowed.');
+            }
+            if (!is_string($direction) || !in_array(strtoupper($direction), ['ASC', 'DESC'], true)) {
+                throw new DaoException('SQL order by direction is only allowed ASC or DESC.');
+            }
+            $orderBy[$field] = strtoupper($direction);
+        }
+
         if (array_key_exists('studentNum', $orderBy) && array_key_exists('lastDays', $conditions) && $conditions['lastDays'] > 0) {
             $timeRange = TimeMachine::getTimeRangeByDays($conditions['lastDays']);
 

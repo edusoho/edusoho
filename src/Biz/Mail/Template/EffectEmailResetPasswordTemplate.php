@@ -10,7 +10,7 @@ class EffectEmailResetPasswordTemplate extends BaseTemplate implements EmailTemp
     public function parse($options)
     {
         return array(
-            'title' => sprintf('重置您的%s帐号密码', $this->getSiteName()),
+            'title' => sprintf('重置您的%s账号密码', $this->getSiteName()),
             'body' => $this->renderBody('effect-reset.txt.twig', $options['params']),
         );
     }

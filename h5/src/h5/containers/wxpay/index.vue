@@ -1,6 +1,6 @@
 <template>
   <div class="payPage">
-    <e-loading v-if="isLoading" />
+    <e-loading v-if="isLoading" transparent />
     <div class="payPage__order">
       <div class="order__head">
         {{ detail.title }}
@@ -15,7 +15,8 @@
       </div>
     </div>
     <div class="payPage__payBtn" @click="handlePay">
-      立即支付
+      <span v-if="paymentFeedbackText" role="status">{{ paymentFeedbackText }}</span>
+      <template v-else>立即支付</template>
     </div>
   </div>
 </template>
@@ -24,8 +25,10 @@
 import Api from '@/api';
 import { mapState } from 'vuex';
 import { Toast } from 'vant';
+import checkoutFeedback from '@/mixins/checkoutFeedback';
 
 export default {
+  mixins: [checkoutFeedback],
   data() {
     return {
       detail: {},
@@ -57,6 +60,7 @@ export default {
   },
   methods: {
     handlePay() {
+      this.paymentFeedbackStage = 'preparing';
       const returnUrl =
         window.location.origin +
         window.location.pathname +
@@ -75,16 +79,19 @@ export default {
           const { isPaid, payUrl } = data;
 
           if (isPaid) {
+            this.paymentFeedbackStage = 'returning';
             window.location.href = payUrl;
             return;
           }
 
+          this.paymentFeedbackStage = 'processing';
           // eslint-disable-next-line no-undef
           WeixinJSBridge.invoke(
             'getBrandWCPayRequest',
             data.platformCreatedResult,
             res => {
               if (res.err_msg == 'get_brand_wcpay_request:ok') {
+                this.paymentFeedbackStage = 'returning';
                 // if (this.wechatSwitch) {
                 //   this.$router.replace({
                 //     path: '/pay_success',
@@ -97,6 +104,7 @@ export default {
                 location.href = data.paidSuccessUrlH5;
                 // this.$router.push({ path: data.paidSuccessUrlH5 });
               } else {
+                this.paymentFeedbackStage = null;
                 if (res.err_msg == 'get_brand_wcpay_request:fail') {
                   alert('支付失败');
                 } else if (res.err_msg == 'get_brand_wcpay_request:cancel') {
@@ -107,6 +115,7 @@ export default {
           );
         })
         .catch(err => {
+          this.paymentFeedbackStage = null;
           Toast.fail(err.message);
         });
     },

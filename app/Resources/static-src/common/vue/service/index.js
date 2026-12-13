@@ -37,3 +37,5 @@ export * from './Announcement';
 export * from './Information';
 export * from './DuplicativeQuestions';
 export * from './More';
+
+export * from './RealNameAgreement';

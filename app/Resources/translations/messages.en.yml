@@ -9,6 +9,7 @@ site.online_school_logo: 'Site Logo'
 site.register_link_url: 'Register URL'
 site.not_support_cloud_video: '<br>&nbsp;&nbsp;&nbsp;&nbsp; this browser does not support cloud vide, please go to<a href="%mobileUrl%" target="parent"> download the App</a>.Allows viewing in wechat,workWechat,dingTalk,feiShu is built-in browser.'
 site.not_support_cloud_video_upgrade: '<br>&nbsp;&nbsp;&nbsp;&nbsp; this browser does not support cloud vide, please open in wechat,workWechat,dingTalk,feiShu or go to<a href="%mobileUrl%" target="parent"> download the App</a>.'
+site.cloud_video_browser_blacklisted: 'This browser does not support cloud video playback.'
 site.currency.CNY: CNY
 site.date.year: Year
 site.date.month: Month
@@ -59,7 +60,7 @@ site.default.student: Student
 site.default.classroom: ''
 site.default.classroom.notempty: 'Class'
 site.default.reviewing: Reviewed
-site.default.unreviewing: 'Reviewing'
+site.default.unreviewing: 'Not Graded'
 site.default.doing: 'On going'
 site.default.all: All
 site.default.user: User
@@ -77,7 +78,7 @@ site.default.bar: Bar
 site.default.times: Times
 site.default.detail: Detail
 site.default.program_name: Default Program
-site.default.plan_setting: Default plan settings
+site.default.plan_setting: Default Plan Settings
 site.default.mobile: mobile
 site.org.belongs_to_org_th: Organiztion
 site.org.code: Code
@@ -237,6 +238,8 @@ user.fields.login_password: 'Login password'
 user.fields.pay_password: 'Payment password'
 user.fileds.microblog: Weibo
 user.fields.username_label: Username
+user.fields.username_student_label: Student Name
+user.fields.username_staff_label: Staff Name
 user.fields.email_label: Email
 user.fields.truename_label: Name
 user.fields.gender_label: Gender
@@ -640,7 +643,7 @@ upload.content_title.uploading_tips: 'Uploading now, please do not close the win
 upload.upload_tips: 'Please drag files to here, or click add files button'
 upload.cloud_upload_tips: "<li>files center support various file formats. the maximum size of a single file is <strong>2GB</strong>。</li> <li>The video will upload to <strong>cloud video server</strong> and converted to cloud videos. If you want to change the settings of cloud videos, please change the settings before uploading. The video can no be viewed while converting.</li> <li>you can <strong>continue transferring from breakpoint</strong>(only with html5 browser)</li>\n"
 upload.normal_upload_tips: '<li>support <strong>mp4, mp3</strong>format, and the maximum support file size is <strong>2.0GB</strong>.<br>please choose AVC(H264) video encoding with mp4 files, or the video can not play in browser.</li><li>Video will upload to <strong>website server</strong>, if you want to use cloud video, click <a href="http://open.edusoho.com/show/cloud/video" target="_blank">here</a> for more information.</li>'
-upload.file.name: 'File name'
+upload.file.name: 'File Name'
 upload.file.size: Size
 upload.file.status: Status
 upload.file.operation: Action
@@ -817,7 +820,7 @@ resource_lib.btn.preview: Preview
 resource_lib.btn.convert_again: Re-convert
 resource_lib.btn.upload_files: Upload
 resource_lib.btn.batch_manage: 'Batch config'
-resource_lib.btn.add_tag: 'Add tag'
+resource_lib.btn.add_tag: 'Add Tags'
 resource_lib.btn.back: 'Back to list'
 course: Course
 course.lesson: Lesson
@@ -872,7 +875,7 @@ course.announcement.default_content: '<span class="text-warning">(click to view)
 course.students_count: '<span class="mhs">%studentsNum%</span> students enrolled'
 course.course_member_count: '%studentsNum% students'
 course.activity: %taskName%
-course.plan: Course plan
+course.plan: Sessions
 course.teaching_plan.access_denied_hint: 'No permission'
 course.teaching_plan: 'Program'
 course.teaching_plan.free: 'Free'
@@ -1000,7 +1003,7 @@ course.members_manage.official_student.search: Search
 course.members_manage.official_student.batch_upload_deadline: Batch modification validity period
 course.members_manage.official_student.all_update_deadline: All modification validity period
 course.members_manage.official_student.batch_remove: Batch remove
-course.members_manage.official_student.input_placeholder: 'Username/Email/Phone'
+course.members_manage.official_student.input_placeholder: 'Student name/Real name/Email/Phone'
 course.members_manage.official_student.seq: Seq
 course.members_manage.official_student.progress: 'Learn progress'
 course.members_manage.official_student.status: 'Learn status'
@@ -1060,11 +1063,11 @@ course.members_manage.official_student.add_expiry_day.update.days: 'Update days'
 course.members_manage.official_student.add_expiry_day.update.date: 'Update date'
 course.members_manage.official_student.add_expiry_day.failed_tips: 'Failed to extend'
 course.members_manage.official_student.add_expiry_day.publish_tips: 'Expiry date, please try after the course is published.'
-course.members_manage.quit_records: 'Quit history'
+course.members_manage.quit_records: 'Quit History'
 course.members_manage.quit_type: 'quit type'
 course.members_manage.is_refunded: 'already refunded?'
-course.members_manage.is_paid: 'already paided?'
-course.members_manage.records.name: 'Student name'
+course.members_manage.is_paid: 'Payment Status'
+course.members_manage.records.name: 'Student Name'
 course.members_manage.quit_records.reason: 'Quit reason'
 course.members_manage.quit_records.status: 'Refund status'
 course.members_manage.quit_records.date: 'Quit time'
@@ -1072,12 +1075,13 @@ course.members_manage.quit_records.empty: 'No data'
 course.members_manage.quit_records.join_time: 'Enroll time:'
 course.members_manage.quit_records.success: 'Refund succeed'
 
-course.members_manage.join_records: 'join record'
-course.members_manage.records.join_reason: 'join reason'
-course.members_manage.records.join_reason_type: 'join type'
-course.members_manage.join_records.date: 'join date'
+course.members_manage.join_records: 'Join Records'
+course.members_manage.records.join_reason: 'Join Reason'
+course.members_manage.records.join_reason_type: 'Join Type'
+course.members_manage.join_records.date: 'Join Date'
 
 course.testpaper_check: 'Marking testpaper'
+course.testpaper_check.student_search_placeholder: 'Student name/Real name'
 course.testpaper_check.no_permission_tips: 'You are not teacher of this course and can not mark the testpaper.'
 course.testpaper_check.empty: 'No data'
 course.testpaper_check.tips: No related content
@@ -1233,20 +1237,20 @@ course.showServices.empty: 'Not provided yet'
 course.status.followed: Bookmarked
 course.status.follow: Bookmark
 course.status.closed: Closed
-course.status.unpublished: Unpublished
+course.status.unpublished: Draft
 course.status.delist: No longer available
 course.status.serialized: Updating
-course.status.finished: Finished
+course.status.finished: Completed
 course.status.published: Published
 course.filter.all_plan: All teaching plans
-course.student_member: Course students
+course.student_member: Course Students
 course.item_student_member: Item bank students
 course.assessment_number: Test paper number
 course.item_number: Question number
 course.student.cell: people
 course.plan.cell: pcs
-course.manage_btn: Course manage
-course.preview.course: Preview course
+course.manage_btn: Manage Class
+course.preview.course: View Class
 course.preview.plan: Preview Plan
 course.check.plan: View Plan
 course.share: Share
@@ -1568,7 +1572,7 @@ course.question_manage.import.text.rule.tip: Please upload documents in DOCX or 
 course.question_manage.import.rule: Import rule description
 course.question_manage.export_hint: (question export only support new template now)
 course.question_manage.export_btn: export question
-course.testpaper_manage: Testpapers
+course.testpaper_manage: Test Papers
 course.testpaper_manage.testpaper: Testpaper
 course.testpaper_manage.content_title: Testpaper
 course.testpaper_manage.transfer_text: The questions and test papers have moved. Click the portal below to check the new question bank
@@ -1695,7 +1699,7 @@ course.testpaper_manage.analysis_card.avg_score: 'Avg Score:'
 course.testpaper_manage.analysis_card.avg_score_tip: Figure up first submited score
 
 course.course_files: 'Files manage'
-course.course_resource: Resource manage
+course.course_resource: Resource Management
 course.course_files.content_title: 'Files manage'
 course.course_files.create_btn: 'Add'
 course.course_files.name: Name
@@ -1703,7 +1707,7 @@ course.course_files.type: Type
 course.course_files.size: Size
 course.course_files.use_status: Status
 course.course_files.use_status.using: 'In use'
-course.course_files.use_status.unused: Unused
+course.course_files.use_status.unused: Not Assigned
 course.course_files.subtitle_manage_btn: 'Subtitle'
 course.course_files.subtitle_manage.content_title: Subtitle
 course.course_files.subtitle_manage.subtitle: Subtitle
@@ -1826,13 +1830,15 @@ course.plan_task.chapter: 'chapter'
 course.plan_task.selected: >
   <span class="js-chosen-number">0</span> selected
 
-course.manage.create_lesson: Add Lesson
+course.manage.create_lesson: Add Lesson Content
 course.manage.edit_lesson: Edit the lesson
 course.manage.preview_lesson: Preview
 course.lesson_manage.set_optional: Set optional
 course.lesson_manage.unset_optional: Set compulsory
 course.lesson_manage.rename: Rename
 course.lesson_manage.set_optional_tips: The number of class tasks and learning progress will not be counted
+
+activity_manage.finish_tips: '<p class="gray-darker mbs">Meet the following conditions:</p>'
 
 course.plan_task.activity_manage.finished_condition: 'Complete conditions'
 course.plan_task.activity_manage.audio: Audio
@@ -1862,7 +1868,7 @@ course.plan_task.activity_manage.download.chooser_from_material: 'Choose files'
 course.plan_task.activity_manage.download.chooser_from_course: 'Choose files from course'
 course.plan_task.activity_manage.download.import_video: 'Import video from internat'
 course.plan_task.activity_manage.download.link: Links
-course.plan_task.activity_manage.download.file_name: 'File name：'
+course.plan_task.activity_manage.download.file_name: 'File Name：'
 course.plan_task.activity_manage.download.upload_btn: '(Please upload or choose files)'
 course.plan_task.activity_manage.download.input_placeholder: 'Input file info Here (optional)'
 course.plan_task.activity_manage.download.add_btn: 'Add'
@@ -1924,7 +1930,7 @@ course.plan_task.activity_manage.live.expiry_tips: 'Tip: The program to enroll t
 course.plan_task.activity_manage.live.join_tips: 'Entered the live broadcast'
 course.plan_task.activity_manage.live_resource.choose_file: 'Choose file'
 course.plan_task.activity_manage.live_video.choose_file: 'Choose Video'
-course.plan_task.activity_manage.live_resource.file_name: 'File name: '
+course.plan_task.activity_manage.live_resource.file_name: 'File Name: '
 course.plan_task.activity_manage.live_resource.upload_btn: '(Please upload or choose files)'
 course.plan_task.activity_manage.live_resource.add_btn: 'Add'
 course.plan_task.activity_manage.live_resource.delete_btn: 'Delete'
@@ -1937,6 +1943,7 @@ course.plan_task.activity_manage.testpaper.finished_condition_tips: '<p class="g
 course.plan_task.activity_manage.testpaper.finish_score: 'Test score %finishScore% points'
 course.plan_task.activity_manage.testpaper.submit: Submit
 course.plan_task.activity_manage.testpaper.finish_tip: 'Tip: If "Exam Pass" is selected for the task completion condition, the test score must reach the "Pass Score" set in the previous step to complete this task.'
+course.plan_task.activity_manage.testpaper.advanced_settings: 'Advanced settings'
 course.plan_task.activity_manage.testpaper: 'Test paper'
 course.plan_task.activity_manage.testpaper.info: 'Test instruction'
 course.plan_task.activity_manage.testpaper.choose: 'Please choose test paper'
@@ -2591,7 +2598,7 @@ classroom.end_date: End Date
 classroom.course_tips: "All learning data of this course will be erased if delete this course.\n"
 classroom.total_price: Total
 classroom.course_empty: 'Add a new course'
-classroom.student_placeholder: 'Please fill in your username/email/phone number'
+classroom.student_placeholder: 'Please fill in the student name/real name/email/phone number'
 classroom.add_student_tips: 'Only allow to add registered user.'
 classroom.buy_price_label: Price
 classroom.username: Username
@@ -2653,7 +2660,7 @@ classroom.set_assistant_tip: 'Can only set the student of current classroom'
 
 form.btn.login.submiting: Login...
 form.btn.reply_publish.submiting: Publishing...
-form.placeholder.search_keyword: 'Input keywords ...'
+form.placeholder.search_keyword: 'Input Keywords ...'
 form.checkbox.batch_select: 'Select all'
 form.btn.continue: Continue
 form.btn.set_template: 'Set template'
@@ -2706,16 +2713,17 @@ user.register.sms.send_success: Done
 user.register.last_step: 'Only one step left'
 user.register.last_step_tips: 'For better service, please complete information with only one step.'
 user.register.email_sending: 'Sending confirmation letter, please wait'
-user.register.verify_email: "confirmation letter has been sent to your email <strong>%email%</strong>,you need to click the confirm button to complish email verification\n"
+user.register.verify_email: A confirmation email has been sent to %email%. Click the link in the email to verify your address before signing in.
 user.register.success: 'Registration succeeded'
 user.register.send_email_tips: 'Sending confirmation letter, please wait...'
-user.register.email_verify_tips: "confirmation letter has been sent to your email,you need to click the confirm link to complish email verification'\n"
+user.register.email_verify_tips: A confirmation email has been sent to %email%. Click the link in the email to verify your address.
 没有收到确认信怎么办？: 'If not receive a confirmation letter?'
 user.register.email_verify.failed: 'Email verification failed'
 user.register.email_verify.address_overdue: 'Address expired！'
 user.register.email_verify.success: 'Email verified'
 user.register.email_verify.jump_tips: "Redirecting to the home... <a id=\"jump-btn\" href=\"%homepage%\" class=\"mll\"> &raquo; click here to enter</a>\n"
 user.register.receive_email_btn: 'Log into email'
+user.email.check_inbox_manually: Open your usual webmail site or email app to check your inbox.
 user.register.not_receive_email_tips: "<h5>Not received a confirmation letter?</h5> <ul>\n  <li>check the email address above, if wrong, then try again <a class=\"color-gray\" href=\"%logout%\">Register</a></li>\n  <li>check trash box?</li>\n  <li>please wait a minute, if still not receive confirmation letter ,then <a id=\"resend-email\" class=\"color-gray\" href=\"javascript:\" data-url=\"%send%\">Resend</a>.</li>\n</ul>\n"
 user.register.verify_success_tips: "after verification, you can： <ul>\n  <li><a href=\"%path%\">Back</a></li>\n  <li><a href=\"%homepage%\">Home</a></li>\n</ul>\n"
 user.register.emaill_not_useful_tips: "<h5>original mailbox is invalid?</h5> <a class=\"btn btn-primary\" href=\"%resetEmail%\">Rebind</a>\n"
@@ -2862,6 +2870,41 @@ user.settings.security.questions_tips: 'To protect your account by setting up se
 user.settings.security.mobile_bind: 'Bound phone number'
 user.settings.security.mobile_bind_tips: 'To increasing the securtiy of loging account and buyting course, and find the log in password, payment password.'
 user.settings.security.email_setting_tips: Can be used to retrieve the login password
+user.settings.security.destroy_account.title: Account cancellation
+user.settings.security.destroy_account.tips: After applying, an administrator will review the request. The account will be cancelled after approval.
+user.settings.security.destroy_account.audit_tips: Your cancellation request has been submitted. Please wait for administrator review.
+user.settings.security.destroy_account.rejected_tips: Last request rejected
+user.settings.security.destroy_account.apply_btn: Apply
+user.settings.security.destroy_account.cancel_btn: Cancel request
+user.settings.security.destroy_account.audit_status: Reviewing
+user.settings.security.destroy_account.rejected_status: Rejected
+user.settings.security.destroy_account.cancel_confirm_title: Cancel cancellation request
+user.settings.security.destroy_account.cancel_confirm_content: Are you sure you want to cancel the current account cancellation request?
+user.settings.security.destroy_account.cancel_success: Cancellation request canceled.
+user.settings.security.destroy_account.step_notice: Terms
+user.settings.security.destroy_account.step_reason: Reason
+user.settings.security.destroy_account.notice_title: Notice
+user.settings.security.destroy_account.notice_intro: 'Account cancellation is irreversible. Please read the following carefully before continuing:'
+user.settings.security.destroy_account.notice_asset: '1. Cancelling your account means you voluntarily give up virtual assets on the platform, including but not limited to virtual currency, purchased courses and classrooms, membership benefits, coupons, learning cards, points, distribution commissions, and reward commissions.'
+user.settings.security.destroy_account.notice_after: '2. After cancellation, your username, mobile number, and email will be released; third-party accounts will be unbound automatically; content and information left on the platform cannot be recovered. Please back up your account data before continuing.'
+user.settings.security.destroy_account.notice_responsibility: '3. Cancelling the account does not exempt or reduce responsibilities for actions before cancellation.'
+user.settings.security.destroy_account.agree_tips: I understand and agree to the Account Cancellation Agreement
+user.settings.security.destroy_account.reason_title: Why do you want to cancel the account?
+user.settings.security.destroy_account.reason_mobile: Release mobile number
+user.settings.security.destroy_account.reason_email: Release email
+user.settings.security.destroy_account.reason_extra_account: This is an extra account
+user.settings.security.destroy_account.reason_other: Other
+user.settings.security.destroy_account.reason_detail: Additional notes
+user.settings.security.destroy_account.reason_detail_placeholder: Please add your reason for cancelling this account.
+user.settings.security.destroy_account.reason_required: Please choose a reason
+user.settings.security.destroy_account.reason_detail_required: Please add your cancellation reason
+user.settings.security.destroy_account.current_password: Current account password
+user.settings.security.destroy_account.current_password_placeholder: Please enter your current account password
+user.settings.security.destroy_account.current_password_required: Please enter your current account password
+user.settings.security.destroy_account.submit_btn: Apply
+user.settings.security.destroy_account.apply_success: Cancellation request submitted. Please wait for administrator review.
+user.settings.security.destroy_account.audit_record_exist: You already have a cancellation request under review.
+user.settings.security.destroy_account.password_not_set: Please set a login password before applying for account cancellation.
 user.settings.security.password_modify: 'Update password'
 user.settings.security.password_modify.content_title: 'Security Setting'
 user.settings.security.password_modify.bread_crumbs: "<li><a href=\"%settingSecurityUrl%\">Security Setting</a></li> <li class=\"active\">Login password modification</li>\n"
@@ -3628,7 +3671,7 @@ attachments.preview.failed_tips: 'Can not preview this type of file'
 attachments.upload: 'Upload accessery'
 attachments.upload.upload_btn: Upload
 attachments.upload.upload_tips: "<span> less than 2MB, .png, .jpg, .gif, .xls, .txt, .rar, .zip are allowed.</span>\n"
-attachments.upload.file_name: 'File name'
+attachments.upload.file_name: 'File Name'
 attachments.upload.description: Description
 attachments.upload.operations: Action
 attachments.upload.delete_btn: Delete
@@ -3693,23 +3736,23 @@ customer_service.time: 'Service time'
 customer_service.send_message: 'Click here to send me message'
 my.teaching.view.forbidden: 'You are not a teacher, can not view this page!'
 my.teaching.menu_heading: 'My teaching'
-my.teaching.course_set_menu: Courses
+my.teaching.course_set_menu: Active Classes
 my.teaching.live_schedule_menu: Teaching Schedules
 my.teaching.hints_block: Only live courses are shown currently
 my.teaching.today_courses: 'Number of courses today'
 my.teaching.classroom_menu: Class
 my.teaching.multi_class_menu: Multi Class
-my.teaching.open_course_menu: Open Course
+my.teaching.open_course_menu: Public Classes
 my.teaching.classroom.studen_count: Students
 my.teaching.classroom.course_count: Courses
 my.teaching.question_menu: 'Q&A'
 my.teaching.discussion_menu: Discussions
-my.teaching.online_review_menu: 'Online review'
+my.teaching.online_review_menu: 'Online Grading'
 my.teaching.question_bank_menu: 'Question Bank'
 my.teaching.testpaper_check_menu: 'Tests review'
 my.teaching.homework_check_menu: 'Assignments review'
-my.teaching.material_lib_menu: 'Library'
-my.teaching.item_bank_exercise.item: 'Item Bank Exercise'
+my.teaching.material_lib_menu: 'Teaching Resources'
+my.teaching.item_bank_exercise.item: 'Practice Sets'
 my.teaching.course_set.normal: 'Normal'
 my.teaching.course_set.live: 'Live'
 my.teaching.course_set.reservation: 'Reservation'
@@ -3760,16 +3803,16 @@ my.teaching.testpaper.submit: Submit
 my.teaching.testpaper.check: Review
 my.teaching.testpaper.answer_detail: "Total <strong>%totalCount%</strong></div> <div class=\"color-gray\"><small>objective scroe %objectiveScore% points/ subjective score %subjectiveScore% points</small></div> <div class=\"color-success\"><small>%teacherName% at %checkTime%</small>\n"
 my.teaching.testpaper.default_teacher: System
-my.teaching.online.review.title: Online Review
-my.teaching.testpaper.check_title: 'Review test'
+my.teaching.online.review.title: Online Grading
+my.teaching.testpaper.check_title: 'Exam Grading'
 my.teaching.testpaper.uncheck: Not reviewed
 my.teaching.testpaper.check_finished: Reviewed
-my.teaching.testpaper.reviewing_empty: 'No paper needs to review'
+my.teaching.testpaper.reviewing_empty: 'There are no exams to grade at this time'
 my.teaching.testpaper.check_finished_empty: 'No paper has been reviewed'
 my.teaching.testpaper.test_record: 'My tests'
 my.teaching.testpaper.keyword.course_title: Course Title
-my.teaching.testpaper.keyword.nickname: Nickname
-my.teaching.testpaper.placeholder: Please input keyword
+my.teaching.testpaper.keyword.nickname: Student Name
+my.teaching.testpaper.placeholder: Please Input Keyword
 my.teaching.open_course.hit_num: PV
 my.teaching.open_course.status: Status
 my.teaching.open_course.actions: Action
@@ -4046,7 +4089,7 @@ my.course.lock_mode_plan.expiry_date: 'Expiry Date'
 #my.task.title: 'My Task'
 #my.task.calendar: 'My Task Calendar'
 my.learning.homework: 'My Assignment'
-my.learning.homework.check_title: 'Assignment Review'
+my.learning.homework.check_title: 'Assignment Grading'
 my.learning.homework.uncheck: Unreviewed
 my.learning.homework.check_finish: Reviewed
 my.learning.homework.check_reviewing: Reviewing
@@ -4104,7 +4147,7 @@ my.learning.course.learning_empty: 'No record'
 my.learning.question_bank.learning_empty: 'No record'
 my.learning.course.lesson_num: 'Lesson %num%'
 my.learning.course.total_learn_time: 'Learned Duration In Total'
-my.learning.course.watch: View
+my.learning.course.watch: View Class
 my.learning.item_bank_exercise.watch: View
 my.learning.course.click_loading_more: 'Click to load more'
 my.learning.course.loading: 'loading...'
@@ -4337,6 +4380,7 @@ course.member.course.exit_btn: 'Exit'
 course.member.classroom_member.exit_btn: 'Exit'
 course.member.classroom_member.classroom_exit_btn: 'Exit Classroom'
 course.member.operation.quit_deadline_reach: 'The user will quit until the deadline'
+course.member.operation.reason.validity_expired: Expired
 course.member.operation.admin_remove_course_student: 'The admin removes it manually'
 course.member.operation.reason.remove_teachers: 'Exit the course when deleting the teacher role'
 course.member.course.expiry_start_date_tips: 'You cannot learn %task Name% before the study time is up. Please study within the valid period of study~'
@@ -4524,7 +4568,7 @@ admin.course_manage.manage.course_num: 'Course Num'
 admin.course_manage.file.name_title: 'Files'
 admin.course_manage.file.type_option: 'File Type'
 admin.course_manage.file.creator_placeholer: Creator
-admin.course_manage.file.name_placeholder: 'File name'
+admin.course_manage.file.name_placeholder: 'File Name'
 admin.course_manage.file.name: Name
 admin.course_manage.file.size: Size
 admin.course_manage.file.type: Type
@@ -5681,7 +5725,7 @@ admin.operation_invite.coupon.start_time.placeholer: 'Start Time'
 admin.operation_invite.coupon.finished_time.placeholer: 'Finished Time'
 admin.operation_invite.coupon.recieved_at_th: 'Recieved Time'
 admin.operation_invite.coupon.rate_th: 'Coupon Value / Discount'
-admin.operation_invite.coupon.use_status_th: 'Useage Status'
+admin.operation_invite.coupon.use_status_th: 'Usage Status'
 admin.operation_invite.coupon.use_status.unused: Unused
 admin.operation_invite.coupon.use_status.receive: Recieved
 admin.operation_invite.coupon.use_status.used: Used
@@ -5770,7 +5814,8 @@ admin.operation_certificate.template.certificate.empty_recipient_hint: TIP:If th
 admin.operation_certificate.template.certificate.content: Text of certificate
 admin.operation_certificate.template.certificate.content.default.course: Due to your excellent learning performance in the [$courseName$] course, you have finally completed the course and passed the final assessment, we hereby issue this certificate!
 admin.operation_certificate.template.certificate.content.default.classroom: Due to your excellent learning performance in the [$classroomName$] classroom, you have finally completed the course and passed the final assessment, we hereby issue this certificate!
-admin.operation_certificate.template.certificate.content_hint: 'Optional, support for adding Name: $name$ User name: $username$  idcard: $idcard$'
+admin.operation_certificate.template.certificate.content_hint: 'Optional, support for adding Name: $name$ User name: $username$  idcard: $idcard$ Company: $company$'
+admin.operation_certificate.template.certificate.format_hint: 'Use <br> for a line break; pressing Enter does not add a line break; <medium>medium text</medium> uses 80% of the body font size; <small>small text</small> uses 60%. Only these three tags are supported, without attributes.'
 admin.operation_certificate.template.certificate.content_hint.course: 'Course name: $courseName$'
 admin.operation_certificate.template.certificate.content_hint.classroom: 'Class name: $classroomName$'
 admin.operation_certificate.template.certificate.qrcode: Certificate Verification QR Code
@@ -5873,6 +5918,10 @@ admin.user.manage.form.time_option.default: '-- Date Type --'
 admin.user.manage.form.role_option.default: '-- All Roles --'
 admin.user.manage.form.user_type_option.default: '--Register Source --'
 admin.user.manage.form.user_status_option.default: '--Student status --'
+admin.user.manage.form.staff_status_option.default: '--Staff status --'
+admin.user.manage.form.staff_status_option.all: All
+admin.user.manage.form.staff_status_option.locked: Locked
+admin.user.manage.form.staff_status_option.unlock: Unlock
 plugin.admin.user.manage.form.user_export_btn: 'Export'
 plugin.admin.user.manage.form.user_student_export_btn: 'Export'
 plugin.admin.user.manage.form.user_staff_export_btn: 'ExportStaffData'
@@ -5880,6 +5929,8 @@ admin.user.manage.fields.mobile_label: Mobile
 admin.user.manage.fields.wechat_nickname: Wechat Nickname
 admin.user.manage.fields.recent_login_label: 'Recently Logged In'
 admin.user.manage.fields.user_total_num_label: 'User Total: '
+admin.user.manage.fields.student_total_num_label: 'Student Total: '
+admin.user.manage.fields.staff_total_num_label: 'Staff Total: '
 admin.user.manage.fields.forbid_label: Forbid
 admin.user.manage.fields.verified_label: Verfied
 admin.user.manage.label.email_verified_hint: 'This email has been verified'
@@ -5906,6 +5957,8 @@ admin.user.manage.change_password.heading_title: 'Reset password of user %nickna
 admin.user.manage.change_password.new_password_label: 'New Password'
 admin.user.manage.change_password.input_data_explain.confirm_password: 'Input password again'
 admin.user.manage.create.heading_title: 'Add New User'
+admin.user.manage.create.heading_student_title: 'Add Student'
+admin.user.manage.create.heading_staff_title: 'Add Staff'
 admin.user.manage.create.email_label: 'Email Address'
 admin.user.manage.avatar_crop.heading_title: 'Set Avatar'
 admin.user.manage.assistant_qrcode_crop.heading_title: 'Set assistant qrcode'
@@ -5913,9 +5966,13 @@ admin.user.manage.avatar_crop.crop_hint: 'Tip:Please select an image crop area'
 admin.user.manage.assistant_qrcode_crop.crop_hint: 'Tip:Please select an image crop area'
 admin.user.manage.avatar_crop.select_again_btn: 'Reselect an image'
 admin.user.manage.create_by_mobile.heading_title: 'Add New User'
+admin.user.manage.create_by_mobile.heading_student_title: 'Add Student'
+admin.user.manage.create_by_mobile.heading_staff_title: 'Add Staff'
 admin.user.manage.create_by_mobile.mobile.input_placeholder: 'Phone Number'
 admin.user.manage.create_by_mobile.nickname.input_placeholder: 'Autofill if not filled'
 admin.user.manage.create_by_mobile_or_email.heading_title: 'Add New User'
+admin.user.manage.create_student_by_mobile_or_email.heading_title: 'Add Student'
+admin.user.manage.create_staff_by_mobile_or_email.heading_title: 'Add Staff'
 admin.user.manage.create_by_mobile_or_email.email_or_mobile_label: Email/Phone
 admin.user.manage.create_by_mobile_or_email.email_or_mobile.input_placeholder: 'Email address/Phone number'
 admin.user.manage.create_by_mobile_or_email.nickname.input_placeholder: 'Autofill if not filled'
@@ -6140,6 +6197,13 @@ admin.edu_cloud.edu_video.finger_print_opacity_tips: 'The recommended opacity is
 admin.edu_cloud.edu_video.enable_hls_encryption_plus: 'Cloud video security enhancements'
 admin.edu_cloud.edu_video.enable_hls_encryption_plus_tips: 'After turned on, cloud video anti-theft effect to further enhance, but the video will not be able to play in the mobile browser except the built-in browsers of Dingtalk/Feishu/Wechat/WorkWechat, the system will guide the user to use App view.'
 admin.edu_cloud.edu_video.enable_hls_encryption_plus_upgrade_tips: 'After turned on, cloud video anti-theft effect to further enhance, but the video will not be able to play in the H5 browser except Wechat, the system will guide the user to use Wechat or App view.'
+admin.edu_cloud.edu_video.ua_blacklist: 'Cloud video playback blacklist'
+admin.edu_cloud.edu_video.ua_blacklist_switch_tips: 'When enabled, PC and mobile web browsers matching the blacklist cannot play cloud videos. The blacklist takes priority over the built-in browser whitelist.'
+admin.edu_cloud.edu_video.ua_blacklist_placeholder: 'One User-Agent keyword per line, for example: MicroMessenger'
+admin.edu_cloud.edu_video.ua_blacklist_tips: 'Enter one User-Agent keyword per line. Matching is case-insensitive; regular expressions and wildcards are not supported. Up to 100 entries and 200 characters per entry.'
+admin.edu_cloud.edu_video.ua_blacklist_validate: 'The User-Agent blacklist supports up to 100 entries and 200 characters per entry.'
+admin.edu_cloud.edu_video.ua_blacklist_item_too_long: 'Each User-Agent blacklist entry can contain at most 200 characters.'
+admin.edu_cloud.edu_video.ua_blacklist_too_many: 'The User-Agent blacklist can contain at most 100 entries.'
 admin.edu_cloud.edu_video.buy_flow_tips: 'Open traffic annual package, video traffic more cost-effective. <a class="" href="%bugUrl%" target="_blank"> What is a traffic package? </a>'
 admin.edu_cloud.edu_video.start_buy: "Contact official immediately opened: <span class = \"text-primary\"> 4008041114 </ span> \n"
 admin.edu_cloud.edu_video.buy_year_flow: 'Traffic year package'
@@ -6608,6 +6672,9 @@ admin.login_connect.User_login_protection.some_IP_enter_wrong_password.banned: '
 admin.login_connect.User_login_protection.after: After
 admin.login_connect.User_login_captcha: 'User login captcha'
 admin.login_connect.User_login_captcha.help_block: 'After opening, users need to drag the verification code to check when they log in; If you switch to "mobile quick login", you always need to drag the verification code'
+admin.login_connect.forbid_foreign_ip_login: 'Block overseas IP addresses from logging into the management backend'
+admin.login_connect.forbid_foreign_ip_login.help_block: 'Once enabled, users from overseas IP addresses will be unable to log in to the management backend, thus improving the security of administrator accounts.'
+admin.login_connect.forbid_foreign_ip_login.error: 'This system is only available in certain regions right now.'
 admin.login_connect.student_weak_password_check.button: 'Weak Password Detection During Student Login'
 admin.login_connect.student_weak_password_check.help_block: >
   After enabling this feature, when a student logs in, if a weak password is detected, they will be required to change it to a strong password. <br />
@@ -6884,6 +6951,9 @@ admin.magic_setting.cloud_search: 'Turn on cloud search service'
 admin.magic_setting.ios_buy_disable: 'Close iOS payment or not'
 admin.magic_setting.ios_vip_close: 'Close iOS VIP module or not'
 admin.magic_setting.ios_exchange_coupon_close: 'Close iOS coupon module or not'
+admin.magic_setting.enable_app_version_limit: Enable APP version limit
+admin.magic_setting.ios_app_min_version: Minimum iOS APP version
+admin.magic_setting.android_app_min_version: Minimum Android APP version
 admin.magic_setting.export_limit: 'Export order limit in single time'
 admin.magic_setting.export_allow_count: 'Maximum order export quantity'
 admin.magic_setting.enable_org: 'Turn on organization settings'
@@ -6904,6 +6974,8 @@ admin.magic_setting.security_video_player: Security video player switch
 admin.magic_setting.enable_marketing_mall_alpha_test: mall alpha test switch
 admin.magic_setting.enable_marketing_mall_license: mall license switch
 admin.magic_setting.enable_cache_video_on_playing: Play and cache switch
+admin.magic_setting.teacher_view_student_mobile: Allow teachers to view full student mobile numbers
+admin.magic_setting.teacher_view_student_mobile_tip: Enabled by default. When disabled, teachers can only view masked mobile numbers. Administrators can still view full mobile numbers.
 
 admin.magic_setting.one_for_open: '1 To enable'
 admin.magic_setting.one_for_close: '1 Is off'
@@ -7474,16 +7546,16 @@ admin.cloud_attachment.delete_btn: Delete
 admin.cloud_attachment.select_all: 'Select All'
 admin.cloud_file.material_tag_show_match_tips: 'Used to search courses. Managed by site administrator.'
 admin.cloud_file.material_tag_show_match_hint: 'Tags are from courses and managed by admin.'
-admin.cloud_file.keyword_placeholder: 'Input keywords'
-admin.cloud_file.select_placeholeder: 'Choose'
+admin.cloud_file.keyword_placeholder: 'Input Keywords'
+admin.cloud_file.select_placeholeder: 'Select'
 admin.cloud_file.keyword_type: 'By source'
 admin.cloud_file.keyword_type.course: 'By course'
 admin.cloud_file.keyword_type.title: 'By title'
 admin.cloud_file.keyword_type.user: 'By user'
 admin.cloud_file.batch_manage_btn: 'Manage'
-admin.cloud_file.delete_btn: Delete data
+admin.cloud_file.delete_btn: Delete Resources
 admin.cloud_file.select_all: 'Select all'
-admin.cloud_file.add_tag: 'Add tag'
+admin.cloud_file.add_tag: 'Add Tags'
 admin.cloud_file.set_category: 'Set category'
 admin.cloud_file.network_error_hint: 'Network issue，could not connect %edusoho%.'
 admin.cloud_file.detail_not_found_tips: 'File is not found.'
@@ -7684,18 +7756,18 @@ site.data_last_picture: 'Already the last picture'
 es_bar.practice.homework: Homework
 es_bar.practice.homework_empty_tips: 'No data found'
 question.type.material: 'Material title'
-material_lib: 'Teaching Lib'
-material_lib.content_title: 'Teaching Lib'
-material_lib.my: 'My material'
-material_lib.public: 'Public resource'
-material_lib.favorite: Favorite
-material_lib.sharing: 'From sharing'
+material_lib: 'Teaching Resources'
+material_lib.content_title: 'Teaching Resources'
+material_lib.my: 'My Resources'
+material_lib.public: 'Shared Resources'
+material_lib.favorite: 'Favorites'
+material_lib.sharing: 'Shared With Me'
 material_lib.search.search_btn: Search
-material_lib.search.input_placeholder: 'Input keywords'
-material_lib.search.tags: 'Tag: '
+material_lib.search.input_placeholder: 'Input Keywords'
+material_lib.search.tags: 'Tags: '
 material_lib.search.conditions: 'Filter: '
-material_lib.search.conditions.start_time: 'Start time'
-material_lib.search.conditions.finish_time: 'End time'
+material_lib.search.conditions.start_time: 'Start Date'
+material_lib.search.conditions.finish_time: 'End Date'
 material_lib.search.conditions.convert_status: 'Transcode status'
 material_lib.search.conditions.convert_status.success: 'Transcode success'
 material_lib.search.conditions.convert_status.doing: Transcoding
@@ -7744,19 +7816,19 @@ material_lib.sharing_history.cancel_share_with_friend: 'Cancel the share with %n
 material_lib.sharing_history.share_with_teacher: 'Share to teacher %nickname%.'
 material_lib.sharing_history.cancel_share_with_teacher: 'Cancel sharing'
 material_lib.sharing_history.empty: 'No data found'
-material_lib.sharing_history.history_btn: 'My share'
+material_lib.sharing_history.history_btn: 'My Shares'
 material_lib.sharing_history.share_user_btn: Share
 material_lib.sharing_history.history_detail_btn: 'History data'
 material_lib.my_sharing: Share
 material_lib.my_sharing.share_to: 'Share to'
 material_lib.my_sharing.share_to.input_placeholder: 'Input user name'
-material_lib.my_sharing.my_btn: Share
-material_lib.type: 'Type:'
+material_lib.my_sharing.my_btn: 'Share Resources'
+material_lib.type: 'File Type:'
 material_lib.type.all: All
 material_lib.type.video: Video
 material_lib.type.audio: Audio
-material_lib.type.image: Image
-material_lib.type.doc: Document
+material_lib.type.image: Images
+material_lib.type.doc: Documents
 material_lib.type.other: Other
 material_lib.btn.collect: Bookmark
 material_lib.btn.edit: Edit
@@ -7764,13 +7836,13 @@ material_lib.btn.view: View
 material_lib.btn.subtitle_manage: 'Subtitles'
 material_lib.btn.download: Download
 material_lib.btn.cancel_share: Cancel
-material_lib.btn.share: Share data
-material_lib.btn.delete: Delete data
+material_lib.btn.share: Share Resources
+material_lib.btn.delete: Delete Resources
 material_lib.btn.preview: 'Data preview'
 material_lib.btn.convert_again: Re-transcoding
-material_lib.btn.upload_files: 'Upload material'
+material_lib.btn.upload_files: 'Upload Resources'
 material_lib.btn.batch_manage: 'Manage'
-material_lib.btn.add_tag: 'Add tag'
+material_lib.btn.add_tag: 'Add Tags'
 material_lib.btn.back: 'Back to list'
 course.praise: 'Praise course'
 course.homework_check: 'Homework approval'
@@ -7853,7 +7925,7 @@ my.teaching.open_course.files.use_status.used: Unused
 my.course.more: More
 my.money_record.price.CNY: '%transactionNo% CNY'
 course.block_grid.live_finish: 'Live finished'
-course.block_grid.live_back: Playback
+course.block_grid.live_back: 'Class Recordings'
 admin.course_manage.file.remove: 'File removal'
 admin.course_manage.file.remove_course_contact: 'The file will be removed from the course'
 admin.course_manage.file.remove_material_lib: 'At the same time in my teaching materials to delete the relevant documents'
@@ -8238,6 +8310,7 @@ register.userinfo_fill_tips: Mobile not matching SMS code, please resubmit.
 
 
 cashflow.title: Name
+cashflow.title.money_card_recharge: 'Learning card %cardId% recharge %amount%'
 cashflow.sn: sn
 cashflow.order_sn: order sn
 cashflow.user_name: username
@@ -8255,7 +8328,7 @@ cashflow.user_email: emial
 cashflow.user_mobile: mobile
 cashflow.refund: 'Refund'
 
-admin.cashflow.keyword: keyword
+admin.cashflow.keyword: 'Keyword'
 admin.cashflow.keyword_default: --Choose Type--
 
 order.pay_check_msg.parameters_error: parameters_error
@@ -8612,9 +8685,9 @@ log.action.template.course.update_picture: Updated the cover of<strong class="co
 log.action.template.course.publish: Published the<strong class="color-success"> course </strong> 《<a href="%url%" target="_blank">%title%</a>》
 log.action.template.course.close: Closed the<strong class="color-success"> course </strong> 《<a href="%url%" target="_blank">%title%</a>》
 log.action.template.course.delete: Deleted the<strong class="color-success"> course </strong>《%title%》
-log.action.template.course.add_student: Added a new<strong class="color-success"> student </strong>%nickname% to the teaching plan《<a href="%url%" target="_blank">%title%</a>》 remark:%remark%
-log.action.template.course.remove_student: Removed the<strong class="color-success"> student </strong>%nickname% from teaching plan《<a href="%url%" target="_blank">%title%</a>》
-log.action.template.course.exit_course: <strong class="color-success">Student</strong> %nickname% exit from the teaching plan《<a href="%url%" target="_blank">%title%</a>》
+log.action.template.course.add_student: Added a new<strong class="color-success"> student </strong>%userLink% to the teaching plan《<a href="%url%" target="_blank">%title%</a>》 remark:%remark%
+log.action.template.course.remove_student: Removed the<strong class="color-success"> student </strong>%userLink% from teaching plan《<a href="%url%" target="_blank">%title%</a>》
+log.action.template.course.exit_course: <strong class="color-success">Student</strong> %userLink% exit from the teaching plan《<a href="%url%" target="_blank">%title%</a>》
 log.action.template.course.update_teacher: Updated teacher information for the teaching plan 《<a href="%url%" target="_blank">%title%</a>》
 log.action.template.course.create_thread: Created a new topic《%title%》
 log.action.template.course.update_thread: Updated the topic《%title%》
@@ -8654,9 +8727,9 @@ log.action.template.classroom.recommend: Recommended<strong class="color-success
 log.action.template.classroom.cancel_recommend: Recommended<strong class="color-success"> classroom </strong> 《<a href="%url%" target="_blank">%title%</a>》cancled
 log.action.template.classroom.update_picture: Updated the cover of <strong class="color-success"> classroom </strong> 《<a href="%url%" target="_blank">%title%</a>》
 log.action.template.classroom.update_head_teacher: Updated the head teacher of the <strong class="color-success"> classroom </strong> 《<a href="%url%" target="_blank">%title%</a>》
-log.action.template.classroom.add_student: Added a new<strong class="color-success"> student </strong>%nickname% to the<strong class="color-success"> classroom </strong>《<a href="%url%" target="_blank">%title%</a>》 remark:%remark%
-log.action.template.classroom.remove_student: Removed the <strong class="color-success"> student </strong>%nickname% from<strong class="color-success"> classroom </strong>《<a href="%url%" target="_blank">%title%</a>》
-log.action.template.classroom.exit_classroom: <strong class="color-success">student</strong>%nickname%exited<strong class="color-success">classroom</strong>《<a href="%url%" target="_blank">%title%</a>》
+log.action.template.classroom.add_student: Added a new<strong class="color-success"> student </strong>%userLink% to the<strong class="color-success"> classroom </strong>《<a href="%url%" target="_blank">%title%</a>》 remark:%remark%
+log.action.template.classroom.remove_student: Removed the <strong class="color-success"> student </strong>%userLink% from<strong class="color-success"> classroom </strong>《<a href="%url%" target="_blank">%title%</a>》
+log.action.template.classroom.exit_classroom: <strong class="color-success">student</strong>%userLink%exited<strong class="color-success">classroom</strong>《<a href="%url%" target="_blank">%title%</a>》
 log.action.template.classroom.delete_course: Removed the<strong class="color-success"> course </strong>%courseSetTitle% from<strong class="color-success"> classroom </strong>《<a href="%url%" target="_blank">%title%</a>》
 log.action.template.classroom.add_course: Added a new <strong class="color-success"> course </strong>%courseSetTitle% to the<strong class="color-success"> classroom </strong>《<a href="%url%" target="_blank">%title%</a>》
 log.action.template.category.create: Created a new<strong class="color-success"> category </strong> 《%title%》
@@ -8706,18 +8779,18 @@ log.action.template.marker.delete_question: Deleted the<strong class="color-succ
 log.action.template.role.create: Created a new<strong class="color-success"> role </strong> 《%title%》
 log.action.template.role.update: Updated the<strong class="color-success"> role </strong> 《%title%》
 log.action.template.role.delete: Deleted the<strong class="color-success"> role </strong> 《%title%》
-log.action.template.user.password-changed: Reset the password of<strong class="color-success"> user </strong> %title%
-log.action.template.user.pay-password-changed: Reset the pay password of<strong class="color-success"> user </strong> %title%
-log.action.template.user.password-security-answers: Set security answer of<strong class="color-success"> user </strong> %title%
-log.action.template.user.verifiedMobile-changed: Reset the binded phone number of<strong class="color-success"> user </strong> %title%
-log.action.template.user.email-changed: Reset the binded email of<strong class="color-success"> user </strong> %title%
-log.action.template.user.update: Updated the profile of<strong class="color-success"> user </strong> %title%
-log.action.template.user.nickname_change: Updated the nickname of<strong class="color-success"> user </strong> %title%
-log.action.template.user.avatar-changed: Updated the avatar of<strong class="color-success"> user </strong> %title%
-log.action.template.user.change_role: Updated the roles of<strong class="color-success"> user </strong> %title%
-log.action.template.user.lock: Locked the<strong class="color-success"> user </strong> %title%
-log.action.template.user.delete_user: Delete the<strong class="color-success"> user </strong> %title%
-log.action.template.user.unlock: Unlocked the<strong class="color-success"> user </strong> %title%
+log.action.template.user.password-changed: Reset the password of<strong class="color-success"> user </strong> %userLink%
+log.action.template.user.pay-password-changed: Reset the pay password of<strong class="color-success"> user </strong> %userLink%
+log.action.template.user.password-security-answers: Set security answer of<strong class="color-success"> user </strong> %userLink%
+log.action.template.user.verifiedMobile-changed: Reset the binded phone number of<strong class="color-success"> user </strong> %userLink%
+log.action.template.user.email-changed: Reset the binded email of<strong class="color-success"> user </strong> %userLink%
+log.action.template.user.update: Updated the profile of<strong class="color-success"> user </strong> %userLink%
+log.action.template.user.nickname_change: Updated the nickname of<strong class="color-success"> user </strong> %userLink%
+log.action.template.user.avatar-changed: Updated the avatar of<strong class="color-success"> user </strong> %userLink%
+log.action.template.user.change_role: Updated the roles of<strong class="color-success"> user </strong> %userLink%
+log.action.template.user.lock: Locked the<strong class="color-success"> user </strong> %userLink%
+log.action.template.user.delete_user: Delete the<strong class="color-success"> user </strong> %userLink%
+log.action.template.user.unlock: Unlocked the<strong class="color-success"> user </strong> %userLink%
 log.action.template.thread.create: Created a new<strong class="color-success"> topic </strong> 《%title%》
 log.action.template.thread.update: Updated the<strong class="color-success"> topic </strong> 《%title%》
 log.action.template.thread.delete: Deleted the<strong class="color-success"> topic </strong> 《%title%》
@@ -8784,7 +8857,7 @@ log.attr.course.update.subtitle: Course subtitle
 log.attr.course.update.serializeMode: Serial state
 log.attr.course.update.serializeMode.none: Non-Serial course
 log.attr.course.update.serializeMode.serialized: Updating
-log.attr.course.update.serializeMode.finished: Finished
+log.attr.course.update.serializeMode.finished: Completed
 log.attr.course.update.summary: Details
 log.attr.course.update_course.title: Plan title
 log.attr.course.update_course.subtitle: Plan subtitle
@@ -8816,7 +8889,7 @@ log.attr.course.update_course.tryLookLength: Trail duration
 log.attr.course.update_course.serializeMode: Serial state
 log.attr.course.update_course.serializeMode.none: Non-Serial course
 log.attr.course.update_course.serializeMode.serialized: Updating
-log.attr.course.update_course.serializeMode.finished: Finished
+log.attr.course.update_course.serializeMode.finished: Completed
 log.attr.course.update_thread.title: Title
 log.attr.course.update_thread.content: Content
 log.attr.classroom.title: Title
@@ -9228,6 +9301,10 @@ log.attr.system.update_settings.storage.video_fingerprint_time: Cloud video fing
 log.attr.system.update_settings.storage.enable_hls_encryption_plus: Cloud video anti-theft enhancement
 log.attr.system.update_settings.storage.enable_hls_encryption_plus.1: Open
 log.attr.system.update_settings.storage.enable_hls_encryption_plus.0: Closed
+log.attr.system.update_settings.storage.cloud_video_ua_blacklist_enabled: 'Cloud video playback blacklist'
+log.attr.system.update_settings.storage.cloud_video_ua_blacklist_enabled.1: Open
+log.attr.system.update_settings.storage.cloud_video_ua_blacklist_enabled.0: Closed
+log.attr.system.update_settings.storage.cloud_video_ua_blacklist: 'Cloud video playback blacklist keywords'
 log.attr.system.update_settings.live-course.live_course_enabled: Live settings
 log.attr.system.update_settings.live-course.live_course_enabled.1: Open
 log.attr.system.update_settings.live-course.live_course_enabled.0: Closed
@@ -9334,9 +9411,14 @@ user.learn.statistics.search: 'Search'
 user.learn.statistics.learn_statistics.export: 'Export of user data statistics'
 user.learn.statistics.course_statistics.export: 'Export of user course learning statistics'
 user.learn.statistics.lesson_statistics.export: 'Export of user lesson learning statistics'
+user.learn.statistics.student_learn_statistics.export: 'Export of student data statistics'
+user.learn.statistics.student_course_statistics.export: 'Export of student course learning statistics'
+user.learn.statistics.student_lesson_statistics.export: 'Export of student lesson learning statistics'
 user.learn.statistics.all.export: 'Export all files'
 user.learn.statistics.export.tips: 'Please be patient as the data volume is large and the download is slow.'
 user.learn.statistics.nickname: 'Username'
+user.learn.statistics.student_nickname: 'Student Name'
+user.learn.statistics.truename: 'Real name'
 user.learn.statistics.mobile: 'Mobile'
 user.learn.statistics.course: 'Course'
 user.learn.statistics.course_name: 'Course Title'
@@ -9669,6 +9751,9 @@ exception.classroom.forbidden_auditor_learn: Auditors have no right to learn
 exception.classroom.expired_member: The student has expired
 exception.classroom.forbidden_create_thread_event: Create an activity without permission
 exception.classroom.at_least_one_course: At least one course in classroom
+exception.classroom.invalid_teacher_ids: teacherIds must be an array of positive integer teacher IDs, not a JSON string
+exception.classroom.teacher_not_found: A teacher in teacherIds does not exist. Please check the teacher IDs
+exception.classroom.not_classroom_teacher: teacherIds contains a teacher outside this classroom. Add teachers through classroom courses
 exception.course.member.not_found: The course doesn't have this student
 exception.course.member.not_member: The user is not a member of this course
 exception.course.member.duplicate_member: User has joined the teaching plan
@@ -9974,13 +10059,13 @@ course.question.question_background: Question Background
 course.activity.video.beyond_watch_limit_tip: You have watched this video learning task to reach %watchedTime% (%watchLimit% video duration) and can't continue watching.
 exception.role.code_not_all_digital: Code cannot be all numbers
 
-material.common_table.th.file_name: File name
+material.common_table.th.file_name: 'File Name'
 material.common_table.th.file_type: Type
 material.common_table.th.file_size: Size
 material.common_table.th.file_size_time: Size/Duration
-material.common_table.th.upload_time: Upload time
-material.common_table.th.transcode_status: Transcoding status
-material.common_table.th.manage: operating
+material.common_table.th.upload_time: Upload Date
+material.common_table.th.transcode_status: Processing Status
+material.common_table.th.manage: Actions
 material.common_table.file.local: local
 material.common_table.quality.sd: SD
 material.common_table.quality.hd: HD
@@ -9989,14 +10074,14 @@ material.common_table.quality.2k: 2K
 material.common_table.quality.4k: 4K
 material.common_table.transcode_waiting: Waiting for transcoding
 material.common_table.transcode_file_not_support: File not supported
-material.common_table.transcode_success: Transcoding success
+material.common_table.transcode_success: Processing Complete
 material.common_table.transcode_doing: Transcoding
 material.common_table.transcode_error.server: Transcoding failed
 material.common_table.transcode_error.client: File not supported
 material.common_table.transcode_error_tip: Failure prompt
 material.common_table.no_need_transcode: No need to transcode
 material.common_table.label.has_mp4: MP4 has been generated
-material_lib.search.type.title: File name
+material_lib.search.type.title: File Name
 material_lib.search.type.course: Course Title
 classroom.back_btn_text: Return to classroom
 
@@ -10292,7 +10377,10 @@ money_card.card_received: Card Received
 money_card.card_received_by_other: Card Received By Other
 money_card.card_used: Card Used
 money_card.card_used_by_other: Card Used By Other
-money_card.notify.card_receive_success: You have a prepaid card with a value of %coin_number%%coin_name% successfully received
+money_card.notify.card_receive_success: You have successfully received a prepaid card with a value of %coin_number% %coin_name%.
+money_card.notify.card_locked: Your learning card with a value of %coin_number% %coin_name% has been invalidated by the administrator, please contact the administrator for details.
+money_card.notify.card_unlocked: Your learning card with a value of %coin_number% %coin_name% has been enabled by the administrator.
+money_card.notify.card_deleted: Your learning card with a value of %coin_number% %coin_name% has been deleted by the administrator, please contact the administrator for details.
 
 admin.setting.invite.chooser_coupon.manage_btn: Coupon management
 admin.setting.invite.chooser_coupon.refresh_btn: Refresh
@@ -10318,6 +10406,7 @@ question_reedit.category_empty: None
 question_plus_upgrade_tip: 'The current version of the plug-in is too low, you can continue to use the old template for importing after upgrading the "QuestionPlus" plug-in in the background.'
 question_bank.to_select.hint: Please select a question bank
 question_bank.select_bank_category_hint: --Select bank category--
+question_bank.question_pick.clear_selected: Clear Selected
 
 # 新版后台开始
 
@@ -10410,6 +10499,9 @@ exception.switch_old_version.permission_error: Please contact super administrato
 exception.switch_old_version.error: Has been upgraded to the old version
 exception.fields_format_error: Fields format error
 exception.common_upgrade_app_version: The current version does not support this function, please upgrade to the latest version to use
+exception.unauthorized_or_kicked_offline: Unauthorized or kicked offline
+exception.common_app_version_too_low: The current app version is too low. Please update the app and try again.
+
 admin_v2.setting.navigation.foot.tips: "Besides Qingqiu、Default A、Default B、Yazhi，please go to <a class=\"text-info\" style=\"font-weight:bold;\" href=\"%url%\"> Web setting</a> and edit.\n"
 admin_v2.setting_course.course_list_page_seq.help_block: 'Address: Domain names /course/explore, anyone can view all published courses at this page. If you need to set courses order, please go to the "operating" - "Web Setting" - "Purchased Theme" - "setting". Course order settings are only supported by ink-only theme and simplicity theme.'
 
@@ -10545,6 +10637,8 @@ admin.article_setting.article_copy_manage: Information copy protection
 task.show_optional_tips: Show Optional
 task.show_empty_content: After purchasing, you can view the course catalog~
 admin_v2.user.manage.change_nickname.heading_title: Modify username
+admin_v2.user.manage.change_student_nickname.heading_title: Modify student name
+admin_v2.user.manage.change_staff_nickname.heading_title: Modify staff name
 
 course.plan_task.activity_manage.discuss.tips: Discussion tasks are used in PC and APP, and are not supported in Microschool and Applet for now!
 
@@ -10850,7 +10944,6 @@ admin_v2.information_collect.edit.form_items: Form items
 admin_v2.information_collect.edit.form_items.tip: Please click the optional information collect items from the right to the left, and you can drag up and down to sort
 admin_v2.information_collect.edit.form_items.warning_tip: Too many information collect items may affect user experience
 admin_v2.information_collect.edit.form_items.allow_skip: Allow Skip
-admin_v2.information_collect.edit.form_items.allow_skip.tips: Currently only supports the collection setting "Skip not allowed" for class/course goods before payment
 admin_v2.information_collect.edit.form_items.skip.allow: 'Yes'
 admin_v2.information_collect.edit.form_items.skip.not_allow: 'No'
 admin_v2.information_collect.edit.form_items.enable: Enable
@@ -11248,7 +11341,7 @@ purchase.bth: agree and continue
 course.activity.pseudolive: Smart Live
 course.activity.pseudolive.tip: It is suitable for scenarios where recorded videos are used to carry live content. Students can watch videos synchronously in the live room without the need for lecturers to teach in real time in the live room.
 course.activity.pseudolive.popover: 1. The video viewing traffic generated by the smart live broadcast is combined into the cloud video traffic cost;<br> 2. There is no limit to the number of people online in the live broadcast room, which is only related to the maximum number of people online in the online school.
-course.activity.pseudolive.create_tip: 'Cloud video and EduSoho live broadcast need to be activated before they can be used, please contact EduSoho Business'
+course.activity.pseudolive.create_tip: 'Cloud video and Cloud live broadcast need to be activated before they can be used, please contact EduSoho Business'
 course.activity.pseudolive.delete_tip: The live classroom has not been created yet! No live broadcast
 live_course.record_replay: MP4 video recording
 live_course.record_replay.tips: After recording, you can save the MP4 video to your computer。
@@ -11265,24 +11358,46 @@ admin.question_bank.question_bank_attachment.open_radio: Active
 admin.question_bank.question_bank_attachment.close_radio: Disabled
 
 #短信防御
-sms.defence.request.log.fingerprint: fingerprint
-sms.defence.request.log.coordinate: coordinate
-sms.defence.request.log.ip: ip
-sms.defence.request.log.mobile: mobile
-sms.defence.request.log.userAgent: userAgent
-sms.defence.request.log.is_illegal: is illegal
-sms.defence.request.log.disable_type: disable type
-sms.defence.request.log.created_time: created time
-sms.defence.request.log.view_record_label: show
-smd.defence.black.ip.list.ip: ip
-smd.defence.black.ip.list.expire_time: expire time
-smd.defence.black.ip.list.created_time: created time
-smd.defence.black.ip.unlock: unlock IP
-sms.defence.request.log.is_illegal.yes: yes
-sms.defence.request.log.is_illegal.no: no
-sms.defence.request.log.disable_type.ip: Multiple requests for the same IP address
-sms.defence.request.log.disable_type.coordinate: Multiple requests for the same coordinate
-sms.defence.request.log.disable_type.none: none
+admin.sms_defence.field.ip: IP
+admin.sms_defence.field.mobile: Mobile Number
+admin.sms_defence.field.device_id: Device ID
+admin.sms_defence.field.device: IP / Device ID
+admin.sms_defence.field.start_date: Start Time
+admin.sms_defence.field.end_date: End Time
+admin.sms_defence.field.created_time: Sent Time
+admin.sms_defence.field.denied_type: Block Type
+admin.sms_defence.field.behavior: Behavior Pattern
+admin.sms_defence.field.user_agent: User Agent
+admin.sms_defence.field.fignerprint: Request Fingerprint
+admin.sms_defence.field.action: Action
+admin.sms_defence.field.is_denied: Is Blocked
+admin.sms_defence.field.is_denied.value.0: No
+admin.sms_defence.field.is_denied.value.1: Yes
+admin.sms_defence.field.send_status: Send Status
+admin.sms_defence.field.used_time: Verification Code Input Time
+
+admin.sms_defence.denied_type.NONE: Not Blocked
+admin.sms_defence.denied_type.DEVICE_60MIN_LIMITED: Device request limit exceeded within 60 minutes
+admin.sms_defence.denied_type.IP_5MIN_LIMITED: IP request limit exceeded within 5 minutes
+admin.sms_defence.denied_type.IP_60MIN_LIMITED: IP request limit exceeded within 60 minutes
+admin.sms_defence.denied_type.BEHAVIOR_SUSPICIOUS: Suspicious behavior pattern
+admin.sms_defence.denied_type.IP_IN_BLACKLIST: IP is in blacklist
+admin.sms_defence.denied_type.ERROR_FINGERPRINT: Invalid request fingerprint
+admin.sms_defence.denied_type.ERROR_BEHAVIOR: Invalid behavior pattern
+
+admin.sms_defence.send_status.NONE: Not Sent
+admin.sms_defence.send_status.SENT: Sent
+
+admin.sms_defence.scene.sms_forget_password: Password Reset
+admin.sms_defence.scene.sms_bind: Mobile Binding
+admin.sms_defence.scene.sms_login: Mobile Login
+admin.sms_defence.scene.sms_registration: Mobile Registration
+admin.sms_defence.scene.sms_secondary_verification: Secondary Verification
+
+admin.sms_defence.ip_blacklist.field.ip: IP
+admin.sms_defence.ip_blacklist.field.expire_time: Expiration Time
+admin.sms_defence.ip_blacklist.field.created_time: Created Time
+admin.sms_defence.ip_blacklist.action.remove: Remove
 
 course.start_answer.all_question_deleted: 'All questions have been deleted, please contact the teacher or administrator'
 item_bank.access_cloud: Upgrade now
@@ -11325,3 +11440,131 @@ admin_v2.secondary.verification.security_verification.tips: 'To ensure the secur
 # 数据库中返回的值
 章节练习: Chapter practice
 模拟考试: Tests paper practice
+registration.module_name: Registration Projects
+registration.index.title: Find your next opportunity
+registration.index.description: Browse current career, event, and study registrations and apply online.
+registration.cover.placeholder: Default cover
+registration.location: Location
+registration.location.unspecified: Location to be announced
+registration.deadline: Deadline
+registration.quota_label: Capacity
+registration.quota: 'Limited to %count% applicants'
+registration.view_details: View details
+registration.view_all: View all
+registration.view_record: View registration
+registration.my_records: My Registrations
+registration.empty: No registrations are available
+registration.type_empty: No registration types are available
+registration.type_navigation: Registration types
+registration.all_types: All
+registration.back_to_type: 'Back to %type%'
+registration.details: Details
+registration.apply.title: Apply online
+registration.apply.description: Complete the form below. Submitted information cannot be edited.
+registration.apply.security: Data protected
+registration.apply.login_description: Sign in to complete and submit the registration form.
+registration.apply.login: Sign in to apply
+registration.status.open: Registration is open
+registration.status.disabled: Registration is paused for this project
+registration.status.deadline_reached: Registration has closed
+registration.status.full: Registration is full
+registration.status.already_registered: You have already registered. Open My Registrations to view the record.
+registration.form.required: Complete this required field
+registration.form.file_required: Upload the required attachment
+registration.form.invalid: Enter a valid value
+registration.form.email_invalid: Enter a valid email address
+registration.form.number_invalid: Enter a number within the allowed range
+registration.form.consent_required: Read and accept the privacy policy first
+registration.form.uploading: A file is still uploading
+registration.form.file_size_exceeded: 'The file must not exceed %size% MB'
+registration.form.file_type_invalid: Select a supported file type
+registration.form.submit_error: Submission failed. Check the form and try again.
+registration.form.select_placeholder: Select an option
+registration.form.section.base: Basic information
+registration.form.section.base_description: Account details are prefilled and can be edited before submission.
+registration.form.section.custom: Registration information
+registration.form.section.custom_description: Complete the information required for this project.
+registration.form.section.files: Attachments
+registration.form.section.files_description: Uploaded files are used only for this registration.
+registration.form.file_extension_separator: ', '
+registration.form.file_help: 'Accepted: %extensions%. Maximum file size: %size% MB'
+registration.form.file_help_mixed: 'Accepted: %extensions%. Documents and images up to %documentSize% MB; videos up to %videoSize% MB'
+registration.form.remove_file: Remove file
+registration.form.consent: 'I confirm that the information above is accurate and consent to the platform processing it for this registration under the <a href="%privacyUrl%" target="_blank">Privacy Policy</a>.'
+registration.form.submit: Submit registration
+registration.form.submitting: Submitting...
+registration.form.success: Registration submitted
+registration.form.success_description: 'Registration number: %recordNo%'
+registration.form.view_record: View registration
+registration.form.upload_success: Upload complete
+registration.record.project: Project
+registration.record.no: Registration number
+registration.record.submitted_time: Submitted
+registration.record.project_unavailable: Original registration project
+registration.record.empty: You have no registration records
+registration.record.browse: Browse registrations
+registration.record.back: Back to My Registrations
+registration.record.base_information: Basic information
+registration.record.registration_information: Registration information
+registration.record.attachments: Attachments
+registration.record.attachment_unavailable: File unavailable
+exception.registration.type_not_found: Registration type not found
+exception.registration.type_disabled: Registration type is disabled
+exception.registration.type_in_use: Registration type is used by a project and cannot be deleted
+exception.registration.setting_busy: Registration settings are being updated. Try again shortly.
+exception.registration.not_found: Registration project not found
+exception.registration.not_published: Registration project is not published
+exception.registration.disabled: Registration is paused for this project
+exception.registration.deadline_reached: Registration has closed
+exception.registration.full: Registration is full
+exception.registration.already_registered: You have already registered for this project
+exception.registration.form_schema_changed: The registration form has changed. Refresh and try again.
+exception.registration.form_schema_locked: This form cannot be changed because registrations already exist
+exception.registration.form_validation_failed: Registration information does not match the form requirements
+exception.registration.attachment_invalid: Registration attachment is invalid
+exception.registration.consent_required: Accept the privacy policy before submitting
+exception.registration.record_access_denied: You do not have access to this registration record
+exception.registration.export_selection_invalid: Select valid registration records
+exception.registration.export_limit_exceeded: The export exceeds the record or attachment size limit
+exception.registration.export_attachment_unavailable: Some registration attachments are unavailable
+exception.registration.config_invalid: Registration configuration is invalid
+admin.user.associated_staff: Associated Staff
+admin.user.associated_staff.placeholder: Select associated staff
+admin.user.associated_staff.help: Select up to 5 non-student accounts
+admin.user.associated_staff.current_user_unassigned: The student was saved but is not associated with your account
+admin.user.associated_staff.current_user_unassigned_confirm: This student will no longer appear under My Students for your account. Continue?
+exception.user.associated_staff_limit_exceeded: A student can be associated with up to 5 staff members
+exception.user.invalid_associated_staff: Select a valid non-student account
+exception.user.student_association_permission_denied: You do not have access to this student
+exception.user.invalid_associated_student: The associated student account is invalid
+
+my.learning.ai_learning: AI Learning
+admin.lms_setting.console_entry: AI Admin
+
+admin.lms_setting.title: 'AI Learning Platform Settings'
+admin.lms_setting.name_zh: 'Student Chinese entry name'
+admin.lms_setting.name_en: 'Student English entry name'
+admin.lms_setting.name_help: 'Student PC and H5 use the name matching the page language. Up to 20 characters per name; surrounding whitespace is removed. Leave blank for the default in that language. Refresh the page after saving.'
+admin.lms_setting.console_name_zh: 'Admin Chinese entry name'
+admin.lms_setting.console_name_en: 'Admin English entry name'
+admin.lms_setting.console_name_help: 'Admin top navigation uses the name matching the page language. Up to 20 characters per name; surrounding whitespace is removed. Leave blank for the default in that language. Refresh the page after saving.'
+admin.lms_setting.integration: 'Integration status'
+admin.lms_setting.enabled: 'Enabled'
+admin.lms_setting.disabled: 'Disabled'
+admin.lms_setting.integration_help: 'Managed by deployment configuration and displayed here for reference. Student entry URL: /app/, Admin entry URL: /console.'
+
+admin.system.real_name_agreement.content_empty: 'Please enter the identity verification agreement content.'
+user.settings.verification.agreement_read: 'I have read and agree to'
+user.settings.verification.agreement_required: 'Please read and agree to 《%title%》.'
+user.settings.verification.agreement_close: 'Close'
+
+student.learning_status: Current learner status
+course.dashboard.learner_scope: Learner scope
+course.dashboard.learner_scope.active: Enrolled learners
+classroom.manage.data_statistics.learner_scope.active: Enrolled learners
+student.learning_status.all: All learners
+student.learning_status.active: Enrolled
+student.learning_status.exited: Withdrawn
+student.learning_status.unknown: Not recorded
+student.learning_status.history: View practice history
+student.learning_status.exit_time: Withdrawal time

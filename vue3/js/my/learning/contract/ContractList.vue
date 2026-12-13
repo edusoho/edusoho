@@ -23,7 +23,7 @@ function getTableTotal(total) {
 }
 
 async function fetchMyContracts(params) {
-  const {data, paging} = await Api.contract.getMyContracts(params);
+  const {data, paging} = await Api.me.searchContract(params);
   pagination.total = Number(paging.total);
   pagination.pageSize = Number(paging.limit);
   contracts.value = data;
@@ -88,19 +88,19 @@ const downloadContract = async (id, fileName) => {
 
 <template>
   <ant-config-provider>
-    <div class="w-full h-fit bg-white rounded-4 border border-[#F0F0F0] border-solid pt-24 px-24">
+    <div class="contract-list-panel w-full h-fit bg-white rounded-4 border border-[#F0F0F0] border-solid pt-24 px-24">
       <div class="text-[#1E2226] text-18 font-medium w-full border border-[#F0F0F0] pb-16 border-x-0 border-t-0 border-solid">{{ t('title') }}</div>
       <div class="w-full h-full flex-col">
         <div v-if="contracts.length !== 0" v-for="contract in contracts"
-             class="flex justify-between items-center px-16 py-36 border border-[#F0F0F0] border-x-0 border-t-0 border-solid">
-          <div class="flex">
-            <img class="w-45 ml-11 mr-24" src="../../../../img/my-contract/icon-01.jpg" alt="">
-            <div class="flex flex-col">
+             class="contract-list-item flex justify-between items-center px-16 py-36 border border-[#F0F0F0] border-x-0 border-t-0 border-solid">
+          <div class="contract-list-summary flex">
+            <img class="contract-list-icon w-45 ml-11 mr-24" src="../../../../img/my-contract/icon-01.jpg" alt="">
+            <div class="contract-list-info flex flex-col">
               <div
-                class="w-320 overflow-hidden text-ellipsis whitespace-nowrap mb-12 text-16 text-[#37393D] font-medium">
+                class="contract-list-name overflow-hidden text-ellipsis whitespace-nowrap mb-12 text-16 text-[#37393D] font-medium">
                 {{ contract.name }}
               </div>
-              <div class="text-12 text-[#919399] font-normal"><span
+              <div class="contract-list-related text-12 text-[#919399] font-normal"><span
                 v-if="contract.relatedGoods.type === 'course'">{{ `${ t('associatedCurriculum') }：` }}</span><span
                 v-if="contract.relatedGoods.type === 'classroom'">{{ `${ t('associatedClass') }：` }}</span><span
                 v-if="contract.relatedGoods.type === 'itemBankExercise'">{{ `${ t('relatedQuestionBank') }：` }}</span>{{
@@ -109,7 +109,7 @@ const downloadContract = async (id, fileName) => {
               </div>
             </div>
           </div>
-          <div class="my-contract-btn space-x-16">
+          <div class="contract-list-actions my-contract-btn space-x-16">
             <a-button @click="downloadContract(contract.id, `${contract.relatedGoods.name}-${contract.name}`)">{{ t('btn.download') }}</a-button>
             <a-button type="primary" @click="view(contract.id, contract.relatedGoods.name)">{{ t('btn.view') }}</a-button>
           </div>
@@ -132,15 +132,17 @@ const downloadContract = async (id, fileName) => {
             <CloseOutlined class="h-16 w-16" @click="myContentVisible = false"/>
           </div>
         </template>
-        <div class="w-full flex flex-col space-y-32 p-32">
-          <div class="flex items-end justify-between gap-4">
-            <span class="flex-none whitespace-nowrap opacity-0">{{ `${ t('modal.contractNumber') }: ${signatureContent.code}` }}</span>
-            <span class="grow text-center text-22 font-medium">{{ signatureContent.name }}</span>
-            <span class="flex-none whitespace-nowrap text-gray-500">{{ `${ t('modal.contractNumber') }: ${signatureContent.code}` }}</span>
+        <div class="my-contract-modal-body w-full flex flex-col space-y-32 p-32">
+          <div class="contract-document-heading flex items-end justify-between gap-4">
+            <span class="contract-number-placeholder flex-none whitespace-nowrap opacity-0" aria-hidden="true">{{ `${ t('modal.contractNumber') }: ${signatureContent.code}` }}</span>
+            <span class="contract-document-name grow text-center text-22 font-medium">{{ signatureContent.name }}</span>
+            <span class="contract-document-number flex-none whitespace-nowrap text-gray-500">{{ `${ t('modal.contractNumber') }: ${signatureContent.code}` }}</span>
           </div>
-          <div v-html="signatureContent.content" class="text-gray-500 contract-content"></div>
-          <div class="flex space-x-64">
-            <div class="flex-1 flex flex-col items-start justify-between space-y-22">
+          <div class="contract-content-scroll">
+            <div v-html="signatureContent.content" class="text-gray-500 contract-content"></div>
+          </div>
+          <div class="contract-parties flex space-x-64">
+            <div class="contract-party flex-1 flex flex-col items-start justify-between space-y-22">
               <span class="text-18 font-medium">{{ `${ t('modal.partyA') }：` }}</span>
               <div class="w-full flex flex-col space-y-22">
                 <img :src="signatureContent.seal" alt="" class="w-150 h-150"/>
@@ -152,7 +154,7 @@ const downloadContract = async (id, fileName) => {
                 </div>
               </div>
             </div>
-            <div class="flex-1 flex flex-col items-start justify-between">
+            <div class="contract-party flex-1 flex flex-col items-start justify-between">
               <span class="text-18 font-medium">{{ `${ t('modal.partyB') }：` }}</span>
               <div class="w-full flex flex-col space-y-22">
                 <div v-if="signatureContent.sign && signatureContent.sign.handSignature" class="flex items-center">
@@ -196,7 +198,7 @@ const downloadContract = async (id, fileName) => {
         </template>
       </a-modal>
       <div
-        class="w-full bg-white px-40 py-24 flex justify-end">
+        class="contract-pagination w-full bg-white px-40 py-24 flex justify-end">
         <a-pagination
           :show-total="total => getTableTotal(total)"
           v-model="pagination.current"
@@ -212,9 +214,47 @@ const downloadContract = async (id, fileName) => {
 
 <style lang="less">
 .contract-content {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+
   img {
-    max-width: 100%;
+    max-width: 100% !important;
   }
+}
+
+.contract-content-scroll {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+
+  .contract-content {
+    width: 100%;
+    overflow-wrap: normal;
+  }
+
+  table {
+    max-width: none !important;
+  }
+}
+
+.contract-list-summary,
+.contract-list-info {
+  min-width: 0;
+}
+
+.contract-list-name {
+  width: 320px;
+  max-width: 100%;
+}
+
+.contract-list-actions {
+  flex: none;
 }
 
 .my-contract-detail-modal {
@@ -230,6 +270,153 @@ const downloadContract = async (id, fileName) => {
         margin-bottom: 0;
       }
     }
+  }
+}
+
+@media (max-width: 767px) {
+  #my-contract .contract-list-panel {
+    padding-top: 16px;
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  #my-contract .contract-list-item {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 20px;
+    padding: 24px 0;
+  }
+
+  #my-contract .contract-list-summary {
+    align-items: flex-start;
+    width: 100%;
+  }
+
+  #my-contract .contract-list-icon {
+    flex: none;
+    margin-left: 0;
+    margin-right: 16px;
+  }
+
+  #my-contract .contract-list-info {
+    flex: 1;
+  }
+
+  #my-contract .contract-list-name {
+    width: auto;
+  }
+
+  #my-contract .contract-list-related {
+    overflow-wrap: anywhere;
+  }
+
+  #my-contract .contract-list-actions {
+    display: flex;
+    width: 100%;
+
+    .ant-btn {
+      flex: 1;
+    }
+  }
+
+  #my-contract .contract-pagination {
+    justify-content: center;
+    padding: 20px 0;
+
+    .ant-pagination {
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .ant-pagination-total-text {
+      width: 100%;
+      margin-right: 0;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+  }
+
+  .my-contract-detail-modal {
+    .ant-modal {
+      width: calc(100vw - 16px) !important;
+      max-width: 900px;
+      margin: 8px auto;
+      padding-bottom: 0;
+    }
+
+    .ant-modal-content {
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 16px);
+      max-height: calc(100dvh - 16px);
+      overflow: hidden;
+    }
+
+    .ant-modal-header,
+    .ant-modal-footer {
+      flex: none;
+    }
+
+    .ant-modal-body {
+      flex: 1;
+      height: auto !important;
+      min-height: 0;
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+    }
+
+    .ant-modal-title > div {
+      gap: 16px;
+      padding: 16px;
+
+      > div {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .anticon-close {
+        flex: none;
+      }
+    }
+  }
+
+  .my-contract-detail-modal .my-contract-modal-body {
+    padding: 24px 16px;
+  }
+
+  .my-contract-detail-modal .contract-document-heading {
+    align-items: center;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .my-contract-detail-modal .contract-number-placeholder {
+    display: none;
+  }
+
+  .my-contract-detail-modal .contract-document-name {
+    width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .my-contract-detail-modal .contract-document-number {
+    align-self: flex-end;
+    white-space: normal;
+  }
+
+  .my-contract-detail-modal .contract-parties {
+    flex-direction: column;
+    gap: 32px;
+
+    > :not([hidden]) ~ :not([hidden]) {
+      margin-left: 0;
+    }
+  }
+
+  .my-contract-detail-modal .contract-party {
+    width: 100%;
   }
 }
 </style>

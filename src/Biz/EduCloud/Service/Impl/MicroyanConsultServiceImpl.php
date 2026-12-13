@@ -43,7 +43,7 @@ class MicroyanConsultServiceImpl extends BaseService implements ConsultService
         }
 
         if ($accountCode == '10001' || $jsResourceCode == '10001') {
-            $cloudConsult['error'] = '帐号已过期,请联系客服人员:4008041114！';
+            $cloudConsult['error'] = '账号已过期,请联系客服人员:4008041114！';
         }
 
         return array_merge($defaultSetting, $cloudConsult);

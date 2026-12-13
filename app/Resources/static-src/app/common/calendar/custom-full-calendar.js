@@ -68,6 +68,16 @@
             // 非必填，用于出发事件的组件，如tooltip, 点击跳转事件
  * }
  */
+
+// jQuery 3.5.0 起 htmlPrefilter 不再把 <div/> 补全为 <div></div>，而 FullCalendar 3.x 的时间网格
+// 事件模板依赖这个行为（'<div class="fc-bg"/>'）。不恢复的话，同一视图内第二条起的事件会被
+// 解析成前一条事件 .fc-bg 的子节点，拿不到 top/bottom 定位，堆在时间网格顶部（表现为课时跑到
+// 错误的时间段）。这里按 jQuery Migrate 3.3+ 的做法恢复补全。
+$.htmlPrefilter = (html) => html.replace(
+  /<(?!area|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(([a-z][^\/\0>:\x20\t\r\n\f]*)[^>]*)\/>/gi,
+  '<$1></$2>'
+);
+
 let current;
 export default class CustomFullCalendar {
   constructor(options = {}) {

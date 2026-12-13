@@ -1,6 +1,8 @@
 <template>
   <div>
-    <e-loading v-if="isLoading" />
+    <e-loading v-if="isLoading">
+      <e-loading-state layout="text" :rows="6" :label="$t('loading.preparingExercise')" />
+    </e-loading>
     <div v-else class="ibs-wap-vue">
       <item-engine
         ref="itemEngine"
@@ -20,6 +22,7 @@
 
 <script>
 import Api from '@/api';
+import ELoadingState from '&/components/e-loading-state/e-loading-state.vue';
 import { mapState } from 'vuex';
 import * as types from '@/store/mutation-types.js';
 import { Dialog, Toast } from 'vant';
@@ -36,7 +39,7 @@ const config = {
 
 export default {
   mixins: [isAuthorized],
-  components: {itemEngine},
+  components: { itemEngine, ELoadingState },
   data() {
     return {
       exerciseId: '',

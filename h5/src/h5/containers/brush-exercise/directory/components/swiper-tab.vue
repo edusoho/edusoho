@@ -9,7 +9,7 @@
           @click="checkedTab(item, index)"
           :disabled="disabled"
         >
-          {{ item.title }}
+          {{ item.type === 'chapter' ? $t('questionBank.exercises') : item.title }}
         </button>
       </div>
     </div>

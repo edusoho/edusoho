@@ -135,4 +135,40 @@
     </span>
   </div>
 
+  <div class="es-setting">
+    <span class="setting-icon"><i class="cd-icon cd-icon-info"></i></span>
+    <span class="setting-title">{{ 'user.settings.security.destroy_account.title'|trans }}</span>
+    <span class="setting-content" style="max-width: 365px; display:inline-block;line-height:20px">
+      {% if destroyAccountRecord|default(null) and destroyAccountRecord.status == 'audit' %}
+        {{ 'user.settings.security.destroy_account.audit_tips'|trans }}
+      {% elseif destroyAccountRecord|default(null) and destroyAccountRecord.status == 'rejected' %}
+        {{ 'user.settings.security.destroy_account.rejected_tips'|trans }}：{{ destroyAccountRecord.rejectedReason|default('') }}
+      {% else %}
+        {{ 'user.settings.security.destroy_account.tips'|trans }}
+      {% endif %}
+    </span>
+    <span class="setting-action">
+      {% if destroyAccountRecord|default(null) and destroyAccountRecord.status == 'audit' %}
+        <span class="es-setting-status">{{ 'user.settings.security.destroy_account.audit_status'|trans }}</span>
+        <button class="btn cd-btn cd-btn-ghost-default js-cancel-destroy-account"
+                data-url="{{ path('settings_cancel_destroy_account') }}"
+                data-confirm-title="{{ 'user.settings.security.destroy_account.cancel_confirm_title'|trans }}"
+                data-confirm-content="{{ 'user.settings.security.destroy_account.cancel_confirm_content'|trans }}"
+                data-confirm-ok="{{ 'form.btn.confirm'|trans }}"
+                data-confirm-cancel="{{ 'form.btn.cancel'|trans }}"
+                data-success-message="{{ 'user.settings.security.destroy_account.cancel_success'|trans }}"
+                data-fail-message="{{ 'site.save.fail'|trans }}">
+          {{ 'user.settings.security.destroy_account.cancel_btn'|trans }}
+        </button>
+      {% else %}
+        {% if destroyAccountRecord|default(null) and destroyAccountRecord.status == 'rejected' %}
+          <span class="es-setting-status">{{ 'user.settings.security.destroy_account.rejected_status'|trans }}</span>
+        {% endif %}
+        <button class="btn cd-btn cd-btn-ghost-default" data-url="{{ path('settings_destroy_account') }}" data-toggle="modal" data-target="#modal">
+          {{ 'user.settings.security.destroy_account.apply_btn'|trans }}
+        </button>
+      {% endif %}
+    </span>
+  </div>
+
 {% endblock %}

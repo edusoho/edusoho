@@ -5,7 +5,6 @@ namespace AppBundle\Controller;
 use AppBundle\Common\ArrayToolkit;
 use AppBundle\Common\Paginator;
 use Biz\Course\Service\CourseService;
-use Biz\Course\Service\MemberService;
 use Biz\Course\Service\ReportService;
 use Biz\Exporter\TaskLiveStatisticMemberExporter;
 use Biz\Task\Service\TaskService;
@@ -18,7 +17,7 @@ class TaskLearnDataController extends BaseController
     public function learnDataDetailAction(Request $request, $courseId, $taskId)
     {
         $task = $this->getTaskService()->getTask($taskId);
-        if (empty($task)) {
+        if (empty($task) || $task['courseId'] != $courseId) {
             return $this->createMessageResponse('error', 'task not found');
         }
         $course = $this->getCourseService()->tryManageCourse($courseId);
@@ -33,8 +32,8 @@ class TaskLearnDataController extends BaseController
 
     public function studentDataDetailModalAction(Request $request, $courseId, $userId)
     {
-        $course = $this->getCourseService()->getCourse($courseId);
-        $member = $this->getCourseMemberService()->getCourseMember($courseId, $userId);
+        $course = $this->getCourseService()->tryManageCourse($courseId);
+        $member = $this->getStudentLearningDataService()->getStudent($courseId, $userId);
         list($users, $tasks, $taskResults) = $this->getReportService()->getStudentDetail($courseId, [$userId], PHP_INT_MAX);
         $user = reset($users);
 
@@ -49,23 +48,47 @@ class TaskLearnDataController extends BaseController
         );
     }
 
+    public function studentVideoWatchDetailModalAction(Request $request, $courseId, $userId, $taskId)
+    {
+        $course = $this->getCourseService()->tryManageCourse($courseId);
+        $task = $this->getTaskService()->getTask($taskId);
+        if (empty($task) || $task['courseId'] != $courseId) {
+            return $this->createMessageResponse('error', 'task not found');
+        }
+        if ('video' !== $task['type']) {
+            return $this->createMessageResponse('error', 'only video task can view watch detail');
+        }
+
+        $this->getStudentLearningDataService()->getStudent($courseId, $userId);
+        $detail = $this->getReportService()->getStudentVideoWatchDetail($courseId, $userId, $taskId);
+
+        return $this->render('course-manage/overview/task-detail/student-video-watch-detail-modal.html.twig',
+            [
+                'course' => $course,
+                'detail' => $detail,
+            ]
+        );
+    }
+
     public function studentDetailAction(Request $request, $courseId)
     {
         $this->getCourseService()->tryManageCourse($courseId);
         $course = $this->getCourseService()->getCourse($courseId);
         $conditions = $request->query->all();
+        $conditions += ['memberStatus' => 'active'];
 
         $orderBy = $this->getReportService()->buildStudentDetailOrderBy($conditions);
         $conditions = $this->getReportService()->buildStudentDetailConditions($conditions, $courseId);
 
-        $studentCount = $this->getCourseMemberService()->countMembers($conditions);
+        $studentCount = $this->getStudentLearningDataService()->countStudents($courseId, $conditions);
         $paginator = new Paginator(
             $request,
             $studentCount,
             20
         );
 
-        $members = $this->getCourseMemberService()->searchMembers(
+        $members = $this->getStudentLearningDataService()->searchStudents(
+            $courseId,
             $conditions,
             $orderBy,
             $paginator->getOffsetCount(),
@@ -98,7 +121,7 @@ class TaskLearnDataController extends BaseController
 
     public function taskDetailListAction(Request $request, $courseId)
     {
-        $course = $this->getCourseService()->getCourse($courseId);
+        $course = $this->getCourseService()->tryManageCourse($courseId);
 
         $page = 20;
         $conditions = [
@@ -122,18 +145,28 @@ class TaskLearnDataController extends BaseController
             $paginator->getPerPageCount()
         );
 
-        $tasks = $this->getReportService()->getCourseTaskLearnData($tasks, $course['id']);
+        $memberStatus = $request->query->get('memberStatus');
+        if (null !== $memberStatus) {
+            $memberStatus = 'all' === $memberStatus ? 'all' : 'active';
+        }
+        $tasks = $this->getReportService()->getCourseTaskLearnData($tasks, $course['id'], $memberStatus);
+        $course['studentNum'] = $tasks[0]['studentNum'] ?? $course['studentNum'];
 
         return $this->render('course-manage/overview/task-detail/task-chart-data.html.twig', [
             'course' => $course,
             'paginator' => $paginator,
             'tasks' => $tasks,
+            'memberStatus' => $memberStatus ?? 'active',
         ]);
     }
 
     public function taskLiveStatisticExportAction(Request $request, $taskId)
     {
         $task = $this->getTaskService()->getTask($taskId);
+        if (!$task || 'live' !== $task['type']) {
+            throw $this->createNotFoundException();
+        }
+        $this->getCourseService()->tryManageCourse($task['courseId']);
         $exporter = (new TaskLiveStatisticMemberExporter($this->getBiz()));
         $objWriter = $exporter->exporter([
             'taskId' => $task['id'],
@@ -195,11 +228,8 @@ class TaskLearnDataController extends BaseController
         return $this->createService('Course:ReportService');
     }
 
-    /**
-     * @return MemberService
-     */
-    protected function getCourseMemberService()
+    protected function getStudentLearningDataService()
     {
-        return $this->createService('Course:MemberService');
+        return $this->createService('Course:StudentLearningDataService');
     }
 }

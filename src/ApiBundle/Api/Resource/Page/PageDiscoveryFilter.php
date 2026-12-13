@@ -92,11 +92,20 @@ class PageDiscoveryFilter extends Filter
 
         if ('graphic_navigation' == $data['type']) {
             foreach ($data['data'] as &$navigation) {
-                if (empty($navigation['image']) || empty($navigation['link'])) {
+                if (empty($navigation['image'])) {
                     continue;
                 }
 
+                if (!empty($navigation['image']['uri'])) {
+                    $navigation['image']['uri'] = $this->convertFilePath($navigation['image']['uri']);
+                }
+
                 if (!empty($navigation['image']['url'])) {
+                    $navigation['image']['url'] = $this->convertFilePath($navigation['image']['url']);
+                    continue;
+                }
+
+                if (empty($navigation['link'])) {
                     continue;
                 }
 

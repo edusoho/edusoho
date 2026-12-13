@@ -91,16 +91,15 @@ class ClassroomStrategy extends BaseStrategy
         return $conditions;
     }
 
-    protected function getContent($record, $content)
+    protected function getTargetContentVariables($record, $content)
     {
-        $content = $this->getRecipientContent($record['userId'], $content);
-
-        if (strstr($content, '$classroomName$')) {
-            $classroom = $this->getClassroomService()->getClassroom($record['targetId']);
-            $content = str_replace('$classroomName$', $classroom['title'], $content);
+        if (false === strpos($content, '$classroomName$')) {
+            return [];
         }
 
-        return $content;
+        $classroom = $this->getClassroomService()->getClassroom($record['targetId']);
+
+        return ['$classroomName$' => $classroom['title']];
     }
 
     /**

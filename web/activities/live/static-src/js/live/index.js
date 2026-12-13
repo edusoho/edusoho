@@ -84,15 +84,16 @@ export default class LiveShow {
     modulo = modulo % (60 * 60);
     let minutes = Math.floor(modulo / 60);
     let seconds = modulo % 60;
+    const unitSeparator = app.lang === 'zh_CN' ? '' : ' ';
     let context = '';
-    context += days ? days + '天' : '';
-    context += hours ? hours + '时' : '';
-    context += minutes ? minutes + '分' : '';
-    context += seconds ? seconds + '秒' : '';
+    context += days ? `${days}${unitSeparator}${Translator.trans('activity.live.day')} ` : '';
+    context += hours ? `${hours}${unitSeparator}${Translator.trans('activity.live.hour')} ` : '';
+    context += minutes ? `${minutes}${unitSeparator}${Translator.trans('activity.live.minute')} ` : '';
+    context += seconds ? `${seconds}${unitSeparator}${Translator.trans('activity.live.second')}` : '';
     this.timeRemain = timeRemain - interval;
-    $countdown.text(context);
+    $countdown.text(context.trim());
     if (this.timeRemain<=0) {
-      $countdown.text('直播已经开始');
+      $countdown.text(Translator.trans('activity.live.started_tip'));
       window.clearInterval(this.iId);
     }
   }

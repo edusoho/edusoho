@@ -70,9 +70,9 @@ class AnswerServiceImpl extends BaseService implements AnswerService
 
     public function submitAnswer(array $assessmentResponse)
     {
-        // todo 背景信息
-        $assessmentResponse = $this->appendNoAnswerQuestion($assessmentResponse);
+        // 先绑定答卷的旧快照，避免按教师修改后的原卷补齐答案。
         $assessmentResponse = $this->convertAssessmentResponse($assessmentResponse);
+        $assessmentResponse = $this->appendNoAnswerQuestion($assessmentResponse);
         $assessmentResponse = $this->validateAssessmentResponse($assessmentResponse);
         $assessmentResponse = $this->getAnswerRandomSeqService()->restoreOptionsToOriginalSeqIfNecessary($assessmentResponse);
         $assessmentReport = $this->getAssessmentService()->review(
@@ -385,13 +385,19 @@ class AnswerServiceImpl extends BaseService implements AnswerService
             'review_time' => $isFinished ? time() : 0,
         ]);
 
+        $endTime = time();
+        // 模拟考试以服务器经过时间为准，避免客户端用时覆盖累计时长。
+        if (self::EXAM_MODE_SIMULATION == $answerRecord['exam_mode']) {
+            $usedTime = $endTime - $answerRecord['created_time'];
+        }
+
         $answerRecord = $this->getAnswerRecordService()->update(
             $answerRecord['id'],
             [
                 'answer_report_id' => $answerReport['id'],
                 'status' => $isFinished ? AnswerRecordStatus::FINISHED : AnswerRecordStatus::REVIEWING,
-                'end_time' => time(),
-                'used_time' => $usedTime ?: time() - $answerRecord['created_time'],
+                'end_time' => $endTime,
+                'used_time' => $usedTime ?: $endTime - $answerRecord['created_time'],
             ]
         );
 
@@ -600,7 +606,8 @@ class AnswerServiceImpl extends BaseService implements AnswerService
                 );
                 $questionReport['score'] = $score;
                 $questionReport['status'] = $status;
-                $questionReport['total_score'] = empty($assessmentQuestions['score']) ? 0 : $assessmentQuestions['score'];
+                $questionReport['total_score'] = isset($assessmentQuestions[$questionReport['question_id']]['score'])
+                    ? $assessmentQuestions[$questionReport['question_id']]['score'] : 0;
             }
         }
 
@@ -808,14 +815,29 @@ class AnswerServiceImpl extends BaseService implements AnswerService
             $this->beginTransaction();
             $answerRecord = $this->getAnswerRecordService()->get($answerRecordId);
             $answerReports = $this->getAnswerQuestionReportService()->findByAnswerRecordId($answerRecordId);
-            $answerReports = ArrayToolkit::index($answerReports, 'item_id');
-            $answerReportQuestion = $answerReports[$fillData['item_id']];
-            $answerReportQuestion = $this->processFillQuestionReviseScore(
+
+            $answerReportQuestion = null;
+            foreach ($answerReports as $report) {
+                if ($report['item_id'] == $fillData['item_id']
+                    && $report['question_id'] == $fillData['question_id']) {
+                    $answerReportQuestion = $report;
+                    break;
+                }
+            }
+
+            if (empty($answerReportQuestion)) {
+                $this->rollback();
+
+                return false;
+            }
+
+            $this->processFillQuestionReviseScore(
                 $answerRecord,
                 $answerReportQuestion,
                 $fillData
             );
-            $answerReports[$answerReportQuestion['item_id']] = $answerReportQuestion;
+
+            $answerReports = $this->getAnswerQuestionReportService()->findByAnswerRecordId($answerRecordId);
             $answerReport = $this->processReviseAnswerReport($answerRecord, $answerReports);
             $this->dispatch('answer.finished', $answerReport);
             $this->commit();
@@ -880,7 +902,11 @@ class AnswerServiceImpl extends BaseService implements AnswerService
         }
         $rule = $questionRule['part_right'];
         if ('question' == $rule['score_rule']['scoreType']) {
-            $score = $rightCount == count($answers) ? $item['score'] : 0.0;
+            $questionScores = ArrayToolkit::index(empty($item['question_scores']) ? [] : $item['question_scores'], 'question_id');
+            if (!isset($questionScores[$answerReportQuestion['question_id']]['score'])) {
+                throw $this->createInvalidArgumentException('Question score is missing from assessment.');
+            }
+            $score = $rightCount == count($answers) ? $questionScores[$answerReportQuestion['question_id']]['score'] : 0.0;
         }
         if ('option' == $rule['score_rule']['scoreType']) {
             $totle = $rule['score_rule']['otherScore'] * $rightCount;
@@ -1113,7 +1139,10 @@ class AnswerServiceImpl extends BaseService implements AnswerService
         }
         $assessmentResponse['assessment_id'] = $answerRecord['assessment_id'];
         foreach ($assessmentResponse['section_responses'] as &$sectionResponse) {
-            $sectionResponse['section_id'] = $assessmentSnapshot['sections_snapshot'][$sectionResponse['section_id']];
+            // 教师改卷后新分区不在快照映射里，保留原值交给按小题归并的评分逻辑处理，不拦交卷。
+            if (isset($assessmentSnapshot['sections_snapshot'][$sectionResponse['section_id']])) {
+                $sectionResponse['section_id'] = $assessmentSnapshot['sections_snapshot'][$sectionResponse['section_id']];
+            }
         }
 
         return $assessmentResponse;
@@ -1260,155 +1289,118 @@ class AnswerServiceImpl extends BaseService implements AnswerService
     }
 
     /**
-     * @param $assessmentResponse
-     * @return mixed
+     * 按试卷（或本次答题快照）结构重建提交结果，补齐未作答的小题。
+     *
+     * 教师中途改卷时，前端可能按改动前或改动后的结构提交，分区、题项的 ID 不能当作匹配依据；
+     * 这里只按小题归并答案：快照里没有的小题（改卷时新增）忽略，重复小题以最后一次非空答案为准。
+     * 结构对不上不再拒绝交卷，也不会把学员的答案丢掉。
+     *
+     * @param array $assessmentResponse
+     *
+     * @return array
      */
     protected function appendNoAnswerQuestion($assessmentResponse)
     {
         $assessment = $this->getAssessmentService()->showAssessment($assessmentResponse['assessment_id']);
-        $allIdentifies = [];
-        $sectionResponses = [];
-        $assessmentTotalQuestions = 0;
-        $allQuestionIds = [];
+        $questionPositions = [];
         foreach ($assessment['sections'] as $section) {
             foreach ($section['items'] as $item) {
-                $assessmentTotalQuestions += count($item['questions']);
                 foreach ($item['questions'] as $question) {
-                    $allIdentifies[] = $assessmentResponse['answer_record_id'] . '_' . $question['id'];
-                    $sectionResponses[$question['id']] = $section['id'].'_'.$item['id'];
-                    $allQuestionIds[] = $question['id'];
+                    $questionPositions[$question['id']] = ['section_id' => $section['id'], 'item_id' => $item['id']];
                 }
             }
         }
-        // todo 需要拿答题快照， 确认共享快照还是独立快照
-        if ($assessmentTotalQuestions == $this->countTotalQuestions($assessmentResponse)) {
+        if (empty($questionPositions)) {
             return $assessmentResponse;
         }
-        $saveDassessmentResponse = $this->getAssessmentResponseByAnswerRecordId($assessmentResponse['answer_record_id']);
-        $savedIdentifies = [];
-        foreach ($saveDassessmentResponse['section_responses'] as $section_response)  {
-            foreach ($section_response['item_responses'] as $item_response) {
-                foreach ($item_response['question_responses'] as $question_response) {
-                    $identify = $assessmentResponse['answer_record_id'] . '_' . $question_response['question_id'];
-                    $savedIdentifies[$identify] = $question_response['response'];
-                }
-            }
-        }
-//        $savedQuestionReports = $this->getAnswerQuestionReportService()->search(['answer_record_id' => $assessmentResponse['answer_report_id']], [], 0, PHP_INT_MAX);
-//        $savedIdentifies = array_column($savedQuestionReports, 'identify');
-//        $answerQuestionReportIndex = ArrayToolkit::index($savedQuestionReports, 'identify');
-        $answerResults = [];
-        foreach ($assessmentResponse['section_responses'] as $sectionResponse)  {
-            foreach ($sectionResponse['item_responses'] as $itemResponse) {
-                foreach ($itemResponse['question_responses'] as $questionResponse) {
-                    $answerResult['response'] = $questionResponse['response'] ?? [""];
-                    $answerResults[$sectionResponse['section_id']][$itemResponse['item_id']][$questionResponse['question_id']] = $answerResult;
-                }
-            }
-        }
-        $assessmentSectiones = $this->getAssessmentSectionService()->findSectionsByAssessmentId($assessment['id']);
-        $assessmentSectionesIndex = ArrayToolkit::index($assessmentSectiones, 'id');
-        $questionsIndex = $this->getItemService()->findQuestionsByQuestionIds($allQuestionIds);
-        // 将缺失的问题添加到新的结构中
-        foreach ($allIdentifies as $identify) {
-            list($answerRecordId, $questionId) = explode('_', $identify);
-            list($sectionId, $itemId) = explode('_', $sectionResponses[$questionId]);
-            // 判断该section是否已经存在
+
+        $submittedResponses = $this->indexQuestionResponses($assessmentResponse['section_responses']);
+        $savedResponse = $this->getAssessmentResponseByAnswerRecordId($assessmentResponse['answer_record_id']);
+        $savedResponses = $this->indexQuestionResponses($savedResponse['section_responses']);
+
+        $newSectionResponses = [];
+        foreach ($questionPositions as $questionId => $position) {
+            $sectionId = $position['section_id'];
+            $itemId = $position['item_id'];
             if (!isset($newSectionResponses[$sectionId])) {
-                $newSectionResponses[$sectionId] = [
-                    'section_id' => $sectionId,
-                    'item_responses' => []
-                ];
+                $newSectionResponses[$sectionId] = ['section_id' => $sectionId, 'item_responses' => []];
             }
-            // 判断该item是否已经存在
             if (!isset($newSectionResponses[$sectionId]['item_responses'][$itemId])) {
-                $newSectionResponses[$sectionId]['item_responses'][$itemId] = [
-                    'item_id' => $itemId,
-                    'question_responses' => []
-                ];
-            }
-            $answerResponse = "";
-            // 添加缺失的问题
-            if (!empty($savedIdentifies[$identify])) {
-                $answerResponse = $savedIdentifies[$identify];
-            }
-            // 把最后提交的结果放到
-            if (!empty($answerResults[$sectionId][$itemId][$questionId])) {
-                $answerResponse = $answerResults[$sectionId][$itemId][$questionId]['response'];
-            }
-            // todo 兼容安卓
-            $noResponse = [];
-            if ($questionsIndex[$questionId]['answer_mode'] == 'single_choice') {
-                $noResponse = null;
-            }
-            if ($questionsIndex[$questionId]['answer_mode'] == 'choice') {
-                $noResponse = [];
-            }
-            if ($questionsIndex[$questionId]['answer_mode'] == 'rich_text') {
-                $noResponse = [""];
-            }
-            if ($questionsIndex[$questionId]['answer_mode'] == 'uncertain_choice') {
-                $noResponse = [];
-            }
-            if ($questionsIndex[$questionId]['answer_mode'] == 'true_false') {
-                $noResponse = [""];
-            }
-            if ($questionsIndex[$questionId]['answer_mode'] == 'text') {
-                $question = $this->findQuestion($assessment['sections'], $sectionId, $itemId, $questionId);
-                if ($question) {
-                    $responsePointsCount = count($question['response_points']);
-                    $noResponse = array_fill(0, $responsePointsCount, "");
-                } else {
-                    $noResponse = [""];
-                }
-            }
-            if ($assessmentSectionesIndex[$sectionId]['name'] == '材料题') {
-                $noResponse = [""];
+                $newSectionResponses[$sectionId]['item_responses'][$itemId] = ['item_id' => $itemId, 'question_responses' => []];
             }
 
-            $newSectionResponses[$sectionId]['item_responses'][$itemId]['question_responses'][] = [
-                'question_id' => $questionId,
-                'response' => $answerResponse ?? $noResponse
-            ];
+            $questionResponse = ['question_id' => $questionId, 'response' => []];
+            if (isset($savedResponses[$questionId])) {
+                $questionResponse = $this->mergeQuestionResponse($questionResponse, $savedResponses[$questionId]);
+            }
+            if (isset($submittedResponses[$questionId])) {
+                $questionResponse = $this->mergeQuestionResponse($questionResponse, $submittedResponses[$questionId]);
+            }
+            $questionResponse['question_id'] = $questionId;
+
+            $newSectionResponses[$sectionId]['item_responses'][$itemId]['question_responses'][] = $questionResponse;
         }
-        // 重建后的section_responses替换掉原有的
+
+        foreach ($newSectionResponses as &$sectionResponse) {
+            $sectionResponse['item_responses'] = array_values($sectionResponse['item_responses']);
+        }
+        unset($sectionResponse);
+
         $assessmentResponse['section_responses'] = array_values($newSectionResponses);
 
         return $assessmentResponse;
     }
 
-    protected function findQuestion($data, $sectionId, $itemId, $questionId) {
-        // 遍历 sections
-        foreach ($data['sections'] as $section) {
-            if ($section['id'] == $sectionId) {
-                // 遍历 items
-                foreach ($section['items'] as $item) {
-                    if ($item['id'] == $itemId) {
-                        // 遍历 questions
-                        foreach ($item['questions'] as $question) {
-                            if ($question['id'] == $questionId) {
-                                return $question;
-                            }
-                        }
+    /**
+     * 按小题归并提交内容，同一小题只保留一份；分区、题项的 ID 不参与匹配。
+     *
+     * @param array $sectionResponses
+     *
+     * @return array question_id => question_response
+     */
+    protected function indexQuestionResponses(array $sectionResponses)
+    {
+        $questionResponses = [];
+        foreach ($sectionResponses as $sectionResponse) {
+            $itemResponses = isset($sectionResponse['item_responses']) ? $sectionResponse['item_responses'] : [];
+            foreach ($itemResponses as $itemResponse) {
+                $questionResponseList = isset($itemResponse['question_responses']) ? $itemResponse['question_responses'] : [];
+                foreach ($questionResponseList as $questionResponse) {
+                    if (!isset($questionResponse['question_id'])) {
+                        continue;
+                    }
+                    $questionId = $questionResponse['question_id'];
+                    if (!isset($questionResponses[$questionId]) || !empty($questionResponse['response'])) {
+                        $questionResponses[$questionId] = $questionResponse;
                     }
                 }
             }
         }
-        return null; // 如果没有找到，返回 null
+
+        return $questionResponses;
     }
 
-    function countTotalQuestions($data) {
-        $totalQuestions = 0;
-        // 遍历 sections
-        foreach ($data['section_responses'] as $section) {
-            // 遍历 items
-            foreach ($section['item_responses'] as $item) {
-                // 统计每个 item 的 questions 数量
-                $totalQuestions += count($item['question_responses']);
-            }
+    /**
+     * 合并同一小题的两次提交：非空答案覆盖旧值，附件和标记按提交内容补齐。
+     *
+     * @param array $questionResponse
+     * @param array $source
+     *
+     * @return array
+     */
+    protected function mergeQuestionResponse(array $questionResponse, array $source)
+    {
+        if (!empty($source['response'])) {
+            $questionResponse['response'] = $source['response'];
+        }
+        if (!empty($source['attachments'])) {
+            $questionResponse['attachments'] = $source['attachments'];
+        }
+        if (isset($source['isTag'])) {
+            $questionResponse['isTag'] = $source['isTag'];
         }
 
-        return $totalQuestions;
+        return $questionResponse;
     }
 
     protected function filterHtml($text)

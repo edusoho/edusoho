@@ -25,7 +25,7 @@ function transformCategory(res) {
 }
 
 async function getCategories() {
-  const res = await Api.category.getCategories('course')
+  const res = await Api.category.get('course')
   categoryTreeData.value = transformCategory(res);
 }
 getCategories();

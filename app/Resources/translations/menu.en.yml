@@ -676,6 +676,13 @@ admin_v2.operation.announcement.basic_tab.create_btn: Publish an Announcement
 
 # 运营-内容运营-资讯
 admin_v2.operation.content_operation.basic_group: Content Operating
+admin_v2.registration.menu: Registration Projects
+admin_v2.registration.project_tab: Registration Projects
+admin_v2.registration.record_tab: Registration Records
+admin_v2.registration.type_setting: Registration Types
+admin_v2.registration.record_detail: View Registration Details
+admin_v2.registration.record_download: Download Registration Attachments
+admin_v2.registration.record_export: Export Registration Records
 admin_v2.operation.article_menu: Article Manage
 admin_v2.operation.article.basic_tab: Article Manage
 admin_v2.operation.article.basic_tab.create_btn: Add Article
@@ -746,9 +753,14 @@ admin_v2.operation.message.basic_tab: Message Manage
 
 # 用户-用户管理-用户管理-tab
 admin_v2.user.student_menu: Student management
+admin_v2.user.my_student_menu: My Students
+admin_v2.user.staff_menu: Staff management
 admin_v2.user.basic.basic_tab: Student Manage
+admin_v2.user.staff.basic_tab: Staff Manage
 admin_v2.user.basic.fans_tab: Wechat Fans
 admin_v2.user.basic.statistics_tab: User Statistics
+admin_v2.user.my_student.manage_tab: My Student Management
+admin_v2.user.my_student.statistics_tab: My Student Learning Statistics
 
 admin_v2.user.basic.basic_tab.create_btn: 'Add'
 admin_v2.user.basic.basic_tab.edit_btn: 'Edit'
@@ -758,6 +770,15 @@ admin_v2.user.basic.basic_tab.update_assistant_qrcode_btn: 'Change assistant qrc
 admin_v2.user.basic.basic_tab.change_nickname_btn: 'Change nickname'
 admin_v2.user.basic.basic_tab.change_password_btn: 'Change password'
 admin_v2.user.basic.basic_tab.send_passwordreset_email_btn: 'Send password reset email'
+
+admin_v2.user.staff.basic_tab.create_btn: 'Add Staff'
+admin_v2.user.staff.basic_tab.edit_btn: 'Edit Staff'
+admin_v2.user.staff.basic_tab.setting_roles_btn: 'Set Role'
+admin_v2.user.staff.basic_tab.update_avatar_btn: 'Change Staff Avatar'
+admin_v2.user.staff.basic_tab.update_assistant_qrcode_btn: 'Change Assistant QR Code'
+admin_v2.user.staff.basic_tab.change_nickname_btn: 'Change Staff Name'
+admin_v2.user.staff.basic_tab.change_password_btn: 'Change Password'
+admin_v2.user.staff.basic_tab.send_passwordreset_email_btn: 'Send Password Reset Email'
 admin_v2.user.basic.basic_tab.send_emailverify_email_btn: 'Send verify email'
 admin_v2.user.basic.basic_tab.lock_btn: 'Lock User'
 admin_v2.user.basic.basic_tab.unlock_btn: 'Unlock User'
@@ -966,9 +987,10 @@ admin_v2.system.anti_fraud_reminder_tab: APP anti-fraud pop-up window settings
 admin_v2.system.sms_secondary_verification_tab: SMS Verification Settings
 
 # 系统-系统管理-短信防御管理
-admin_v2.system.sms_defence_menu: Sms Defence
-admin_v2.sms.request.log.list_tab: Sms Request Log
-admin_v2.sms.ip.black.list_tab: Sms IP Black List
+admin_v2.system.sms_defence.menu: Sms Defence
+admin_v2.system.sms_defence.request_log.tab: Sms Request Log
+admin_v2.system.sms_defence.ip_blacklist.tab: Sms IP Black List
+admin_v2.system.sms_defence.settings.tab: Sms Defence Settings
 
 
 # 数据-数据概览
@@ -1054,3 +1076,8 @@ admin_v2.cloud.question_bank.attachment_setting.basic_tab: Question Attachment S
 
 admin_v2.total_site_export: 'Full site export permission'
 admin_v2.question.tag_manage: Question Tag Management
+
+admin.lms_setting.title: 'AI Learning Platform Settings'
+
+admin_v2.system.real_name_agreement_setting: 'Identity Verification Agreement Settings'
+admin_v2.system.real_name_agreement_edit: 'Edit Agreement'

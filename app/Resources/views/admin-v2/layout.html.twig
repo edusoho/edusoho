@@ -46,7 +46,7 @@
 {% block body %}
   <body {% if bodyClass|default('') %}class="{{ bodyClass }}"{% endif %}>
     <div class="ct-layout-container admin-layout-container">
-      <div class="cd-fixed-top">
+      <div class="cd-fixed-top lms-admin-header">
         <div class="ct-top-logo hidden-xs">
           <a class="admin-navbar-brand" href="{{ url('admin_v2') }}">{% if not setting('copyright.owned') %}EduSoho{% endif %}</a>
         </div>
@@ -162,6 +162,7 @@
             </div>
           </div>
         {% endif %}
+        {% include 'admin-v2/widget/lms-console-entry.html.twig' %}
       </div>
       <div class="cd-layout-main">
         {% if isSafari %}

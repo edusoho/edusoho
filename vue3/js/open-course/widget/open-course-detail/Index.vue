@@ -25,13 +25,13 @@ const commentTemplate = ref();
 
 async function fetchLessons() {
   lessons.loading = true;
-  lessons.data = await Api.openCourse.fetchLessons(props.course.id);
+  lessons.data = await Api.openCourse.searchLesson(props.course.id);
   lessons.loading = false;
 }
 fetchLessons();
 
 async function getCommentTemplate() {
-  commentTemplate.value = await Api.openCourse.getCommentTemplate(props.course.id, { as: props.as })
+  commentTemplate.value = await Api.openCourse.searchComment(props.course.id, { as: props.as })
   nextTick(() => {
     new ThreadShowWidget({
       element: '#open-course-comment',

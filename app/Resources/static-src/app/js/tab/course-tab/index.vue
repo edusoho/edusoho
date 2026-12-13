@@ -1,13 +1,14 @@
 <template>
   <div>
-    <div class="panel-heading" style="padding: 10px 0; line-height: 30px;">
+    <div class="panel-heading ai-learning-heading" style="padding: 10px 0; line-height: 30px;">
       <label class="text-18">{{ 'tab.course_tab.index.my_courses'|trans }}</label>
-      <div class="pull-right">
-        <form class="search-form" @submit.prevent="getTabData(tabValue)" style="margin-right: 54px;">
+      <div class="pull-right ai-learning-actions">
+        <form class="search-form" @submit.prevent="getTabData(tabValue)">
           <input class="search-input-content inline-block" v-model="searchValue" type="text" name="title" :placeholder="'tab.course_tab.index.enter_course_name'|trans" />
           <a class="btn inline-block searchCourseBtn es-icon es-icon-search" type="submit" @click="getTabData(tabValue)" style="padding-top: 6px !important;"></a>
         </form>
         <a href="/my/courses/live/calendar" v-show="tabValue == 'learning'" class="live-course-btn">{{ 'tab.course_tab.index.live_class_schedule'|trans }}</a>
+        <a v-if="lmsIntegrationEnabled" href="/app/?authSource=session" class="live-course-btn">{{ lmsLearningEntryName || $options.filters.trans('my.learning.ai_learning') }}</a>
       </div>
     </div>
 
@@ -40,6 +41,10 @@ import CourseSetList from './CourseSetList.vue';
 import { Me } from 'common/vue/service/index.js';
 
 export default {
+  props: {
+    lmsIntegrationEnabled: { type: Boolean, default: false },
+    lmsLearningEntryName: { type: String, default: '' }
+  },
   data(){
     return {
       tabValue: 'learning',

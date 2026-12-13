@@ -3,7 +3,7 @@
         'name' => 'topxia/edusoho',
         'pretty_version' => 'dev-develop',
         'version' => 'dev-develop',
-        'reference' => '29791a85e8696c8f3c04dd308106eae1af2337e6',
+        'reference' => '3241c3951496e79cfd21cf47984d362d816ad834',
         'type' => 'project',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -756,15 +756,15 @@
         'php-http/async-client-implementation' => array(
             'dev_requirement' => false,
             'provided' => array(
-                0 => '1.0',
-                1 => '*',
+                0 => '*',
+                1 => '1.0',
             ),
         ),
         'php-http/client-implementation' => array(
             'dev_requirement' => false,
             'provided' => array(
-                0 => '1.0',
-                1 => '*',
+                0 => '*',
+                1 => '1.0',
             ),
         ),
         'php-http/discovery' => array(
@@ -1049,8 +1049,8 @@
         'psr/log-implementation' => array(
             'dev_requirement' => false,
             'provided' => array(
-                0 => '1.0.0',
-                1 => '1.0',
+                0 => '1.0',
+                1 => '1.0.0',
             ),
         ),
         'psr/simple-cache' => array(
@@ -1827,7 +1827,7 @@
         'topxia/edusoho' => array(
             'pretty_version' => 'dev-develop',
             'version' => 'dev-develop',
-            'reference' => '29791a85e8696c8f3c04dd308106eae1af2337e6',
+            'reference' => '3241c3951496e79cfd21cf47984d362d816ad834',
             'type' => 'project',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
@@ -1899,6 +1899,15 @@
             'reference' => '3801caa21b0ca6aca57fa1c42b08d35c395ebd5f',
             'type' => 'library',
             'install_path' => __DIR__ . '/../zendframework/zend-escaper',
+            'aliases' => array(),
+            'dev_requirement' => false,
+        ),
+        'zoujingli/ip2region' => array(
+            'pretty_version' => 'v3.0.8',
+            'version' => '3.0.8.0',
+            'reference' => '4ab4283f4b4ea4222da6cb97fbf7f7167f1ebb53',
+            'type' => 'library',
+            'install_path' => __DIR__ . '/../zoujingli/ip2region',
             'aliases' => array(),
             'dev_requirement' => false,
         ),

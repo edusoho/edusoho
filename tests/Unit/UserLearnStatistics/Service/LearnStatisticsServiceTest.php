@@ -121,6 +121,18 @@ class LearnStatisticsServiceTest extends BaseTestCase
         ], $result[0]);
     }
 
+    public function testBatchCreateTotalStatisticsSkipExistsUser()
+    {
+        $this->getTotalStatisticsDao()->create(['userId' => 2, 'finishedTaskNum' => 7]);
+        $this->mockData();
+
+        $this->getLearnStatisticsService()->batchCreateTotalStatistics(['createdTime_GE' => 1, 'createdTime_LT' => 10]);
+        $result = $this->getLearnStatisticsService()->searchTotalStatistics([], [], 0, \PHP_INT_MAX);
+
+        $this->assertEquals(1, count($result));
+        $this->assertEquals(7, $result[0]['finishedTaskNum']);
+    }
+
     public function testBatchCreatePastDailyStatistics()
     {
         $this->mockData();
@@ -207,6 +219,90 @@ class LearnStatisticsServiceTest extends BaseTestCase
         $result = $this->getLearnStatisticsService()->getStatisticsSetting();
         $this->assertEquals(123, $result['currentTime']);
         $this->assertEquals(312, $result['timespan']);
+    }
+
+    public function testGetStatisticsSettingWhenTotalDataStatusMissingAndTotalStatisticsExists()
+    {
+        $this->mockBiz('System:SettingService', [
+            ['functionName' => 'get', 'returnValue' => [
+                'currentTime' => 123,
+                'timespan' => 312,
+            ]],
+        ]);
+        $this->getTotalStatisticsDao()->create(['userId' => 99]);
+
+        $scheduler = $this->mockBiz('Scheduler:SchedulerService', [
+            ['functionName' => 'getJobByName', 'returnValue' => ['id' => 12, 'enabled' => 0]],
+            ['functionName' => 'updateJob', 'returnValue' => []],
+        ]);
+
+        $result = $this->getLearnStatisticsService()->getStatisticsSetting();
+
+        $this->assertEquals(123, $result['currentTime']);
+        $scheduler->shouldHaveReceived('updateJob')->with(12, ['enabled' => 1])->once();
+    }
+
+    public function testGetStatisticsSettingWhenTotalDataStatusMissingAndTotalStatisticsEmpty()
+    {
+        $this->mockBiz('System:SettingService', [
+            ['functionName' => 'get', 'returnValue' => [
+                'currentTime' => 123,
+                'timespan' => 312,
+            ]],
+        ]);
+
+        $scheduler = $this->mockBiz('Scheduler:SchedulerService', [
+            ['functionName' => 'getJobByName', 'returnValue' => ['id' => 12, 'enabled' => 0]],
+            ['functionName' => 'updateJob', 'returnValue' => []],
+        ]);
+
+        $this->getLearnStatisticsService()->getStatisticsSetting();
+
+        $scheduler->shouldHaveReceived('updateJob')
+            ->with(12, ['enabled' => 1, 'args' => ['lastUserId' => 0]])
+            ->once();
+    }
+
+    public function testGetStatisticsSettingWhenSyncTotalJobNotExists()
+    {
+        $this->mockBiz('System:SettingService', [
+            ['functionName' => 'get', 'returnValue' => [
+                'currentTime' => 123,
+                'timespan' => 312,
+            ]],
+        ]);
+
+        $scheduler = $this->mockBiz('Scheduler:SchedulerService', [
+            ['functionName' => 'getJobByName', 'returnValue' => null],
+            ['functionName' => 'register', 'returnValue' => []],
+        ]);
+
+        $this->getLearnStatisticsService()->getStatisticsSetting();
+
+        $scheduler->shouldHaveReceived('register')->with([
+            'name' => 'SyncUserTotalLearnStatisticsJob',
+            'class' => 'Biz\UserLearnStatistics\Job\SyncTotalJob',
+            'expression' => '*/3 1-6 * * *',
+            'args' => ['lastUserId' => 0],
+        ])->once();
+    }
+
+    public function testGetStatisticsSettingWhenTotalDataStatusExists()
+    {
+        $this->mockBiz('System:SettingService', [
+            ['functionName' => 'get', 'returnValue' => [
+                'currentTime' => 123,
+                'timespan' => 312,
+                'syncTotalDataStatus' => 1,
+            ]],
+        ]);
+
+        $scheduler = $this->mockBiz('Scheduler:SchedulerService');
+
+        $result = $this->getLearnStatisticsService()->getStatisticsSetting();
+
+        $this->assertEquals(1, $result['syncTotalDataStatus']);
+        $scheduler->shouldNotReceive('getJobByName');
     }
 
     public function testStatisticsDataSearch()

@@ -5,6 +5,7 @@ namespace Biz\Classroom\Service\Impl;
 use AppBundle\Common\ArrayToolkit;
 use AppBundle\Common\SimpleValidator;
 use Biz\BaseService;
+use Biz\Classroom\ClassroomException;
 use Biz\Classroom\Dao\ClassroomCourseDao;
 use Biz\Classroom\DateTimeRange;
 use Biz\Classroom\Service\ClassroomService;
@@ -17,20 +18,34 @@ use Biz\Visualization\Service\CoursePlanLearnDataDailyStatisticsService;
 
 class ReportServiceImpl extends BaseService implements ReportService
 {
-    public function getStudentTrend($classroomId, DateTimeRange $timeRange)
+    public function getStatisticsOverview($classroomId, $memberStatus)
     {
-        $studentsIncreaseData = ArrayToolkit::index($this->getClassroomMemberService()->findDailyIncreaseDataByClassroomIdAndRoleWithTimeRange(
-            $classroomId,
-            'student',
-            $timeRange->getStartTime(),
-            $timeRange->getEndDateTime()->modify('+1 day')->getTimestamp()
-        ), 'date');
+        $this->getClassroomService()->tryHandleClassroom($classroomId);
+        $courseIds = array_column($this->getClassroomService()->findCoursesByClassroomId($classroomId), 'id');
+        $summary = $this->createDao('Classroom:StudentLearningDataDao')->summarizeStudents($classroomId, $memberStatus, $courseIds);
+        $summary['auditorCount'] = $this->getClassroomService()->searchMemberCount(['classroomId' => $classroomId, 'role' => 'auditor']);
+        $summary['averageLearnedTime'] = $summary['studentCount'] ? $summary['sumLearnedTime'] / $summary['studentCount'] : 0;
+
+        return $summary;
+    }
+
+    public function getStudentTrend($classroomId, DateTimeRange $timeRange, $memberStatus = null)
+    {
+        $startTime = $timeRange->getStartTime();
+        $endTime = $timeRange->getEndDateTime()->modify('+1 day')->getTimestamp();
+        if (null === $memberStatus) {
+            $studentCounts = $this->getClassroomMemberService()->findDailyIncreaseDataByClassroomIdAndRoleWithTimeRange($classroomId, 'student', $startTime, $endTime);
+        } else {
+            $this->getClassroomService()->tryHandleClassroom($classroomId);
+            $studentCounts = $this->createDao('Classroom:StudentLearningDataDao')->countStudentsByJoinDate($classroomId, $memberStatus, $startTime, $endTime);
+        }
+        $studentsIncreaseData = ArrayToolkit::index($studentCounts, 'date');
 
         $auditorsIncreaseData = ArrayToolkit::index($this->getClassroomMemberService()->findDailyIncreaseDataByClassroomIdAndRoleWithTimeRange(
             $classroomId,
             'auditor',
-            $timeRange->getStartTime(),
-            $timeRange->getEndDateTime()->modify('+1 day')->getTimestamp()
+            $startTime,
+            $endTime
         ), 'date');
 
         $period = new \DatePeriod(
@@ -64,6 +79,13 @@ class ReportServiceImpl extends BaseService implements ReportService
             'role' => 'student',
         ]);
         $orderBy = $this->prepareStudentDetailSort($sort);
+        if (isset($filterConditions['memberStatus'])) {
+            $this->getClassroomService()->tryHandleClassroom($classroomId);
+            $conditions['memberStatus'] = $filterConditions['memberStatus'];
+            $members = $this->createDao('Classroom:StudentLearningDataDao')->searchStudents($classroomId, $conditions, $orderBy, $start, $limit);
+
+            return $this->addStudentLearningData($classroomId, $members);
+        }
         $members = $this->getClassroomService()->searchMembers($conditions, $orderBy, $start, $limit);
         $userIds = ArrayToolkit::column($members, 'userId');
         $groupCourseMembers = ArrayToolkit::groupIndex($this->getCourseMemberService()->findCourseMembersByUserIdsAndClassroomId($userIds, $classroomId), 'userId', 'courseId');
@@ -79,8 +101,18 @@ class ReportServiceImpl extends BaseService implements ReportService
         return $members;
     }
 
-    public function getStudentDetail($classroomId, $userId)
+    public function getStudentDetail($classroomId, $userId, $includeHistory = false)
     {
+        if ($includeHistory) {
+            $this->getClassroomService()->tryHandleClassroom($classroomId);
+            $members = $this->createDao('Classroom:StudentLearningDataDao')->searchStudents($classroomId, ['userIds' => [(int) $userId]], [], 0, 1);
+            if (!$members) {
+                $this->createNewException(ClassroomException::NOTFOUND_MEMBER());
+            }
+
+            return $this->addStudentLearningData($classroomId, $members)[0];
+        }
+
 //        $this->getClassroomService()->tryManageClassroom($classroomId);
         $member = $this->getClassroomService()->getClassroomMember($classroomId, $userId);
         $courseMembers = ArrayToolkit::index($this->getCourseMemberService()->findCourseMembersByUserIdAndClassroomId($userId, $classroomId), 'courseId');
@@ -99,12 +131,50 @@ class ReportServiceImpl extends BaseService implements ReportService
             'role' => 'student',
         ]);
 
+        if (isset($filterConditions['memberStatus'])) {
+            $this->getClassroomService()->tryHandleClassroom($classroomId);
+            $conditions['memberStatus'] = $filterConditions['memberStatus'];
+
+            return $this->createDao('Classroom:StudentLearningDataDao')->countStudents($classroomId, $conditions);
+        }
+
         return $this->getClassroomService()->searchMemberCount($conditions);
+    }
+
+    public function addStudentLearningData($classroomId, array $members)
+    {
+        if (!$members) {
+            return [];
+        }
+
+        $userIds = array_column($members, 'userId');
+        $history = $this->createDao('Course:StudentLearningDataDao')->findClassroomHistory($classroomId, $userIds);
+        $current = array_filter($this->getCourseMemberService()->findCourseMembersByUserIdsAndClassroomId($userIds, $classroomId), function ($member) {
+            return 'student' === $member['role'];
+        });
+        $courseMembers = ArrayToolkit::groupIndex(array_merge($history, $current), 'userId', 'courseId');
+        $classroom = $this->getClassroomService()->getClassroom($classroomId);
+        foreach ($members as &$member) {
+            $member['courseMembers'] = $courseMembers[$member['userId']] ?? [];
+            $member['rate'] = null === $member['learnedCompulsoryTaskNum'] ? null
+                : $this->getPercent($member['learnedCompulsoryTaskNum'], $classroom['compulsoryTaskNum']);
+            $courseIds = array_keys($member['courseMembers']);
+            $member['learnedTime'] = $courseIds
+                ? $this->getCoursePlanLearnDataDailyStatisticsService()->sumLearnedTimeByConditions(['courseIds' => $courseIds, 'userId' => $member['userId']])
+                : ('exited' === $member['memberStatus'] ? null : 0);
+        }
+
+        return $members;
     }
 
     public function getCourseDetailList($classroomId, $filterConditions, $start, $limit)
     {
         $classroom = $this->getClassroomService()->getClassroom($classroomId);
+        $memberStatus = $filterConditions['memberStatus'] ?? null;
+        if (null !== $memberStatus) {
+            $this->getClassroomService()->tryHandleClassroom($classroomId);
+            $studentDataDao = $this->createDao('Course:StudentLearningDataDao');
+        }
         if (!empty($filterConditions['nameLike'])) {
             $courses = ArrayToolkit::index($this->getCourseService()->searchCourses([
                 'courseSetTitleLike' => $filterConditions['nameLike'],
@@ -123,6 +193,13 @@ class ReportServiceImpl extends BaseService implements ReportService
             $course = empty($courses[$classroomCourse['courseId']]) ? [] : $courses[$classroomCourse['courseId']];
             if (empty($course)) {
                 $course['finishedNum'] = $course['learnNum'] = $course['notStartedNum'] = $course['rate'] = 0;
+                continue;
+            }
+            if (null !== $memberStatus) {
+                $counts = $studentDataDao->summarizeClassroomCourseStudents($course['id'], $classroomId, $memberStatus);
+                $course = array_replace($course, $counts);
+                $course['rate'] = $this->getPercent($counts['finishedTasksNum'], $course['studentNum'] * $course['compulsoryTaskNum']);
+                $courseList[] = $course;
                 continue;
             }
             $course['finishedNum'] = $this->getCourseMemberService()->countMembers(['courseId' => $course['id'], 'role' => 'student', 'isLearned' => 1]);
@@ -176,9 +253,26 @@ class ReportServiceImpl extends BaseService implements ReportService
             return [];
         }
         $conditions = array_merge($this->prepareCourseLearnDetailFilterConditions($filterConditions), ['courseId' => $courseId, 'role' => 'student']);
-        $courseMembers = $this->getCourseMemberService()->searchMembers($conditions, ['id' => 'ASC'], $start, $limit);
+        if (isset($filterConditions['memberStatus'])) {
+            $this->getClassroomService()->tryHandleClassroom($classroomId);
+            $conditions['classroomMemberStatus'] = $filterConditions['memberStatus'];
+            $conditions['classroomId'] = $classroomId;
+            $courseMembers = $this->createDao('Course:StudentLearningDataDao')->searchStudents($courseId, $conditions, ['userId' => 'ASC'], $start, $limit);
+        } else {
+            $courseMembers = $this->getCourseMemberService()->searchMembers($conditions, ['id' => 'ASC'], $start, $limit);
+        }
         foreach ($courseMembers as &$courseMember) {
             $courseMember['finishRate'] = $this->getPercent($courseMember['learnedCompulsoryTaskNum'], $course['compulsoryTaskNum']);
+            if (isset($filterConditions['memberStatus'])) {
+                if (1 === (int) $courseMember['isLearned']) {
+                    $courseMember['learnStatus'] = 'learned';
+                } elseif (null === $courseMember['lastLearnTime'] || null === $courseMember['isLearned']) {
+                    $courseMember['learnStatus'] = 'unknown';
+                } else {
+                    $courseMember['learnStatus'] = $courseMember['lastLearnTime'] > 0 ? 'learning' : 'unLearn';
+                }
+                continue;
+            }
             if (empty($courseMember['lastLearnTime'])) {
                 $courseMember['learnStatus'] = 'unLearn';
             } elseif (empty($courseMember['isLearned'])) {
@@ -204,6 +298,14 @@ class ReportServiceImpl extends BaseService implements ReportService
         }
         $conditions = array_merge($this->prepareCourseLearnDetailFilterConditions($filterConditions), ['courseId' => $courseId, 'role' => 'student']);
 
+        if (isset($filterConditions['memberStatus'])) {
+            $this->getClassroomService()->tryHandleClassroom($classroomId);
+            $conditions['classroomMemberStatus'] = $filterConditions['memberStatus'];
+            $conditions['classroomId'] = $classroomId;
+
+            return $this->createDao('Course:StudentLearningDataDao')->countStudents($courseId, $conditions);
+        }
+
         return $this->getCourseMemberService()->countMembers($conditions) ?: 0;
     }
 
@@ -222,7 +324,9 @@ class ReportServiceImpl extends BaseService implements ReportService
                     break;
                 case 'learned':
                     $conditions['isLearned'] = '1';
-                    $conditions['finishedTime_GT'] = '0';
+                    if (!isset($filterConditions['memberStatus'])) {
+                        $conditions['finishedTime_GT'] = '0';
+                    }
                     break;
             }
         }

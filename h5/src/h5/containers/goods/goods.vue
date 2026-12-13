@@ -1,14 +1,18 @@
 <template>
   <div>
-    <e-loading v-if="isLoading" />
-    <div class="goods" v-if="goods.id">
+    <e-loading-state v-bind="base" layout="page" @retry="getGoodsCourse(pageGeneration)" />
+    <div v-if="base.status === 'pending'" class="info-buy goods-action-placeholder">
+      <e-loading-state layout="action" />
+    </div>
+    <div class="goods" v-if="base.status === 'ready'" :key="goods.id">
       <div class="goods-detail">
-        <div class="goods-detail__banner">
-          <img :src="goods.images.large" />
+        <div class="goods-detail__banner" :class="{ 'goods-cover-placeholder': !coverReady }">
+          <img v-if="goods.images && goods.images.large" v-show="coverReady" :src="goods.images.large"
+            alt="" @load="coverReady = true" @error="coverReady = false" />
         </div>
 
         <discount
-          v-if="currentSku.hidePrice !== '1' && goods.discount"
+          v-if="currentSku.displayPriceObj && currentSku.hidePrice !== '1' && goods.discount"
           :currentSku="currentSku"
           :goods="goods"
         />
@@ -91,9 +95,10 @@
               <van-icon name="arrow" />
             </div>
           </div>
-          <div v-if="bindItemBankList.length === 0">
+          <div v-if="itemBank.status === 'empty'">
             <div class="goods-info__title" style="color: #919399; font-weight: 400;">暂无题库</div>
           </div>
+          <e-loading-state v-else-if="itemBank.status !== 'ready'" v-bind="bankFeedback" layout="list" @retry="retryBank" />
           <div v-else class="space-y-12">
             <goods-item-bank :item="bindItemBankList[0]" :hidePrice = "currentSku.hidePrice" />
             <goods-item-bank v-if="bindItemBankList.length > 1" :item="bindItemBankList[1]" :hidePrice = "currentSku.hidePrice" />
@@ -108,7 +113,12 @@
         >
           <div class="goods-info__title">{{ $t('goods.tableOfContents') }}</div>
           <!-- 课程详情 -->
-          <afterjoin-directory v-if="currentSku.taskDisplay == 1" :goods="goods" />
+          <e-loading-state v-if="flat.status === 'error'" v-bind="flat" @retry="retryCoursePart('flat')" />
+          <e-loading-state v-else-if="flat.status === 'pending' && catalog.status === 'ready' && currentSku.taskDisplay == 1"
+            :rows="0" :label="$t('loading.preparingLesson')" />
+          <e-loading-state v-if="catalog.status !== 'ready' && catalog.status !== 'empty'"
+            v-bind="catalog" layout="list" @retry="retryCatalog" />
+          <afterjoin-directory v-else-if="currentSku.taskDisplay == 1" :key="planGeneration" :goods="goods" :plan-course="planCourse" />
           <div class="goods-empty-content" v-else>
             <img src="static/images/goods/empty-content.png" alt="">
             <p>{{ $t('goods.tableOfContentsEmpty') }}</p>
@@ -128,8 +138,10 @@
             </div>
           </div>
           <!-- 学习课程目录 -->
-          <classroom-courses v-if="componentsInfo.classroomCourses.length > 0"
+          <e-loading-state v-if="componentsState.status !== 'ready'" v-bind="componentsState" layout="list" @retry="retryComponents" />
+          <classroom-courses v-else-if="componentsInfo.classroomCourses && componentsInfo.classroomCourses.length > 0"
             :classroomCourses="componentsInfo.classroomCourses" :hidePrice = "currentSku.hidePrice"
+            :goods-id="goods.id"
           />
           <div class="w-full flex flex-col items-center pt-28" style="height: 223px;" v-else>
             <img style="width: 142px; height: 116px;" src="static/images/classroom/none-course.png" alt="暂无课程" />
@@ -155,6 +167,7 @@
             :target-type="'goods'"
             :target-id="parseInt($route.params.id)"
             :limit="5"
+            progressive
           ></reviews>
           <div v-else class="info-introduction">
             {{ $t('goods.noContent') }}
@@ -163,7 +176,8 @@
 
         <!-- 猜你想学 -->
         <section class="goods-info__item">
-          <Recommend
+          <e-loading-state v-if="componentsState.status !== 'ready'" v-bind="componentsState" layout="list" @retry="retryComponents" />
+          <Recommend v-else
             :goods="goods"
             :recommendGoods="
               componentsInfo.recommendGoods
@@ -180,6 +194,9 @@
           :goods="goods"
           :currentSku="currentSku"
           :is-favorite="goods.isFavorite"
+          :hide-join-button="hideJoinButton || !currentSku.targetId"
+          :action-state="detailState"
+          @retry-action="retryCoursePart('detail')"
           @update-data="updateFavorite"
         />
 
@@ -191,9 +208,11 @@
 </template>
 
 <script>
+import { readFailure, redirectsToLogin } from '@/utils/goods-loading';
 import Discount from './components/discount';
 import Detail from './components/detail';
 import Specs from './components/specs';
+import ELoadingState from '&/components/e-loading-state/e-loading-state.vue';
 import Certificate from './components/certificate';
 import Vip from './components/vip';
 import EnterLearning from './components/enter-learning';
@@ -211,6 +230,7 @@ import GoodsItemBank from '@/components/item-bank/goods-item-bank.vue';
 import Api from '@/api';
 import {Toast} from 'vant';
 import {mapActions, mapState} from 'vuex';
+import { getExternalSourceGoodsId } from '@/utils/source-goods-course';
 
 export default {
   data() {
@@ -223,7 +243,16 @@ export default {
       flag: true, // 点击取消滚动监听
       backToTopShow: false, // 是否显示回到顶部
       componentsInfo: {}, // 组件数据
-      isLoading: true,
+      pageGeneration: 0,
+      planGeneration: 0,
+      planCourse: null,
+      base: { status: 'pending' },
+      detailState: { status: 'pending' },
+      tree: { status: 'pending' },
+      flat: { status: 'pending' },
+      componentsState: { status: 'pending' },
+      itemBank: { status: 'pending' },
+      coverReady: false,
       show_review: this.$store.state.goods.show_review,
       show_course_review: this.$store.state.goods.show_course_review,
       show_classroom_review: this.$store.state.goods.show_classroom_review,
@@ -231,6 +260,7 @@ export default {
     };
   },
   components: {
+    ELoadingState,
     Discount,
     Specs,
     Detail,
@@ -256,40 +286,61 @@ export default {
       if (!this.goods.summary) return this.$t('goods.noIntrodution');
       return this.goods.summary;
     },
+    catalog() {
+      if (this.detailState.status === 'error') return this.detailState;
+      if (this.tree.status === 'error') return this.tree;
+      return this.detailState.status === 'ready' ? this.tree : this.detailState;
+    },
+    bankFeedback() {
+      return this.componentsState.status === 'error' ? this.componentsState : this.itemBank;
+    },
+    sourceGoodsId() {
+      return getExternalSourceGoodsId(this.$route, this.goods.id || this.$route.params.id);
+    },
+    hasValidSourceGoods() {
+      const sourceGoods = this.sourceGoodsForRoute(this.$route);
+      return !!(
+        this.sourceGoodsId &&
+        sourceGoods &&
+        sourceGoods.valid &&
+        Number(sourceGoods.id) === Number(this.sourceGoodsId)
+      );
+    },
+    hideJoinButton() {
+      return !!(
+        this.goods &&
+        this.goods.product &&
+        this.goods.product.targetType === 'course' &&
+        this.hasValidSourceGoods
+      );
+    },
   },
   methods: {
     ...mapActions('course', ['getCourse', 'getCourseLessons']),
-    async getGoodsCourse() {
+    sourceGoodsForRoute(route) {
+      if (!this.planCourse || !this.planCourse.isCurrent() ||
+        route !== this.$route || String(this.goods.id) !== String(route.params.id)) return;
+      return this.planCourse.details.sourceGoods;
+    },
+    async getGoodsCourse(page) {
+      this.base = { status: 'pending' };
+      let goods;
       try {
-        this.goods = await Api.getGoodsCourse({
-          query: {
-            id: this.$route.params.id
-          },
-          params: {
-            preview: 1
-          }
+        goods = await Api.getGoodsCourse({
+          query: { id: this.$route.params.id },
+          params: { preview: 1 },
         });
-        console.log("goods", this.$route.params.id, this.goods);
-        if (this.$route.query.targetId) {
-          this.changeSku(this.$route.query.targetId);
-        } else if (this.goods.product.target.defaultCourseId) {
-          this.changeSku(this.goods.product.target.defaultCourseId);
-        } else {
-          this.changeSku(this.goods.product.target.id);
+      } catch (error) {
+        if (page === this.pageGeneration) {
+          this.base = readFailure(error);
+          Toast.fail(this.base.retryable ? this.base.errorText : error.message);
         }
-        this.isLoading = false;
-        document.documentElement.scrollTop = 0;
-        const message = {
-          title: this.goods.title,
-          link: window.location.href.split('#')[0] + '#' + this.$route.path,
-          imgUrl: this.goods.images.small,
-          desc: this.goods.summary
-        };
-        this.share(message);
-      } catch (err) {
-        Toast.fail(err.message);
+        return;
       }
-      await this.getGoodsCourseComponents();
+      if (page !== this.pageGeneration) return;
+      this.goods = goods;
+      const target = goods.product.target;
+      await this.changeSku(this.$route.query.targetId || target.defaultCourseId || target.id);
     },
     goSearch() {
       this.$router.push({ path: '/search', query: { id: this.goods.product.targetId } });
@@ -308,40 +359,133 @@ export default {
         imgUrl: message.imgUrl,
         desc: desc || this.$t('goods.findAGoodContent')
       };
-      initShare({ ...shareMessage });
+      const page = this.pageGeneration;
+      initShare({ ...shareMessage, isCurrent: () => page === this.pageGeneration });
     },
-    async getGoodsCourseComponents() {
-      this.componentsInfo = await Api.getGoodsCourseComponents({
-        query: {
-          id: this.$route.params.id,
+    async changeSku(targetId) {
+      // The specs popup can confirm without a new selection.
+      if (!targetId) return;
+      const page = this.pageGeneration;
+      const plan = ++this.planGeneration;
+      const route = this.$route;
+      const isCurrent = () => page === this.pageGeneration && plan === this.planGeneration && route === this.$route;
+      const sku = this.goods.specs.find(spec => spec.targetId == targetId);
+      // List links identify a course, which may no longer have a sale spec.
+      // Keep that course's reads and the goods content without selecting another plan.
+      this.goods.specs.forEach(spec => this.$set(spec, 'active', spec === sku));
+      this.currentSku = sku || {};
+      this.base = { status: 'ready' };
+      this.itemBank = { status: 'pending' };
+      this.bindItemBankList = [];
+      this.detailState = { status: 'pending' };
+      this.tree = { status: 'pending' };
+      this.flat = { status: 'pending' };
+      // Old learning pages can still commit their aggregate to the shared store.
+      // This goods view reads its own plan's responses throughout the directory.
+      this.planCourse = {
+        isCurrent,
+        canOpenTask: () => isCurrent() && this.flat.status === 'ready' &&
+          this.detailState.status === 'ready' && this.tree.status === 'ready',
+        details: {},
+        OptimizationCourseLessons: [],
+        nextStudy: {},
+      };
+      let aggregateFailed = false;
+      this._coursePayload = {
+        courseId: targetId,
+        fromGoodsId: this.sourceGoodsId,
+        progressive: {
+          isCurrent,
+          requests: {},
+          onNextStudy: data => { this.planCourse.nextStudy = data; },
+          onPart: (part, status, data, error) => {
+            if (status === 'ready') {
+              if (part === 'detail') this.planCourse.details = data;
+              if (part === 'tree') this.planCourse.OptimizationCourseLessons = data;
+            }
+            const field = part === 'detail' ? 'detailState' : part;
+            this[field] = status === 'error' ? readFailure(error) :
+              { status: status === 'ready' && part === 'tree' && !data.length ? 'empty' : status };
+            if (aggregateFailed && this.detailState.status === 'ready' && this.flat.status === 'ready' &&
+              ['ready', 'empty'].includes(this.tree.status)) {
+              this.finishCourse();
+            }
+          },
         },
-        params: {
-          componentTypes: [
-            'teachers',
-            'reviews',
-            'recommendGoods',
-            'classroomCourses',
-          ],
-        },
+      };
+      if (this.goods.product.targetType === 'course') {
+        const loadCourse = this.$store.state.token ? this.getCourseLessons : this.getCourse;
+        try {
+          await loadCourse(this._coursePayload);
+        } catch (error) {
+          if (!isCurrent()) return;
+          if (redirectsToLogin(error)) return;
+          aggregateFailed = true;
+          Toast.fail(readFailure(error).errorText);
+        }
+      } else {
+        this.detailState = { status: 'ready' };
+      }
+      if (!isCurrent()) return;
+      if (!aggregateFailed) this.finishCourse();
+      // Components are goods-scoped. Each plan's bindings follow its course
+      // aggregate and the same components read, including during a rapid switch.
+      this._settledPlan = plan;
+      if (!this._componentsRead) this._componentsRead = this.getGoodsCourseComponents(page);
+      const loaded = await this._componentsRead;
+      if (loaded && isCurrent()) await this.getBindItemBank(page, plan);
+    },
+    finishCourse() {
+      this.goods.hasExtension = true;
+      if (this._shared) return;
+      this._shared = true;
+      this.share({
+        title: this.goods.title,
+        link: window.location.href.split('#')[0] + '#' + this.$route.fullPath,
+        imgUrl: this.goods.images && this.goods.images.small,
+        desc: this.goods.summary,
       });
     },
-    changeSku(targetId) {
-      for (const key in this.goods.specs) {
-        this.$set(this.goods.specs[key], 'active', false);
-        if (targetId == this.goods.specs[key].targetId) {
-          this.$set(this.goods.specs[key], 'active', true);
-          this.currentSku = this.goods.specs[key];
-        }
+    async retryCoursePart(part) {
+      if (!this._coursePayload || !this._coursePayload.progressive.isCurrent()) return;
+      try {
+        await this.getCourse({ ...this._coursePayload, parts: [part] });
+      } catch (error) {
+        // The part's onPart callback has already updated its local feedback.
       }
-      if (this.goods.product.targetType === 'course') {
-        this.getCourseLessons({
-          courseId: targetId,
-        }).then(res => {});
-        this.getCourse({
-          courseId: targetId,
-        }).then(res => {});
+    },
+    retryCatalog() {
+      return this.retryCoursePart(this.detailState.status === 'error' ? 'detail' : 'tree');
+    },
+    async getGoodsCourseComponents(page) {
+      this.componentsState = { status: 'pending' };
+      try {
+        const result = await Api.getGoodsCourseComponents({
+          query: { id: this.$route.params.id },
+          params: { componentTypes: ['teachers', 'reviews', 'recommendGoods', 'classroomCourses'] },
+        });
+        if (page !== this.pageGeneration) return false;
+        this.componentsInfo = result;
+        this.componentsState = { status: 'ready' };
+        return true;
+      } catch (error) {
+        if (page === this.pageGeneration) this.componentsState = readFailure(error);
+        return false;
       }
-      this.goods.hasExtension = true;
+    },
+    async retryComponents() {
+      if (this.componentsState.status !== 'error' || !this.componentsState.retryable) return;
+      const page = this.pageGeneration;
+      const plan = this.planGeneration;
+      this._componentsRead = this.getGoodsCourseComponents(page);
+      if (await this._componentsRead && page === this.pageGeneration &&
+        plan === this.planGeneration && this._settledPlan === plan) {
+        await this.getBindItemBank(page, plan);
+      }
+    },
+    retryBank() {
+      if (this.componentsState.status === 'error') return this.retryComponents();
+      if (this.itemBank.status === 'error') return this.getBindItemBank(this.pageGeneration, this.planGeneration);
     },
     onActive(value, eleId) {
       clearTimeout(this.timer);
@@ -369,7 +513,9 @@ export default {
       }, 200);
     },
     calcScrollTop(value) {
-      const navHeight = document.getElementById('goods-info__nav').offsetHeight;
+      const nav = document.getElementById('goods-info__nav');
+      if (!nav) return;
+      const navHeight = nav.offsetHeight;
       const eleArr = document.querySelectorAll('.js-scroll-top');
       for (let i = eleArr.length - 1; i >= 0; i--) {
         if (value >= eleArr[i].offsetTop - navHeight) {
@@ -384,74 +530,84 @@ export default {
       this.goods.isFavorite = value;
     },
     async init() {
-      await this.getGoodsCourse();
-      await this.getBindItemBank();
-    },
-    async getBindItemBank() {
-      this.bindItemBankList = await Api.getBindItemBank({
-        params: {
-          bindType: this.goods.product.targetType,
-          bindId: this.currentSku.targetId,
+      const page = ++this.pageGeneration;
+      this.goods = {};
+      this.currentSku = {};
+      this.base = { status: 'pending' };
+      this.componentsState = { status: 'pending' };
+      this.coverReady = false;
+      this.active = 0;
+      this.backToTopShow = false;
+      this.flag = true;
+      clearTimeout(this.timer);
+      this.planCourse = null;
+      this._componentsRead = null;
+      this._shared = false;
+      if (this._readingGoodsId !== this.$route.params.id) {
+        document.documentElement.scrollTop = document.body.scrollTop = 0;
+        this._readingGoodsId = this.$route.params.id;
+      }
+      const { targetId, type, hasCertificate } = this.$route.query;
+      if (type === 'course_list' || type === 'classroom_list') {
+        const course = type === 'course_list';
+        try {
+          const member = await Api[course ? 'meCourseMember' : 'meClassroomMember']({ query: { id: targetId } });
+          if (page !== this.pageGeneration) return;
+          if (member.id) {
+            this.pageGeneration++;
+            this.$router.replace({ path: `/${course ? 'course' : 'classroom'}/${targetId}`, query: { hasCertificate } });
+            return;
+          }
+        } catch (error) {
+          if (page !== this.pageGeneration) return;
+          // Expired credentials are handled by the existing login interceptor.
+          if (redirectsToLogin(error)) {
+            this.base = readFailure(error);
+            return;
+          }
+          // Non-member responses retain the original preview fallback.
         }
-      })
-    }
+      }
+      await this.getGoodsCourse(page);
+    },
+    async getBindItemBank(page, plan) {
+      if (!this.currentSku.targetId) {
+        this.itemBank = { status: 'empty' };
+        this.bindItemBankList = [];
+        return;
+      }
+      if (this._bankRequestedFor === plan && this.itemBank.status !== 'error') return;
+      this._bankRequestedFor = plan;
+      this.itemBank = { status: 'pending' };
+      try {
+        const result = await Api.getBindItemBank({
+          params: { bindType: this.goods.product.targetType, bindId: this.currentSku.targetId },
+        });
+        if (page !== this.pageGeneration || plan !== this.planGeneration) return;
+        this.itemBank = { status: result.length ? 'ready' : 'empty' };
+        this.bindItemBankList = result;
+      } catch (error) {
+        if (page === this.pageGeneration && plan === this.planGeneration) this.itemBank = readFailure(error);
+      }
+    },
   },
   created() {
-    const targetId = this.$route.query.targetId;
-    const type = this.$route.query.type;
-    const hasCertificate = this.$route.query.hasCertificate;
-    if (type === 'course_list') {
-      Api.meCourseMember({
-        query: {
-          id: targetId,
-        },
-      })
-        .then(res => {
-          if (res.id) {
-            this.$router.replace({
-              path: `/course/${targetId}`,
-              query: {
-                hasCertificate,
-              },
-            });
-          } else {
-            this.init();
-          }
-        })
-        .catch(() => {
-          this.init();
-        });
-    } else if (type === 'classroom_list') {
-      Api.meClassroomMember({
-        query: {
-          id: targetId,
-        },
-      })
-        .then(res => {
-          if (res.id) {
-            this.$router.replace({
-              path: `/classroom/${targetId}`,
-              query: {
-                hasCertificate,
-              },
-            });
-          } else {
-            this.init();
-          }
-        })
-        .catch(() => {
-          this.init();
-        });
-    } else {
-      this.init();
-    }
+    this.init();
   },
   watch: {
-    // 如果路由发生变化，再次执行该方法
-    $route() {
-      this.isLoading = true;
-      this.getGoodsCourse();
+    $route(to) {
+      if (to.name !== 'goods_show') {
+        this.pageGeneration++;
+        return;
+      }
+      this.bindItemBankList = [];
+      this.componentsInfo = {};
+      return this.init();
     },
+  },
+  beforeDestroy() {
+    this.pageGeneration++;
+    clearTimeout(this.timer);
   },
   mounted() {
     window.addEventListener('scroll', this.handleScroll);
@@ -461,3 +617,16 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+.goods-cover-placeholder {
+  background: var(--loading-state-surface, #ebedf0);
+}
+.goods-action-placeholder {
+  justify-content: flex-end;
+}
+.goods-action-placeholder .e-loading-state {
+  width: 85.0667%;
+  --loading-state-action-height: 12.8vw;
+}
+</style>

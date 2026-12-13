@@ -6,6 +6,7 @@
   <title>跳转中...</title>
 </head>
 <body>
+<p id="share-opening-feedback" role="status" style="margin: 24px 16px; color: #646566; font: 14px/1.5 sans-serif; text-align: center">正在打开内容…</p>
 <script>
   function redirect() {
     // 获取地址参数信息
@@ -20,6 +21,7 @@
     if (!!data.shareRedirect) {
       const validUrlPattern = /^https?:\/\/[^\s/$.?#].[^\s]*$/;
       if (!validUrlPattern.test(decodeURIComponent(data.shareRedirect))) {
+        document.getElementById("share-opening-feedback").textContent = "无法打开此链接";
         console.error("Invalid URL");
         return;
       }

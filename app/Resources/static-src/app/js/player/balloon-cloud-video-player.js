@@ -3,6 +3,7 @@ import postal from 'postal';
 import 'postal.federation';
 import 'postal.xframe';
 import screenfull from 'es-screenfull';
+import { normalizePlayerTextTrackIndex } from './player-utils';
 
 class BalloonCloudVideoPlayer extends Emitter {
 
@@ -89,6 +90,12 @@ class BalloonCloudVideoPlayer extends Emitter {
       });
     }
 
+    if (self.options.textTrack && self.options.textTrack.length > 0) {
+      extConfig = Object.assign(extConfig, {
+        textTrack: self.options.textTrack
+      });
+    }
+
     if (self.options.user) {
       var user = self.options.user;
       extConfig = Object.assign(extConfig, {
@@ -123,7 +130,9 @@ class BalloonCloudVideoPlayer extends Emitter {
     });
     console.log(extConfig);
     var player = new QiQiuYun.Player(extConfig);
+    normalizePlayerTextTrackIndex(player);
     player.on('ready', function(e) {
+      normalizePlayerTextTrackIndex(player);
       self.emit('ready', e);
     });
 

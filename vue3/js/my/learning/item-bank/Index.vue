@@ -13,7 +13,7 @@ const pagination = reactive({
 });
 
 async function fetchMyBindItemBank(params) {
-  const {data, paging} = await Api.itemBank.getMyBindItemBank(params);
+  const {data, paging} = await Api.me.searchItemBankExercise(params);
   pagination.total = Number(paging.total);
   pagination.pageSize = Number(paging.total);
   bindItemBankList.value = data;

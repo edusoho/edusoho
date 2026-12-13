@@ -12,14 +12,15 @@
       <input type="hidden" name="courseId" value="{{ course.id }}">
       <select style="width:200px;margin-right:15px" class="form-control pull-left" name="filter" tabindex="-1" id="status-select">
         <option value="all" {% if app.request.get('filter')|default('all') == 'all' %} selected {% endif %}
-                data-url="{{ path('classroom_data_statistics_course_detail_modal', {id:classroom.id, courseId: course.id, filter: 'all'}) }}">{{ '全部' }}</option>
+                data-url="{{ path('classroom_data_statistics_course_detail_modal', {id:classroom.id, courseId: course.id, memberStatus: memberStatus, filter: 'all'}) }}">{{ '全部' }}</option>
         <option value="unLearn" {% if app.request.get('filter')|default('all') == 'unLearn' %} selected {% endif %}
-                data-url="{{ path('classroom_data_statistics_course_detail_modal', {id:classroom.id, courseId: course.id, filter: 'unLearn'}) }}">{{ '未学' }}</option>
+                data-url="{{ path('classroom_data_statistics_course_detail_modal', {id:classroom.id, courseId: course.id, memberStatus: memberStatus, filter: 'unLearn'}) }}">{{ '未学' }}</option>
         <option value="learning" {% if app.request.get('filter')|default('all') == 'learning' %} selected {% endif %}
-                data-url="{{ path('classroom_data_statistics_course_detail_modal', {id:classroom.id, courseId: course.id, filter: 'learning'}) }}">{{ '学习中' }}</option>
+                data-url="{{ path('classroom_data_statistics_course_detail_modal', {id:classroom.id, courseId: course.id, memberStatus: memberStatus, filter: 'learning'}) }}">{{ '学习中' }}</option>
         <option value="learned" {% if app.request.get('filter')|default('all') == 'learned' %} selected {% endif %}
-                data-url="{{ path('classroom_data_statistics_course_detail_modal', {id:classroom.id, courseId: course.id, filter: 'learned'}) }}">{{ '已学完' }}</option>
+                data-url="{{ path('classroom_data_statistics_course_detail_modal', {id:classroom.id, courseId: course.id, memberStatus: memberStatus, filter: 'learned'}) }}">{{ '已学完' }}</option>
       </select>
+      <input type="hidden" name="memberStatus" value="{{ memberStatus }}">
     </form>
 
     {% include 'export/export-btn.html.twig' with
@@ -44,7 +45,7 @@
       {% for member in members %}
         {% set user = users[member.userId]|default([]) %}
         <tr>
-          <td>{{ user.nickname|default('--') }} <span class="text-muted">{% if member.remark %}({{ member.remark|trans }}){% endif %}</span> </td>
+          <td>{{ user.nickname|default('--') }} {% if member.memberStatus == 'exited' %}<span class="cd-tag cd-tag-red">{{ 'student.learning_status.exited'|trans }}</span>{% endif %} <span class="text-muted">{% if member.remark %}({{ member.remark|trans }}){% endif %}</span> </td>
           <td>
             {% if member.learnStatus == 'unLearn' %}
               <span class="cd-text-gray">{{ 'classroom.manage.data_statistics.finish_status.unlearn'|trans }}</span>
@@ -52,11 +53,13 @@
               <span class="cd-text-warning">{{ 'classroom.manage.data_statistics.finish_status.learning'|trans }}</span>
             {% elseif member.learnStatus == 'learned' %}
               <span class="cd-text-success">{{ 'classroom.manage.data_statistics.finish_status.learned'|trans }}</span>
+            {% else %}
+              <span class="cd-text-gray">{{ 'student.learning_status.unknown'|trans }}</span>
             {% endif %}
           </td>
           <td>{{ member.finishRate }}%</td>
           <td>
-            {% if member.isLearned %}
+            {% if member.isLearned and member.finishedTime %}
               {{ member.finishedTime|date('Y-m-d H:i:s') }}
             {% else %}
               {{ '--' }}

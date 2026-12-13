@@ -1,0 +1,49 @@
+{#<p>参考 app/Resources/views/default/top-navigation.html.twig </p>#}
+
+{% set navigations = data('NavigationsTree', {}) %}
+
+<div class="mt-nav-container">
+  <div class="mt-nav-container__content">
+    <div class="mt-nav-container__content--first-item">首页</div>
+    {% for navigation in navigations|slice(0, config.displayNum ? config.displayNum : navigations|length) %}
+      <div class="mt-nav-container__content--other-item">
+        <a class="mt-text" href="{{ navigation.url }}" {% if navigation.isNewWin %}target="_blank"{% endif %}>{{ navigation.name }}</a>
+        {% if navigation.children is defined %}
+          <div class="dropdown mt-dropdown">
+            <button id="dLabel-{{ navigation.id }}" class="mt-dropdown__btn" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+              <img  class="mt-arrow" src="{{ asset('themes/marketing/static-src/img/nav-white-down-arrow.svg') }}" alt="">
+            </button>
+            <ul class="dropdown-menu mt-dropdown__menu" aria-labelledby="dLabel-{{ navigation.id }}">
+              <div class="mt-dropdown__menu--container">
+                {% for subNavigation in navigation.children %}
+                  <a class="mt-item" href="{{ subNavigation.url }}" {% if subNavigation.isNewWin %}target="_blank"{% endif %}>{{ subNavigation.name }}</a>
+                {% endfor %}
+              </div>
+            </ul>
+          </div>
+        {% endif %}
+      </div>
+    {% endfor %}
+    {% if navigations|length > config.displayNum|default(0) %}
+      <div class="mt-nav-container__content--other-item">
+        <div class="dropdown mt-dropdown">
+          <button id="dLabel" class="mt-dropdown__btn" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+            <img  class="mt-arrow" src="{{ asset('themes/marketing/static-src/img/nav-white-down-arrow.svg') }}" alt="">
+          </button>
+          <ul class="dropdown-menu mt-dropdown__menu" aria-labelledby="dLabel">
+            <div class="mt-dropdown__menu--container">
+              {% for navigation in navigations|slice(config.displayNum|default(0)) %}
+                <a class="mt-item" href="{{ navigation.url }}" {% if navigation.isNewWin %}target="_blank"{% endif %}>{{ navigation.name }}</a>
+                {% if navigation.children is defined %}
+                  {% for subNavigation in navigation.children %}
+                    <a class="mt-sub-item" href="{{ subNavigation.url }}" {% if subNavigation.isNewWin %}target="_blank"{% endif %}>{{ subNavigation.name }}</a>
+                  {% endfor %}
+                {% endif %}
+              {% endfor %}
+            </div>
+          </ul>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>

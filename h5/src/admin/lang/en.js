@@ -1,4 +1,7 @@
 export default {
+  questionBank: {
+    exercises: 'Exercises',
+  },
   footer: {
     discover: 'Discover',
     learn: 'Learn',

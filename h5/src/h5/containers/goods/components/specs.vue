@@ -90,7 +90,7 @@
 
     <div
       class="detail-plan__plan clearfix"
-      v-if="!(currentSku.services === null) && currentSku.services.length"
+      v-if="currentSku.services && currentSku.services.length"
     >
       <div class="pull-left plan-left">{{ $t('goods.services') }}</div>
       <div class="pull-left plan-right">
@@ -229,33 +229,42 @@ export default {
       }
       return fmt;
     },
+    getMarketingActivities() {
+      if (!this.currentSku.targetId) return;
+      // 获取营销活动
+      if (this.goods.type === 'classroom') {
+        Api.classroomsActivities({
+          query: { id: this.currentSku.targetId },
+        })
+          .then(res => {
+            console.log(res);
+            this.marketingActivities = res;
+          })
+          .catch(err => {
+            console.error(err);
+          });
+      } else if (this.goods.type === 'course') {
+        Api.coursesActivities({
+          query: { id: this.currentSku.targetId },
+        })
+          .then(res => {
+            console.log(res);
+            this.marketingActivities = res;
+          })
+          .catch(err => {
+            console.error(err);
+          });
+      }
+    },
   },
   mounted() {
-    this.currentSkus = this.currentSku
-    // 获取营销活动
-    if (this.goods.type === 'classroom') {
-      Api.classroomsActivities({
-        query: { id: this.currentSku.targetId },
-      })
-        .then(res => {
-          console.log(res);
-          this.marketingActivities = res;
-        })
-        .catch(err => {
-          console.error(err);
-        });
-    } else if (this.goods.type === 'course') {
-      Api.coursesActivities({
-        query: { id: this.currentSku.targetId },
-      })
-        .then(res => {
-          console.log(res);
-          this.marketingActivities = res;
-        })
-        .catch(err => {
-          console.error(err);
-        });
-    }
+    this.currentSkus = this.currentSku;
+    this.getMarketingActivities();
+  },
+  watch: {
+    'currentSku.targetId'(id, previous) {
+      if (id && !previous) this.getMarketingActivities();
+    },
   },
   computed: {
     ...mapState(['vipSwitch']),

@@ -211,6 +211,11 @@ class CourseSettingController extends BaseController
         ]);
     }
 
+    public function realNameAgreementAction()
+    {
+        return $this->render('admin-v2/system/course-setting/real-name-agreement.html.twig');
+    }
+
     protected function getCourseDefaultSet()
     {
         $default = [

@@ -22,6 +22,8 @@ use Pimple\ServiceProviderInterface;
 
 class OrderFacadeServiceProvider implements ServiceProviderInterface
 {
+    const DEFAULT_WECHAT_APP_VIRTUAL_PAY_ENV = 0;
+
     public function register(Container $biz)
     {
         $this->registerProduct($biz);
@@ -146,12 +148,15 @@ class OrderFacadeServiceProvider implements ServiceProviderInterface
             $wechatAppSetting = $settingService->get('wechat_app', []);
             if (isset($wechatAppSetting['enabled']) && $wechatAppSetting['enabled']) {
                 $enabledPayments['wechat_app'] = [
-                    'appid' => $wechatAppSetting['appid'],
-                    'mch_id' => $wechatAppSetting['account'],
-                    'key' => $wechatAppSetting['key'],
-                    'secret' => $wechatAppSetting['secret'],
-                    'cert_path' => '',
-                    'key_path' => '',
+                    'appid' => empty($wechatAppSetting['appid']) ? '' : $wechatAppSetting['appid'],
+                    'secret' => empty($wechatAppSetting['secret']) ? '' : $wechatAppSetting['secret'],
+                    'offerId' => empty($wechatAppSetting['offerId']) ? '' : $wechatAppSetting['offerId'],
+                    'env' => self::DEFAULT_WECHAT_APP_VIRTUAL_PAY_ENV,
+                    'formalAppKey' => empty($wechatAppSetting['virtualPayAppKey']) ? '' : $wechatAppSetting['virtualPayAppKey'],
+                    'sandboxAppKey' => '',
+                    'sessionKeyProvider' => function ($openId) use ($biz) {
+                        return $biz->service('WeChatAppPlugin:WechatAppSession:WechatAppSessionService')->getValidSessionKey($openId);
+                    },
                 ];
             }
 

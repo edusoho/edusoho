@@ -1,0 +1,48 @@
+{% do script(['vue3/js/themes/marketing/header/index.js']) %}
+
+<div class="mt-header-container">
+  <div class="mt-header-container__content">
+    <div class="mt-header-container__content--left">
+      {% if setting('site.logo') %}
+        <a class="mt-logo" href="{{ path('homepage') }}">
+          <img class="mt-logo" src="{{ asset(setting('site.logo')) }}" alt=""/>
+        </a>
+      {% else %}
+        <a class="mt-logo" href="{{ path('homepage') }}">{{ setting('site.name', 'EDUSOHO') }}</a>
+      {% endif %}
+      {% if setting('site.slogan') %}
+        <div class="mt-divider"></div>
+        <div class="mt-slogan" data-toggle="tooltip" data-placement="bottom" title="{{ setting('site.slogan') }}">{{ setting('site.slogan') }}</div>
+      {% endif %}
+    </div>
+    <div id="header"
+         class="mt-header-container__content--right"
+         data-site-logo="{{ setting('site.logo') }}"
+         data-site-logo-asset="{{ asset(setting('site.logo')) }}"
+         data-site-name="{{ setting('site.name', 'EDUSOHO') }}"
+         data-app-user="{{ app.user ? app.user.toArray()|json_encode : null }}"
+         data-login-href="{{ path('login', {goto:_target_path|default(app.request.server.get('REQUEST_URI'))}) }}"
+         data-register-href="{{ path('register', {goto:_target_path|default(app.request.server.get('REQUEST_URI'))}) }}"
+         data-message-setting="{{ setting('message')|json_encode }}"
+         data-avatar-src="{{ app.user ? filepath(app.user.smallAvatar, 'avatar.png') : null }}"
+         data-my-orders-href="{{ path('my_orders') }}"
+         data-setting-href="{{ path('settings') }}"
+         data-logout-href="{{ path('logout') }}"
+         data-admin-href="{{ path('admin') }}"
+         data-my-href="{{ path('my') }}"
+         data-my-courses-learning-href="{{ path('my_courses_learning') }}"
+         data-has-permission="{{ has_permission('admin') or has_permission('admin_v2') }}"
+         data-is-teacher="{{ app.user ? app.user.isTeacher() : 0 }}"
+         data-notification-href="{{ path('notification') }}"
+         data-message-href="{{ path('message') }}"
+         data-navigations="{{ data('NavigationsTree', {})|json_encode }}"
+      {% if is_plugin_installed('Vip') and setting('vip.enabled') %}
+        data-vip-level="{{ level|default('vip.not_vip_student'|trans) }}"
+      {% endif %}
+      {% if is_plugin_installed('RewardPoint') and setting('reward_point.enable') %}
+        data-balance="{{ balance|default(0)}}"
+      {% endif %}
+    >
+    </div>
+  </div>
+</div>

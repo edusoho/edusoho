@@ -13,6 +13,7 @@ site.not_support_cloud_video: >
   <br>&nbsp;&nbsp;&nbsp;&nbsp;该浏览器不支持云视频播放，请前往<a href="%mobileUrl%" target="parent">下载App</a>。允许在微信、企业微信、钉钉、飞书中观看。
 site.not_support_cloud_video_upgrade: >
   <br>&nbsp;&nbsp;&nbsp;&nbsp;该浏览器不支持云视频播放，请用微信、企业微信、钉钉、飞书打开或<a href="%mobileUrl%" target="parent">下载App</a>。
+site.cloud_video_browser_blacklisted: 当前浏览器不支持云视频播放。
 site.currency.CNY: 元
 site.date.year: 年
 site.date.month: 月
@@ -104,7 +105,7 @@ site.btn.delete: 删除
 site.price: 价格
 site.org: 组织机构
 site.org.setup: 设置组织机构
-site.org.modify_tips: 你不能更改自己的所属组织机构，你的帐号已取消勾选
+site.org.modify_tips: 你不能更改自己的所属组织机构，你的账号已取消勾选
 site.tips.weixin_scan: 微信扫一扫 分享我的网校
 site.btn.upgrade_info: 查看升级详情
 site.edu_cloud.link_error_tips: 网络问题，无法连接%EduSoho%开放云平台
@@ -177,7 +178,7 @@ site.mobile_bind.phone_number: 手机号码
 site.mobile_bind.reasons: 绑定手机号的三大理由
 site.mobile_bind.reasons.network_office_regulations: 1、网信办规定，互联网注册用户要提供基于移动电话号码等的真实身份。
 site.mobile_bind.reasons.login_while_third_party_fail: 2、第三方登录出现故障时，仍能用手机号顺利登录，课程学习不受影响。
-site.mobile_bind.reasons.login_while_forget_password: 3、即使您忘记了第三方帐号的密码，仍能使用绑定的手机号和密码登录。
+site.mobile_bind.reasons.login_while_forget_password: 3、即使您忘记了第三方账号的密码，仍能使用绑定的手机号和密码登录。
 site.mobile_bind.binded_tip: 手机号已被绑定，如何处理？
 site.mobile_bind.binded_tip_origin: 1、PC端登录原有手机号修改绑定手机号。
 site.mobile_bind.binded_tip_destory: 2、原有手机号注销。
@@ -388,7 +389,7 @@ form.btn.save_and_continue_add: 保存并继续添加
 form.btn.reset: 重置
 form.btn.view: 查看
 form.btn.bind: 绑定
-form.btn.bind_account: 绑定帐号
+form.btn.bind_account: 绑定账号
 form.btn.search: 搜索
 form.btn.export_search_result: 导出搜索结果
 form.btn.use: 使用
@@ -1139,7 +1140,7 @@ course.members_manage.official_student.search: 搜索
 course.members_manage.official_student.batch_upload_deadline: 批量修改有效期
 course.members_manage.official_student.all_update_deadline: 全员修改有效期
 course.members_manage.official_student.batch_remove: 批量移除
-course.members_manage.official_student.input_placeholder: 请输入用户名/邮箱/手机号
+course.members_manage.official_student.input_placeholder: 请输入学员名/真实姓名/邮箱/手机号
 course.members_manage.official_student.seq: 序号
 course.members_manage.official_student.progress: 学习进度
 course.members_manage.official_student.stutatus: 学习状态
@@ -1229,7 +1230,7 @@ item_bank_exercise.chapter.exercise.again_btn: 再次做题
 item_bank_exercise.exercise.publish: 题库练习发布
 item_bank_exercise.chapter_exercise.list: 章节目录
 item_bank_exercise.chapter_exercise.item_num: 节点题目数
-item_bank_exercise.chapter_exercise.open: 启动章节练习
+item_bank_exercise.chapter_exercise.open: 启用题库练习
 item_bank_exercise.practice_test: 模拟考试
 item_bank_exercise.save_cover: 保存图片
 item_bank_exercise.upload_cover: 题库练习图片上传
@@ -1240,7 +1241,7 @@ item_bank_exercise.export.accuracy: 掌握率
 item_bank_exercise.answer_number: 答题数：
 item_bank_exercise.accuracy: 正确率：
 item_bank_exercise.preview.course: 预览题库练习
-item_bank_exercise.chapter_practice: 章节练习
+item_bank_exercise.chapter_practice: 题库练习
 item_bank_exercise.testpaper_practice: 试卷练习
 item_bank_exercise.testpaper_practice.tip: 试卷练习支持评测模式，在答题结束后统一反馈。
 item_bank_exercise.testpaper_practice.open: 启用试卷练习
@@ -1261,9 +1262,9 @@ item_bank_exercise.chapter_exercise.item: 项
 item_bank_exercise.chapter_exercise.batch.release: 批量发布
 item_bank_exercise.chapter_exercise.batch.cancellation: 批量取消
 item_bank_exercise.chapter_exercise.batch.num.clear: 清除
-item_bank_exercise.chapter_exercise.empty: 什么都没有，快去开启章节练习吧
+item_bank_exercise.chapter_exercise.empty: 暂无内容，请先启用题库练习。
 item_bank_exercise.assessment_exercise.empty: 什么都没有，快去开启试卷练习吧
-item_bank_exercise.chapter_exercise.info: 章节练习依据“题目分类管理”的设置。按层级目录向学员提供刷题练习
+item_bank_exercise.chapter_exercise.info: 根据「题目分类管理」的设置，按目录层级向学员提供刷题练习。
 item_bank_exercise.marketing_setup.no_permission_tips: 抱歉，您无权管理题库练习基础设置，如有需要请联系网站管理员！
 item_bank_exercise.marketing_setup.setup.can_join.tips: 关闭后，学员自己无法加入，需要由老师手动添加学员。
 item_bank_exercise.marketing_setup.rule.expiry_date.first_publish_tips: 变更学习有效期，仅对修改后新增的学员有效
@@ -1282,6 +1283,7 @@ item_bank_exercise.continue.back-btn: 返回章节目录
 
 
 course.testpaper_check: 试卷批阅
+course.testpaper_check.student_search_placeholder: 请输入学员名/真实姓名
 course.testpaper_check.no_permission_tips: 当前用户不是本课程教师，没有批阅试卷的权限。
 course.testpaper_check.empty: 暂无数据
 course.testpaper_check.tips: 暂无相关内容
@@ -2303,6 +2305,7 @@ course.plan_task.activity_manage.testpaper.pass: 分数达标
 course.plan_task.activity_manage.testpaper.score_pass: 考试合格
 course.plan_task.activity_manage.homework.score_pass: 作业合格
 course.plan_task.activity_manage.testpaper.finish_tip: 提示：若任务完成条件选择了“考试合格”，则学员的考试分数必须达到上一步中设置的“合格分数”，才能完成此任务。
+course.plan_task.activity_manage.testpaper.advanced_settings: 高级设置
 course.plan_task.activity_manage.testpaper.not_start_tips: 考试未开始
 course.plan_task.activity_manage.testpaper.end_tips: 考试已结束
 course.plan_task.activity_manage.testpaper.start_time_tips: 开考时间
@@ -2970,7 +2973,7 @@ classroom.course_tips: >
   若%name%课程被移除，则该课程内所有学习数据将被清空。
 classroom.total_price: 共计
 classroom.course_empty: 赶紧添加课程吧！
-classroom.student_placeholder: 请输入用户名/邮箱/手机号
+classroom.student_placeholder: 请输入学员名/真实姓名/邮箱/手机号
 classroom.add_student_tips: 只能添加系统中已注册的用户
 classroom.buy_price_label: 购买价格
 classroom.username: 用户名
@@ -3036,8 +3039,8 @@ classroom.set_assistant_tip: 仅能添加本班级学员
 user.login.account_type_label: 邮箱/手机/用户名
 user.login.content_title: 登录
 user.login.login_link: 登录
-user.login.page_title: 登录帐号
-user.login.account_label: 帐号
+user.login.page_title: 登录账号
+user.login.account_label: 账号
 user.login.account_placeholder: 邮箱/手机/用户名
 user.login.password_label: 密码
 user.login.password_placeholder: 密码
@@ -3045,9 +3048,9 @@ user.login.remember_me: 记住密码
 user.login.submit_button: 登录
 user.login.submiting_tips: 正在登录
 user.login.find_password: 找回密码
-user.login.ask_register: 还没有注册帐号？
+user.login.ask_register: 还没有注册账号？
 user.login.go_register: 立即注册
-user.login.login_account: 登录帐号
+user.login.login_account: 登录账号
 user.fields.fan_empty: 无粉丝
 user.fields.following_empty: 无关注的人
 
@@ -3057,25 +3060,25 @@ user.login.sts_discovery_wait: 认证中…
 user.login.sts_discovery_success: 人脸识别认证成功!
 user.login.sts_discovery_failed: 人脸识别认证失败!
 user.login.sts_discovery_again: 重新认证
-user.login.sts_discovery_tip: 为保证帐号安全，请打开微信或APP，扫一扫二维码完成人脸识别认证。
+user.login.sts_discovery_tip: 为保证账号安全，请打开微信或APP，扫一扫二维码完成人脸识别认证。
 user.login.sts_discovery_more_fail_first_tip: 人脸识别多次认证不通过，
 user.login.sts_discovery_more_fail_second_tip: 请改用其他方式认证或联系管理员!
 user.login.sts_qrcode_invalid: 二维码已失效
 user.login.sts_qrcode.refresh: 点击刷新
 
 #用户绑定
-user.bind.bind_choose_btn: 绑定新帐号
+user.bind.bind_choose_btn: 绑定新账号
 user.bind.confirm_bind_btn: 确认绑定
 user.bind.email_or_mobile_hint: 请填写在%name%注册时填写的Email地址/手机号码
 user.bind.email_hint: 请填写在%name%注册时填写的Email地址
 user.bind.email: Email地址
 user.bind.email_or_mobile: Email / 手机
-user.bind.bind_change_btn: 绑定已有帐号
+user.bind.bind_change_btn: 绑定已有账号
 user.bind.password_label: 密码
-user.bind.bind_change_label: 绑定已有帐号
+user.bind.bind_change_label: 绑定已有账号
 user.bind.bind_user_not_exist: '绑定的用户不存在，请重新选择。'
-user.bind.unaudited: '抱歉！暂时无法通过第三方帐号登录。原因：%name%登录连接的审核还未通过。'
-user.bind.error: '抱歉！暂时无法通过第三方帐号登录。原因：%message%'
+user.bind.unaudited: '抱歉！暂时无法通过第三方账号登录。原因：%name%登录连接的审核还未通过。'
+user.bind.error: '抱歉！暂时无法通过第三方账号登录。原因：%message%'
 
 # 用户注册
 user.register: 注册
@@ -3095,17 +3098,18 @@ user.register.last_step: 注册还需一步
 user.register.last_step_tips: 仅需一步，完善资料，让我们更好的为你服务！
 user.register.email_sending: 正在发送注册验证邮件，请稍等...
 user.register.verify_email: >
-  注册确认信已经发到你的邮箱<strong>%email%</strong>，你需要点击邮件中的确认链接来完成邮箱验证，验证后才可以登录．
+  注册确认信已发送至 %email%。请点击邮件中的确认链接，完成验证后即可登录。
 user.register.success: 注册成功
 user.register.send_email_tips: 正在发送注册验证邮件，请稍等...
 user.register.email_verify_tips: >
-  注册确认信已经发到你的邮箱<strong>%email%</strong>，你需要点击邮件中的确认链接来完成邮箱验证。
+  注册确认信已发送至 %email%。请点击邮件中的确认链接完成邮箱验证。
 user.register.email_verify.failed: 邮箱验证失败
 user.register.email_verify.address_overdue: 验证地址已过期！
 user.register.email_verify.success: 邮箱验证成功
 user.register.email_verify.jump_tips: >
   正在跳转到首页...<a id="jump-btn" href="%homepage%" class="mll"> &raquo; 点此直接进入</a>
 user.register.receive_email_btn: 登录邮箱查收邮件
+user.email.check_inbox_manually: 请打开您常用的邮箱网站或邮件客户端查收邮件。
 user.register.not_receive_email_tips: >
   <h5>没有收到确认信怎么办？</h5>
   <ul>
@@ -3135,20 +3139,20 @@ user.register.reset_email.input_placeholder: 请输入网校密码
 user.register.reset_email.display: 网校密码
 user.register.reset_email.new_email: '新邮箱地址:'
 user.register.reset_email.new_email_tips: 请输入新的邮箱地址
-user.register.login_account: 登录帐号
-user.register.register_account: 注册帐号
+user.register.login_account: 登录账号
+user.register.register_account: 注册账号
 user.register.system_close_tips: 系统暂时关闭注册，请联系管理员
 user.register.register_through_inviter: >
   您正在通过<span class="color-gray mhs">%inviteUser%</span>的邀请注册。
 user.register.input_sms_code_tips: 请输入验证码
-user.register.page_title: 注册帐号
+user.register.page_title: 注册账号
 user.register.account_with_email_label: 邮箱
 user.register.account_with_sms_code_label: 验证码
-user.register.account_with_email_placeholder: 填写你常用的邮箱作为登录帐号
+user.register.account_with_email_placeholder: 填写你常用的邮箱作为登录账号
 user.register.account_with_mobile_label: 手机
-user.register.account_with_mobile_placeholder: 填写你常用的手机号码作为登录帐号
+user.register.account_with_mobile_placeholder: 填写你常用的手机号码作为登录账号
 user.register.account_with_mobile_or_email_label: 手机/邮箱
-user.register.account_with_mobile_or_email_placeholder: 填写你常用的邮箱或手机号码作为登录帐号
+user.register.account_with_mobile_or_email_placeholder: 填写你常用的邮箱或手机号码作为登录账号
 user.register.username_label: 用户名
 user.register.username_label_placeholder: 中、英文均可，最长18个英文或9个汉字
 user.register.password_label: 密码
@@ -3158,7 +3162,7 @@ user.register.invite_code_placeholder: 如果您有邀请码，请填写您的�
 user.register.i_agree: 我已阅读并同意
 user.register.terms: 服务协议
 user.register.submit_button: 注册
-user.register.register_btn: 注册帐号
+user.register.register_btn: 注册账号
 user.register.nickname_hint: 用户名最长18个英文或者9个汉字
 user.register.email_label: 邮箱地址
 user.register.get_user_avatar_tips: 自动获取头像失败，请稍后在自行上传头像
@@ -3179,22 +3183,22 @@ user.oauth.login_by_email: 邮箱
 user.oauth.login_by_mobile: 手机
 user.oauth.login_by_mobile_or_email: 手机/邮箱
 user.oauth.login_by_mobile_or_email_tip: 手机或邮箱
-user.oauth.bind_account: 绑定帐号
-user.oauth.bind_account.tip: 为获取更优质服务，请绑定您的%accountType%帐号
+user.oauth.bind_account: 绑定账号
+user.oauth.bind_account.tip: 为获取更优质服务，请绑定您的%accountType%账号
 user.oauth.validate_password: 验证密码
-user.oauth.bind_success: 帐号绑定成功
+user.oauth.bind_success: 账号绑定成功
 user.oauth.bind_account_success: 绑定成功
-user.oauth.web_account_password: 网校帐号密码
+user.oauth.web_account_password: 网校账号密码
 user.oauth.binding_web_user: 正在绑定网校用户
 user.oauth.bind_account_and_go_continue: 绑定并继续
-user.oauth.bind_other_account: 绑定其他帐号？
-user.oauth.bind_existed_account: 绑定已有帐号？
-user.oauth.bind_error.bind_by_other: 该帐号已被绑定
+user.oauth.bind_other_account: 绑定其他账号？
+user.oauth.bind_existed_account: 绑定已有账号？
+user.oauth.bind_error.bind_by_other: 该账号已被绑定
 user.oauth.register.nickname_placeholder: 最长 18 个英文或 9 个汉字
 user.oauth.register.password__placeholder: 请输入密码
 user.oauth.register.password_tip: 请设置8-32位包含字母大小写、数字、符号四种字符组合成的密码
-user.oauth.register_account_by_ways: 使用%accountType%创建帐号
-user.oauth.register_account.binding_account_by_email: 关联已有邮箱帐号
+user.oauth.register_account_by_ways: 使用%accountType%创建账号
+user.oauth.register_account.binding_account_by_email: 关联已有邮箱账号
 user.oauth.register_account.binding_account_by_mobile: 绑定手机号
 user.oauth.register.confirm_password_label: 确认密码
 user.oauth.register.confirm_password_placeholder: 再次输入密码
@@ -3202,9 +3206,9 @@ user.oauth.register.input_sms_code_tips: 输入验证码
 user.oauth.register.input_sms_code_placeholder: 请输入短信验证码
 user.oauth.register.send_sms: 发送验证
 user.oauth.register.input_captcha_code_placeholder: 请输入右侧图形验证码
-user.oauth.register_account: 创建帐号
+user.oauth.register_account: 创建账号
 user.oauth.register_success: 注册成功
-user.oauth.register_account_success: 帐号注册成功
+user.oauth.register_account_success: 账号注册成功
 user.oauth.page.closed: 秒后该页面自动关闭
 user.oauth.register.closed: 注册已关闭，请联系管理员
 
@@ -3238,12 +3242,12 @@ user.settings.profile.save_avatar: 保存头像
 user.settings.profile.save_qrcode: 保存二维码
 
 # 个人设置模块-安全设置
-user.settings.security.setup_account: 设置帐号
+user.settings.security.setup_account: 设置账号
 user.settings.security.save_username_tips: 用户名一旦保存，就不能再修改了
 user.settings.security.setup_login_password: 设置登录密码
-user.settings.security.safety_tips: 为了帐号的安全以及更好的使用体验，请设置以下信息。
-user.settings.security.no_more_setup_tips: 该帐号已经设置过Email地址和用户名，不能再次设置！
-user.settings.security.setup_login_password.failed_tips: 该帐号已经设置过密码，不能再次设置！
+user.settings.security.safety_tips: 为了账号的安全以及更好的使用体验，请设置以下信息。
+user.settings.security.no_more_setup_tips: 该账号已经设置过Email地址和用户名，不能再次设置！
+user.settings.security.setup_login_password.failed_tips: 该账号已经设置过密码，不能再次设置！
 user.settings.security.sms_code: 短信验证码
 user.settings.security.sms_code_tips: 输入短信验证码
 user.settings.security.get_sms_code_btn: 获取验证码
@@ -3265,14 +3269,49 @@ user.settings.security.level: 安全等级
 user.settings.security.high_level: 高
 user.settings.security.middle_level: 中
 user.settings.security.low_level: 低
-user.settings.security.mobile_bind_daily_tips: 网信办规定，互联网注册用户要提供基于移动电话号码等的真实身份，为了您的帐号安全，请绑定手机号。
-user.settings.security.login_password_tips: 经常更改密码有助于保护您的帐号安全
+user.settings.security.mobile_bind_daily_tips: 网信办规定，互联网注册用户要提供基于移动电话号码等的真实身份，为了您的账号安全，请绑定手机号。
+user.settings.security.login_password_tips: 经常更改密码有助于保护您的账号安全
 user.settings.security.pay_password_tips: 用于支付时的二次密码校验，加强账户安全性
 user.settings.security.questions: 安全问题
-user.settings.security.questions_tips: 设置安全问题，保护帐号密码安全，也可用于找回支付密码
+user.settings.security.questions_tips: 设置安全问题，保护账号密码安全，也可用于找回支付密码
 user.settings.security.mobile_bind: 手机绑定
 user.settings.security.mobile_bind_tips: 增加登录、支付时的安全性，同时还可用于找回登录密码和支付密码
 user.settings.security.email_setting_tips: 可用于找回登录密码
+user.settings.security.destroy_account.title: 账户注销
+user.settings.security.destroy_account.tips: 申请注销后将进入管理员审核，审核通过后账号将被注销。
+user.settings.security.destroy_account.audit_tips: 注销申请已提交，请等待管理员审核。
+user.settings.security.destroy_account.rejected_tips: 上次申请未通过
+user.settings.security.destroy_account.apply_btn: 申请注销
+user.settings.security.destroy_account.cancel_btn: 取消申请
+user.settings.security.destroy_account.audit_status: 审核中
+user.settings.security.destroy_account.rejected_status: 已拒绝
+user.settings.security.destroy_account.cancel_confirm_title: 取消注销申请
+user.settings.security.destroy_account.cancel_confirm_content: 确定要取消当前账号注销申请吗？
+user.settings.security.destroy_account.cancel_success: 注销申请已取消。
+user.settings.security.destroy_account.step_notice: 明确条款
+user.settings.security.destroy_account.step_reason: 注销理由
+user.settings.security.destroy_account.notice_title: 温馨提示
+user.settings.security.destroy_account.notice_intro: 账号注销是不可逆的操作，在开始操作前，请仔细阅读以下内容：
+user.settings.security.destroy_account.notice_asset: 1、进行账号注销，代表您自愿放弃平台上的虚拟资产（包含但不限于虚拟币、已购买的课程和班级、会员权益、优惠券、学习卡、积分、分销佣金、分享有礼佣金等）。
+user.settings.security.destroy_account.notice_after: 2、账号注销后，您的用户名、手机号、邮箱将被释放（可用于创建新账号）；第三方账号将自动解除绑定；您在平台上留下的任何内容和信息将无法找回，请在开始操作前自行备份本账号相关的信息和数据。
+user.settings.security.destroy_account.notice_responsibility: 3、注销账号并不代表本账号注销前的行为和相关责任得到豁免或减轻。
+user.settings.security.destroy_account.agree_tips: 我已了解并同意《账号注销协议》
+user.settings.security.destroy_account.reason_title: 您为何要注销账号？
+user.settings.security.destroy_account.reason_mobile: 释放手机号
+user.settings.security.destroy_account.reason_email: 释放邮箱
+user.settings.security.destroy_account.reason_extra_account: 这是个多余的账号
+user.settings.security.destroy_account.reason_other: 其他
+user.settings.security.destroy_account.reason_detail: 补充说明
+user.settings.security.destroy_account.reason_detail_placeholder: 请在此补充您注销账号的理由。
+user.settings.security.destroy_account.reason_required: 请选择注销理由
+user.settings.security.destroy_account.reason_detail_required: 请补充注销账号的理由
+user.settings.security.destroy_account.current_password: 当前账号密码
+user.settings.security.destroy_account.current_password_placeholder: 请输入当前账号密码
+user.settings.security.destroy_account.current_password_required: 请输入当前账号密码
+user.settings.security.destroy_account.submit_btn: 申请注销
+user.settings.security.destroy_account.apply_success: 注销申请已提交，请等待管理员审核。
+user.settings.security.destroy_account.audit_record_exist: 您已有审核中的注销申请，请勿重复提交。
+user.settings.security.destroy_account.password_not_set: 请先设置登录密码后再申请注销。
 user.settings.security.password_modify: 密码修改
 user.settings.security.password_modify.content_title: 安全设置
 user.settings.security.password_modify.bread_crumbs: >
@@ -3289,8 +3328,8 @@ user.settings.security.password_modify.incorrect_password: 当前密码不正确
 user.settings.security.password_modify.success: 当前密码不正确，请重试！
 
 user.settings.security.no_password_tips: >
-  <p>当前帐号从第三方帐号直接登录时创建，尚未设置密码。</p>
-  <p>为了帐号的安全，请通过邮箱找回密码的方式，重设密码！</p>
+  <p>当前账号从第三方账号直接登录时创建，尚未设置密码。</p>
+  <p>为了账号的安全，请通过邮箱找回密码的方式，重设密码！</p>
   <p><a href="%passwordResetUrl%" class='btn cd-btn cd-btn-primary'>现在就去重设密码</a></p>
 user.settings.security.password_reset: 重设密码
 user.settings.security.password_reset.content_title: 重设密码
@@ -3375,10 +3414,10 @@ user.settings.security.mobile_bind.bread_crumbs: >
   <li class="active">手机号码绑定</li>
 user.settings.security.mobile_bind.success: 手机绑定成功
 user.settings.security.mobile_bind.fail: 手机绑定失败
-user.settings.security.oauth_bind.success: 帐号绑定成功
-user.settings.security.oauth_bind.exist_account: 该第三方帐号已经被其他帐号绑定，不能重复绑定。
+user.settings.security.oauth_bind.success: 账号绑定成功
+user.settings.security.oauth_bind.exist_account: 该第三方账号已经被其他账号绑定，不能重复绑定。
 user.settings.security.oauth_bind.authentication_fail: 授权失败，请重试绑定。
-user.settings.security.oauth_bind.duplicate_bind: 您已经绑定了该第三方网站的帐号，不能重复绑定。
+user.settings.security.oauth_bind.duplicate_bind: 您已经绑定了该第三方网站的账号，不能重复绑定。
 user.settings.security.oauth_bind.state.authentication_fail: 令牌校验失败。
 
 # 个人设置模块-基础信息
@@ -3410,7 +3449,7 @@ user.settings.verification.approving_content_tips: 申请已提交，请耐心�
 user.settings.verification.approved_title_tips: 已实名认证
 user.settings.verification.approved_content_tips: 认证通过后实名信息无法修改
 
-user.settings.verification.unapprove_tips: 为保护您的帐号安全、获得更好的服务，请尽快完成实名认证。
+user.settings.verification.unapprove_tips: 为保护您的账号安全、获得更好的服务，请尽快完成实名认证。
 user.settings.verification.approve_failed_tips: 审核未通过，请重新上传身份证图片并保证画面清晰。
 user.settings.verification.approve_failed_reason_tips: 审核未通过，原因是：%reason%。请修改信息后重新认证。
 user.settings.verification.notice: 认证须知
@@ -5081,6 +5120,7 @@ course.member.course.exit_btn: 退出课程
 course.member.classroom_member.exit_btn: 退出
 course.member.classroom_member.classroom_exit_btn: 退出班级
 course.member.operation.quit_deadline_reach: 达到有效期，退出课程
+course.member.operation.reason.validity_expired: 有效期到期
 course.member.operation.admin_remove_course_student: 老师手动移除学员
 course.member.operation.reason.join_classroom: 用户加入班级，自动加入班级课程
 course.member.course.expiry_start_date_tips: 学习时间未到，无法学习%taskName%，请在学习有效期内进行学习~
@@ -6784,7 +6824,8 @@ admin.operation_certificate.template.certificate.empty_recipient_hint: 注：如
 admin.operation_certificate.template.certificate.content: 证书正文
 admin.operation_certificate.template.certificate.content.default.course: 由于你【$courseName$】课程中表现优秀，最终完成课程并通过考核，特颁发此证书！
 admin.operation_certificate.template.certificate.content.default.classroom: 由于你在【$classroomName$】班级中表现优秀，最终完成课程并通过考核，特颁发此证书！
-admin.operation_certificate.template.certificate.content_hint: 可选填，支持添加 姓名：$name$ 用户名：$username$ 身份证：$idcard$
+admin.operation_certificate.template.certificate.content_hint: 可选填，支持添加 姓名：$name$ 用户名：$username$ 身份证：$idcard$ 公司：$company$
+admin.operation_certificate.template.certificate.format_hint: '仅使用 <br> 换行，直接回车不换行；<medium>中字文字</medium> 显示为正文的 80% 字号；<small>小字文字</small> 显示为正文的 60% 字号。仅支持这三种标签，不支持标签属性。'
 admin.operation_certificate.template.certificate.content_hint.course: 课程名称：$courseName$
 admin.operation_certificate.template.certificate.content_hint.classroom: 班级名称：$classroomName$
 admin.operation_certificate.template.certificate.qrcode: 证书验证二维码
@@ -6926,6 +6967,9 @@ admin.user.manage.form.role_option.default: --所有角色--
 admin.user.manage.form.user_type_option.default: --注册来源--
 admin.user.manage.form.user_status_option.default: --学员状态--
 admin.user.manage.form.staff_status_option.default: --员工状态--
+admin.user.manage.form.staff_status_option.all: 全部
+admin.user.manage.form.staff_status_option.locked: 封禁
+admin.user.manage.form.staff_status_option.unlock: 未封禁
 plugin.admin.user.manage.form.user_export_btn: 导出搜索结果
 plugin.admin.user.manage.form.user_student_export_btn: 导出搜索结果
 plugin.admin.user.manage.form.user_staff_export_btn: 导出员工数据
@@ -7115,7 +7159,7 @@ admin.course_review.classroom_deleted: %classroomName%已删除
 
 # 教育云
 admin.edu_cloud: 教育云
-admin.edu_cloud.register: 没有帐号? 去注册
+admin.edu_cloud.register: 没有账号? 去注册
 admin.edu_cloud.project: 项目
 admin.edu_cloud.content: 内容
 admin.edu_cloud.operation: 操作
@@ -7271,6 +7315,13 @@ admin.edu_cloud.edu_video.finger_print_opacity_tips: 请输入0～1之间的一�
 admin.edu_cloud.edu_video.enable_hls_encryption_plus: 云视频防盗增强
 admin.edu_cloud.edu_video.enable_hls_encryption_plus_tips: 开启后，云视频防盗进一步增强，移动端网页版仅允许在钉钉/飞书/微信/企业微信的内置浏览器中播放，其他手机浏览器无法播放，系统会引导用户使用APP观看。
 admin.edu_cloud.edu_video.enable_hls_encryption_plus_upgrade_tips: 开启后，云视频防盗效果进一步提升，但视频将无法在微信外的其他手机浏览器中播放，系统会引导用户使用微信或App观看。
+admin.edu_cloud.edu_video.ua_blacklist: 云视频播放黑名单
+admin.edu_cloud.edu_video.ua_blacklist_switch_tips: 开启后，命中黑名单的PC及移动端网页浏览器将无法播放云视频。黑名单优先于内置浏览器白名单。
+admin.edu_cloud.edu_video.ua_blacklist_placeholder: 每行一个User-Agent关键字，例如：MicroMessenger
+admin.edu_cloud.edu_video.ua_blacklist_tips: 每行填写一个User-Agent关键字，不区分大小写，不支持正则表达式和通配符。最多100条，每条最多200个字符。
+admin.edu_cloud.edu_video.ua_blacklist_validate: User-Agent黑名单最多100条，每条最多200个字符
+admin.edu_cloud.edu_video.ua_blacklist_item_too_long: User-Agent黑名单每条最多200个字符
+admin.edu_cloud.edu_video.ua_blacklist_too_many: User-Agent黑名单最多100条
 admin.edu_cloud.edu_video.buy_flow_tips: >
   开通流量年包，视频流量更划算。<a class="" href="%bugUrl%" target="_blank">什么是流量年包？</a>
 admin.edu_cloud.edu_video.start_buy: >
@@ -7835,7 +7886,7 @@ admin.user_auth.Protection.low.Verification_code.mobile.tip1: 手机注册首次
 admin.user_auth.Protection.low.Verification_code.mobile.tip2: 60分钟内，同一IP地址第二次获取短信验证码时，须要完成安全验证。
 admin.user_auth.Protection.middle.30_times: 同一IP24小时內只能注册30次。
 admin.user_auth.Protection.high.10_times: 同一IP24小时內只能注册10次。
-admin.user_auth.Protection.high.sign_up_count: 同一IP1小时內只能注册1个帐号。
+admin.user_auth.Protection.high.sign_up_count: 同一IP1小时內只能注册1个账号。
 admin.user_auth.Protection.high.Verification_code.mobile: 手机注册获取短信验证码时须要完成安全验证。
 
 admin.user_auth.Setup_welcome_message: 欢迎信息设置
@@ -7876,14 +7927,14 @@ admin.login_connect.user_mobile_bind_setting: 绑定手机号实名
 admin.login_connect.mobile_bind.constraint: 强制绑定
 admin.login_connect.mobile_bind.option: 非强制绑定
 admin.login_connect.mobile_bind.close: 不绑定
-admin.login_connect.mobile_bind.constraint_tip: 选择强制绑定后，未绑定手机号的帐号需强制绑定手机号，不可跳过<br><span style="color:red">一个手机号只能绑定一个帐号</span>
-admin.login_connect.mobile_bind.option_tip: 选择非强制绑定后，未绑定手机号的帐号引导绑定手机号，可跳过，<span style="color:red">不符合法律规定，请谨慎选择</span>
-admin.login_connect.mobile_bind.close_tip: 选择不绑定手机号后，未绑定手机号的帐号登录不会弹出绑定手机号，<span style="color:red">不符合法律规定，请谨慎选择</span>
+admin.login_connect.mobile_bind.constraint_tip: 选择强制绑定后，未绑定手机号的账号需强制绑定手机号，不可跳过<br><span style="color:red">一个手机号只能绑定一个账号</span>
+admin.login_connect.mobile_bind.option_tip: 选择非强制绑定后，未绑定手机号的账号引导绑定手机号，可跳过，<span style="color:red">不符合法律规定，请谨慎选择</span>
+admin.login_connect.mobile_bind.close_tip: 选择不绑定手机号后，未绑定手机号的账号登录不会弹出绑定手机号，<span style="color:red">不符合法律规定，请谨慎选择</span>
 admin.login_connect.User_login_restrictions: 用户登录限制
 admin.login_connect.client_login_restrictions: 设备终端登录限制
 admin.login_connect.closed: 关闭
 admin.login_connect.open: 开启
-admin.login_connect.User_login_restrictions.help_block: 开启后同一帐号只能在一处（同一IP下使用一个浏览器）进行登录
+admin.login_connect.User_login_restrictions.help_block: 开启后同一账号只能在一处（同一IP下使用一个浏览器）进行登录
 admin.login_connect.client_login_restrictions.help_block: 开启后，相同类型的设备一个账号同时只能在一个设备上登录，设备包括APP和WEB
 admin.login_connect.Third_party_login: 第三方登录
 admin.login_connect.Third_party_login.help_block: 开启后，登录时用户连续多次输入错误密码时暂时封禁用户,此功能不影响admin手动永久封禁用户
@@ -7895,6 +7946,9 @@ admin.login_connect.User_login_protection.some_IP_enter_wrong_password.banned: �
 admin.login_connect.User_login_protection.after: 经过
 admin.login_connect.User_login_captcha: 用户登录验证码设置
 admin.login_connect.User_login_captcha.help_block: 开启后，用户登录时需要拖动验证码校验；如果切换为"手机快捷登录"，则一直需要拖动验证码
+admin.login_connect.forbid_foreign_ip_login: 禁止海外IP登录管理后台
+admin.login_connect.forbid_foreign_ip_login.help_block: 开启后，来自海外IP将无法登录管理后台，以提高管理员账号的安全性
+admin.login_connect.forbid_foreign_ip_login.error: 该系统当前仅对部分地区开放使用。
 admin.login_connect.student_weak_password_check.button: 学员登录时，弱密码检测
 admin.login_connect.student_weak_password_check.help_block: >
   开启后，学员登录时，若发现学员使用的是弱密码，会强制要求用户修改为强密码。<br> 
@@ -7904,7 +7958,7 @@ admin.login_connect.weixinmob.frist.help_block: 开通后，支持使用微信�
 admin.login_connect.weixinmob.help_block: >
   如何开通：
   1.一个已认证的<a target="_blank" href="https://mp.weixin.qq.com">微信服务号</a>；
-  2.一个已认证的<a target="_blank" href="https://open.weixin.qq.com">微信开放平台</a>帐号；
+  2.一个已认证的<a target="_blank" href="https://open.weixin.qq.com">微信开放平台</a>账号；
   3.服务号绑定到<a target="_blank" href="https://open.weixin.qq.com">微信开放平台</a>。
 admin.login_connect.weixin.help_block: >
   请先到
@@ -7915,7 +7969,7 @@ admin.login_connect.other.apply_btn: 申请
 admin.login_connect.other.qq.help_btn: 接入帮助
 admin.login_connect.other.qq.help_title: 接入帮助：
 admin.login_connect.other.qq.data_content: >
-  1.你的QQ开放平台帐号认证度（个人信息完善）要达到75%，才能创建应用在网站设置第三方登录；<br>
+  1.你的QQ开放平台账号认证度（个人信息完善）要达到75%，才能创建应用在网站设置第三方登录；<br>
   2.需填写的回调地址为：<br><a><span class='text-danger'>XXX</span>/login/bind/qq/callback;<span class='text-danger'>XXX</span>/settings/bind/qq/callback</a><br>，<span class='text-danger'>XXX</span>为你的ES系统网址。例如，气球鱼学院的回调地址填写为：http://www.qiqiuyu.com/login/bind/qq/callback;http://www.qiqiuyu.com/settings<br>/bind/qq/callback；网址一定要有www哦；<br>
   3.QQ的按钮，在开放平台你的个人信息中，找到ID和key，填写到edusoho后台，开启ID上方的QQ登录。<br>如果QQ接入审核失败，提示“登录按钮位置不对”，请检查ES后台【系统】【用户设置】【登录】，开启第三方登录以及开启QQ登录。
 admin.login_connect.type.weixinweb.help_block: >
@@ -7927,7 +7981,7 @@ admin.login_connect.type.weibo.help_block: 最后一步,请在底部输入登录
 admin.login_connect.verifcation_loging_interface: 登录接口验证代码
 admin.login_connect.verifcation_code: 验证代码
 admin.login_connect.verifcation_code.help_block: 在申请第三方登录接口时，会要求验证您的网站域名。请把相关验证代码粘到此处，然后提交保存。
-admin.user_center.admin_sync_btn: 管理员帐号同步
+admin.user_center.admin_sync_btn: 管理员账号同步
 admin.user_fields.add_field_btn: 添加字段
 admin.user_fields.customer_fields_setting: 自定义字段设置
 admin.user_fields.fields_title: 字段名称
@@ -8248,11 +8302,14 @@ admin.magic_setting.cloud_search: 是否开启云搜索业务
 admin.magic_setting.ios_buy_disable: 是否关闭iOS购买功能
 admin.magic_setting.ios_vip_close: 是否关闭iOS会员模块
 admin.magic_setting.ios_exchange_coupon_close: 是否关闭IOS兑换卡券功能
+admin.magic_setting.enable_app_version_limit: 是否APP版本号限制
+admin.magic_setting.ios_app_min_version: IOS APP最低版本
+admin.magic_setting.android_app_min_version: 安卓 APP最低版本
 admin.magic_setting.export_limit: 订单单次导出数量
 admin.magic_setting.export_allow_count: 订单导出允许的最大数量
 admin.magic_setting.enable_org: 是否开启组织机构
 admin.magic_setting.quick_pay: 是否显示快捷支付
-admin.magic_setting.login_limit: 帐号同时登录下线设置
+admin.magic_setting.login_limit: 账号同时登录下线设置
 admin.magic_setting.file_single_size_limit: 单个文件设置上传大小
 admin.magic_setting.file_single_size_limit_tip: M为单位，目前仅用于富文本文件上传
 admin.magic_setting.learn_time_sec: 学习时长上报周期
@@ -8268,6 +8325,8 @@ admin.magic_setting.security_video_player: 安全播放器开关
 admin.magic_setting.enable_marketing_mall_alpha_test: 商城内测开关
 admin.magic_setting.enable_marketing_mall_license: 商业授权开关
 admin.magic_setting.enable_cache_video_on_playing: 边播边缓存开关
+admin.magic_setting.teacher_view_student_mobile: 允许教师查看学员完整手机号
+admin.magic_setting.teacher_view_student_mobile_tip: 默认开启，关闭后教师仅能查看脱敏手机号，管理员仍可查看完整手机号
 
 admin.magic_setting.one_for_open: 1为启用
 admin.magic_setting.one_for_close: 1为关闭
@@ -8489,15 +8548,15 @@ admin.system_log.ip: IP地址
 admin.system_log.log_num: 共 <strong class="inflow-num">%itemCount%</strong> 条数据
 admin.system_log.show_system_user: 是否显示系统用户
 
-# 管理员帐号同步
-admin.admin_sync.content_title: 管理员帐号同步
+# 管理员账号同步
+admin.admin_sync.content_title: 管理员账号同步
 admin.admin_sync.tips: >
   <p><strong>注意事项：</strong></p>
-  <p>同步管理帐号，是将用户中心%centerName%的管理员帐号的用户名、Email、密码，覆盖掉EduoSoho中您<strong>当前登录</strong>的管理帐号。<br>每个帐号只能同步一次。</p>
+  <p>同步管理账号，是将用户中心%centerName%的管理员账号的用户名、Email、密码，覆盖掉EduoSoho中您<strong>当前登录</strong>的管理账号。<br>每个账号只能同步一次。</p>
 admin.admin_sync.username: 管理员用户名
 admin.admin_sync.password: 管理员密码
 admin.admin_sync.sync_btn: 同步
-admin.admin_sync.sync_tips: 该管理员帐号已同步，无需再同步。
+admin.admin_sync.sync_tips: 该管理员账号已同步，无需再同步。
 
 # CDN
 admin.cdn.content_title: 设置
@@ -8733,7 +8792,7 @@ admin.payment_setting.open_help.tips: 提示：请按需选择开启支付方式
 admin.payment_setting.close_help.tips: 提示：关闭支付功能将导致网校用户无法购买商品。
 admin.payment_setting.alipay: 支付宝
 admin.payment_setting.pay_disabled_tips: 支付关闭时的提示信息
-admin.payment_setting.payment_hint: 开启后，网站收入将自动到达配置的支付宝、微信支付或网银帐号中。
+admin.payment_setting.payment_hint: 开启后，网站收入将自动到达配置的支付宝、微信支付或网银账号中。
 admin.payment_setting.payment: 支付功能
 admin.payment_setting.api_status: 接口状态
 admin.payment_setting.api_open: 已开启
@@ -8770,7 +8829,7 @@ admin.payment_setting.heepay_tips: 因汇付宝公司事务引起网银支付申
 
 admin.payment_setting.llpay: 连连支付-RSA加密
 admin.payment_setting.llpay_api_application_word: 下载接口申请说明文档
-admin.payment_setting.llpay_key: 商户帐号
+admin.payment_setting.llpay_key: 商户账号
 admin.payment_setting.llpay_secret: 商户平台Key
 admin.payment_setting.llpay_public_key: 公钥
 admin.payment_setting.llpay_private_key: 密钥
@@ -9245,7 +9304,7 @@ notification.discount.reject: 您的打折活动%discount%，未通过管理员�
 notification.discount.pass: 您的打折活动%discount%，已通过管理员审核。
 notification.question.post_create: %who% 在 %thread% 回答了你
 notification.question.post_ask: %who% 在 %thread% 追问了你
-notification.destroy-account.reject: %who%，您的帐号注销申请审核未通过，理由：%reason%。
+notification.destroy-account.reject: %who%，您的账号注销申请审核未通过，理由：%reason%。
 
 
 notification.group-profile.chownout: 您的小组 %group% 被管理员转移给了用户 %who%。
@@ -9582,7 +9641,7 @@ log.module.mobile: 手机客户端
 log.module.wap: 微网校
 log.module.push: 推送
 log.module.question_bank: 题库
-log.module.destroy_account_record: 帐号注销
+log.module.destroy_account_record: 账号注销
 log.module.item_bank_exercise: 题库练习
 log.module.multi_class_assistant: 班课助教
 log.module.multi_class: 班课
@@ -9854,9 +9913,9 @@ log.action.question_bank.update_category: 更新题库分类
 log.action.question_bank.delete_question: 删除题库题目
 log.action.question_bank.sort_question_category: 题库分类排序
 log.action.question_bank.edit_testpaper: 编辑试卷
-log.action.destroy_account_record.create: 申请注销帐号
-log.action.destroy_account_record.pass: 通过注销帐号申请
-log.action.destroy_account_record.reject: 拒绝注销帐号申请
+log.action.destroy_account_record.create: 申请注销账号
+log.action.destroy_account_record.pass: 通过注销账号申请
+log.action.destroy_account_record.reject: 拒绝注销账号申请
 log.action.item_bank_exercise.add_student: 添加学员
 log.action.item_bank_exercise.remove_student: 移除学员
 log.action.item_bank_exercise.delete_exercise: 删除题库练习
@@ -9880,9 +9939,9 @@ log.action.template.course.update_picture: 修改了<strong class="color-success
 log.action.template.course.publish: 发布了<strong class="color-success">课程</strong> 《<a href="%url%" target="_blank">%title%</a>》
 log.action.template.course.close: 关闭了<strong class="color-success">课程</strong> 《<a href="%url%" target="_blank">%title%</a>》
 log.action.template.course.delete: 删除了<strong class="color-success">课程</strong>《%title%》
-log.action.template.course.add_student: 在教学计划《<a href="%url%" target="_blank">%title%</a>》添加了<strong class="color-success">学员</strong>%nickname% 备注:%remark%
-log.action.template.course.remove_student: 在教学计划《<a href="%url%" target="_blank">%title%</a>》移除了<strong class="color-success">学员</strong>%nickname%
-log.action.template.course.exit_course: <strong class="color-success">学员</strong>%nickname%退出了教学计划《<a href="%url%" target="_blank">%title%</a>》
+log.action.template.course.add_student: 在教学计划《<a href="%url%" target="_blank">%title%</a>》添加了<strong class="color-success">学员</strong>%userLink% 备注:%remark%
+log.action.template.course.remove_student: 在教学计划《<a href="%url%" target="_blank">%title%</a>》移除了<strong class="color-success">学员</strong>%userLink%
+log.action.template.course.exit_course: <strong class="color-success">学员</strong>%userLink%退出了教学计划《<a href="%url%" target="_blank">%title%</a>》
 log.action.template.course.update_teacher: 更新了教学计划《<a href="%url%" target="_blank">%title%</a>》的教师信息
 log.action.template.course.create_thread: 新建了话题《%title%》
 log.action.template.course.update_thread: 更新了话题《%title%》
@@ -9923,9 +9982,9 @@ log.action.template.classroom.recommend: 推荐了<strong class="color-success">
 log.action.template.classroom.cancel_recommend: 取消推荐了<strong class="color-success">班级</strong> 《<a href="%url%" target="_blank">%title%</a>》
 log.action.template.classroom.update_picture: 修改了<strong class="color-success">班级</strong> 《<a href="%url%" target="_blank">%title%</a>》的封面
 log.action.template.classroom.update_head_teacher: 修改了<strong class="color-success">班级</strong> 《<a href="%url%" target="_blank">%title%</a>》的班主任
-log.action.template.classroom.add_student: 在<strong class="color-success">班级</strong>《<a href="%url%" target="_blank">%title%</a>》添加了<strong class="color-success">学员</strong>%nickname% 备注:%remark%
-log.action.template.classroom.remove_student: 在<strong class="color-success">班级</strong>《<a href="%url%" target="_blank">%title%</a>》移除了<strong class="color-success">学员</strong>%nickname%
-log.action.template.classroom.exit_classroom: <strong class="color-success">学员</strong>%nickname%退出了<strong class="color-success">班级</strong>《<a href="%url%" target="_blank">%title%</a>》
+log.action.template.classroom.add_student: 在<strong class="color-success">班级</strong>《<a href="%url%" target="_blank">%title%</a>》添加了<strong class="color-success">学员</strong>%userLink% 备注:%remark%
+log.action.template.classroom.remove_student: 在<strong class="color-success">班级</strong>《<a href="%url%" target="_blank">%title%</a>》移除了<strong class="color-success">学员</strong>%userLink%
+log.action.template.classroom.exit_classroom: <strong class="color-success">学员</strong>%userLink%退出了<strong class="color-success">班级</strong>《<a href="%url%" target="_blank">%title%</a>》
 log.action.template.classroom.delete_course: 在<strong class="color-success">班级</strong>《<a href="%url%" target="_blank">%title%</a>》移除了<strong class="color-success">课程</strong>%courseSetTitle%
 log.action.template.classroom.add_course: 在<strong class="color-success">班级</strong>《<a href="%url%" target="_blank">%title%</a>》添加了<strong class="color-success">课程</strong>%courseSetTitle%
 log.action.template.classroom.join_classroom: 加入班级《<a href="%url%" target="_blank">%title%</a>》
@@ -9976,18 +10035,18 @@ log.action.template.marker.delete_question: 删除了<strong class="color-succes
 log.action.template.role.create: 新建了<strong class="color-success">角色</strong> 《%title%》
 log.action.template.role.update: 更新了<strong class="color-success">角色</strong> 《%title%》
 log.action.template.role.delete: 删除了<strong class="color-success">角色</strong> 《%title%》
-log.action.template.user.password-changed: 重置了<strong class="color-success">用户</strong> %title%的密码
-log.action.template.user.pay-password-changed: 重置了<strong class="color-success">用户</strong> %title%的支付密码
-log.action.template.user.password-security-answers: 设置了<strong class="color-success">用户</strong> %title%的安全问题
-log.action.template.user.verifiedMobile-changed: 重置了<strong class="color-success">用户</strong> %title%绑定的手机
-log.action.template.user.email-changed: 重置了<strong class="color-success">用户</strong> %title%绑定的邮箱
-log.action.template.user.update: 更新了<strong class="color-success">用户</strong> %title%的资料
-log.action.template.user.nickname_change: 更新了<strong class="color-success">用户</strong> %title%的昵称
-log.action.template.user.avatar-changed: 更新了<strong class="color-success">用户</strong> %title%的头像
-log.action.template.user.change_role: 更新了<strong class="color-success">用户</strong> %title%的用户组
-log.action.template.user.lock: 封禁了<strong class="color-success">用户</strong> %title%
-log.action.template.user.delete_user: 删除了<strong class="color-success">用户</strong> %title%
-log.action.template.user.unlock: 解禁了<strong class="color-success">用户</strong> %title%
+log.action.template.user.password-changed: 重置了<strong class="color-success">用户</strong> %userLink%的密码
+log.action.template.user.pay-password-changed: 重置了<strong class="color-success">用户</strong> %userLink%的支付密码
+log.action.template.user.password-security-answers: 设置了<strong class="color-success">用户</strong> %userLink%的安全问题
+log.action.template.user.verifiedMobile-changed: 重置了<strong class="color-success">用户</strong> %userLink%绑定的手机
+log.action.template.user.email-changed: 重置了<strong class="color-success">用户</strong> %userLink%绑定的邮箱
+log.action.template.user.update: 更新了<strong class="color-success">用户</strong> %userLink%的资料
+log.action.template.user.nickname_change: 更新了<strong class="color-success">用户</strong> %userLink%的昵称
+log.action.template.user.avatar-changed: 更新了<strong class="color-success">用户</strong> %userLink%的头像
+log.action.template.user.change_role: 更新了<strong class="color-success">用户</strong> %userLink%的用户组
+log.action.template.user.lock: 封禁了<strong class="color-success">用户</strong> %userLink%
+log.action.template.user.delete_user: 删除了<strong class="color-success">用户</strong> %userLink%
+log.action.template.user.unlock: 解禁了<strong class="color-success">用户</strong> %userLink%
 log.action.template.thread.create: 新建了<strong class="color-success">话题</strong> 《%title%》
 log.action.template.thread.update: 更新了<strong class="color-success">话题</strong> 《%title%》
 log.action.template.thread.delete: 删除了<strong class="color-success">话题</strong> 《%title%》
@@ -10037,9 +10096,9 @@ log.action.template.question_bank.delete: 删除了<strong class="color-success"
 log.action.template.question_bank.create_category: 创建了<strong class="color-success">题库分类</strong> 《%title%》
 log.action.template.question_bank.delete_category: 删除了<strong class="color-success">题库分类</strong> 《%title%》
 log.action.template.question_bank.update_category: 修改了<strong class="color-success">题库分类</strong> 《%title%》
-log.action.template.destroy_account_record.create: 申请注销帐号
-log.action.template.destroy_account_record.pass: 同意了用户“%nickname%”的帐号注销申请
-log.action.template.destroy_account_record.reject: 拒绝了用户“%nickname%”的帐号注销申请
+log.action.template.destroy_account_record.create: 申请注销账号
+log.action.template.destroy_account_record.pass: 同意了用户“%nickname%”的账号注销申请
+log.action.template.destroy_account_record.reject: 拒绝了用户“%nickname%”的账号注销申请
 
 log.field.detail: 详情
 log.field.change.detail: 原设置为<strong class="color-danger">%old%</strong> 新设置为<strong class="color-danger">%new%</strong>
@@ -10432,7 +10491,7 @@ log.attr.system.update_settings.payment.wxpay_key: 微信商户平台API密钥
 log.attr.system.update_settings.payment.llpay_enabled: 连连支付功能
 log.attr.system.update_settings.payment.llpay_enabled.1: 开启
 log.attr.system.update_settings.payment.llpay_enabled.0: 关闭
-log.attr.system.update_settings.payment.llpay_key: 连连商户帐号
+log.attr.system.update_settings.payment.llpay_key: 连连商户账号
 log.attr.system.update_settings.payment.llpay_accessKey: 连连公钥
 log.attr.system.update_settings.payment.llpay_secretKey: 连连密钥
 log.attr.system.update_settings.payment.disabled_message: 支付关闭时的提示信息
@@ -10496,6 +10555,10 @@ log.attr.system.update_settings.storage.video_fingerprint_time: 云视频指纹�
 log.attr.system.update_settings.storage.enable_hls_encryption_plus: 云视频防盗增强
 log.attr.system.update_settings.storage.enable_hls_encryption_plus.1: 开启
 log.attr.system.update_settings.storage.enable_hls_encryption_plus.0: 关闭
+log.attr.system.update_settings.storage.cloud_video_ua_blacklist_enabled: 云视频播放黑名单
+log.attr.system.update_settings.storage.cloud_video_ua_blacklist_enabled.1: 开启
+log.attr.system.update_settings.storage.cloud_video_ua_blacklist_enabled.0: 关闭
+log.attr.system.update_settings.storage.cloud_video_ua_blacklist: 云视频播放黑名单关键字
 log.attr.system.update_settings.live-course.live_course_enabled: 直播设置
 log.attr.system.update_settings.live-course.live_course_enabled.1: 开启
 log.attr.system.update_settings.live-course.live_course_enabled.0: 关闭
@@ -10586,6 +10649,7 @@ log.attr.destroy_account_record.auditUserNickname: 处理人
 log.attr.destroy_account_record.destroyedAccountId: 注销ID
 
 cashflow.title: 名称
+cashflow.title.money_card_recharge: '学习卡%cardId%充值%amount%'
 cashflow.sn: 流水号
 cashflow.order_sn: 订单号
 cashflow.user_name: 用户名
@@ -10664,6 +10728,7 @@ user.learn.statistics.all.export: 全部文件导出
 user.learn.statistics.export.tips: 数据量较大时，下载较慢，请耐心等待
 user.learn.statistics.nickname: 用户名
 user.learn.statistics.student_nickname: 学员名
+user.learn.statistics.truename: 真实姓名
 user.learn.statistics.mobile: 手机号
 user.learn.statistics.course: 计划
 user.learn.statistics.course_name: 计划名称
@@ -10778,7 +10843,7 @@ exception.user.already_bind: 用户已绑定
 exception.user.password_require_upgrade: 检测到您当前密码等级较低，请重新设置密码
 exception.user.password_require_high_level: 请设置8-32位包含字母大小写、数字、符号四种字符组合成的密码
 exception.user.original_password_error: 您输入的原密码不正确，请重新输入
-exception.user.staff_password_require_strong: 员工帐号密码需满足：8-32位字符，包含字母大小写、数字、符号四种字符组合成的密码
+exception.user.staff_password_require_strong: 员工账号密码需满足：8-32位字符，包含字母大小写、数字、符号四种字符组合成的密码
 exception.sensitive.words: 您填写的内容中包含敏感词!
 exception.thread.frequent: 回复次数过多，请稍后尝试!
 exception.thread.not_found: 话题不存在
@@ -10989,6 +11054,9 @@ exception.classroom.forbidden_auditor_learn: 旁听生无权学习
 exception.classroom.expired_member: 学员已到有效期
 exception.classroom.forbidden_create_thread_event: 无权限创建活动
 exception.classroom.at_least_one_course: 发布班级需要至少包含一个课程
+exception.classroom.invalid_teacher_ids: teacherIds 格式错误，请传入由正整数讲师 ID 组成的数组，不要传入 JSON 字符串
+exception.classroom.teacher_not_found: teacherIds 中包含不存在的讲师，请检查讲师 ID
+exception.classroom.not_classroom_teacher: teacherIds 中包含非本班级课程讲师，班级讲师必须通过添加课程关联
 exception.course.member.not_found: 课程中没有该成员
 exception.course.member.not_member: 不是课程成员
 exception.course.member.duplicate_member: 用户已加入教学计划
@@ -11242,7 +11310,7 @@ exception.item_bank_exercise.module.not_empty_number: 请至少保留一个试�
 exception.item_bank_exercise.forbidden_take_exercise: 不能访问题库练习
 exception.item_bank_exercise.member.non_expired: 学员未过期
 exception.item_bank_exercise.member.member_not_student: 成员不是学生
-exception.item_bank_exercise.module.switch.danger: 题库练习发布时，章节练习或试卷练习至少需要启用一项
+exception.item_bank_exercise.module.switch.danger: 发布时至少要启用「题库练习」或「试卷练习」中的一项。
 exception.item_bank_exercise.exercise.is_exists: 题库练习已存在，请勿重复开启
 exception.item_bank_exercise.exercise.not_arrive: 题库练习未到学习时间，添加失败
 exception.item_bank_exercise.parent_chapter_unpublish: 请先发布上一级章节
@@ -11633,6 +11701,9 @@ money_card.card_received_by_other: 学习卡已被他人领取
 money_card.card_used: 您已经领取并使用该学习卡
 money_card.card_used_by_other: 学习卡已被他人使用
 money_card.notify.card_receive_success: 您有一张价值为%coin_number%%coin_name%的充值卡领取成功
+money_card.notify.card_locked: 您的一张价值为%coin_number%%coin_name%的学习卡已经被管理员作废，详情请联系管理员。
+money_card.notify.card_unlocked: 您的一张价值为%coin_number%%coin_name%的学习卡已经被管理员启用。
+money_card.notify.card_deleted: 您的一张价值为%coin_number%%coin_name%的学习卡已经被管理员删除，详情请联系管理员。
 
 admin.setting.invite.chooser_coupon.manage_btn: 优惠券管理
 admin.setting.invite.chooser_coupon.refresh_btn: 刷新
@@ -11659,6 +11730,7 @@ question_reedit.category_empty: 无
 question_plus_upgrade_tip: 当前插件版本过低，前往后台升级“题库增强版”插件后，才可继续使用旧模板导入。
 question_bank.to_select.hint: 请先选择题库
 question_bank.select_bank_category_hint: --选择题库分类--
+question_bank.question_pick.clear_selected: 清空已选
 
 # 新版后台开始
 
@@ -11751,6 +11823,9 @@ exception.switch_old_version.permission_error: 请联系超级管理员或管理
 exception.switch_old_version.error: 已经切回到旧版后台
 exception.fields_format_error: 参数格式错误
 exception.common_upgrade_app_version: 当前版本不支持该功能，请升级至最新版本使用
+exception.unauthorized_or_kicked_offline: 用户未登录或已踢下线
+exception.common_app_version_too_low: 当前版本号太低，请更新app后重试
+
 admin_v2.default.switch_old_version_btn: 回到旧版后台
 admin_v2.setting.navigation.foot.tips: >
   清秋主题、默认主题A、默认主题B、雅致简洁之外的主题，请前往
@@ -11831,7 +11906,7 @@ admin_v2.destroy_account.destroyed_account.audit_agree: 同意
 admin_v2.destroy_account.destroyed_account.audit_reject: 拒绝
 admin_v2.destroy_account.destroyed_account.reason_tip: 最多输入30个字
 admin_v2.destroy_account.destroyed_account.can_not_manage: 不能操作您自己的申请
-user.user_had_destroyed: 帐号已注销
+user.user_had_destroyed: 账号已注销
 admin_v2.operation.homepage_live_notify.enable: 直播开课提醒
 admin_v2.operation.homepage_live_notify.enable.open: 开启
 admin_v2.operation.homepage_live_notify.enable.close: 关闭
@@ -12188,7 +12263,6 @@ admin_v2.information_collect.edit.form_items.warning_tip: 信息采集项过多�
 admin_v2.information_collect.edit.form_items.allow_skip: 是否允许用户跳过
 admin_v2.information_collect.edit.form_items.skip.allow: 是
 admin_v2.information_collect.edit.form_items.skip.not_allow: 否
-admin_v2.information_collect.edit.form_items.allow_skip.tips: 当前仅支持对 班级/课程商品支付前 的采集设置“不允许跳过”
 admin_v2.information_collect.edit.form_items.enable: 是否启用本次采集
 admin_v2.information_collect.edit.target_type.all: 全站课程/班级
 admin_v2.information_collect.edit.target_type.part: 指定课程/班级
@@ -12476,7 +12550,7 @@ exception.multi_class.create_group_failed: 创建分组失败
 exception.multi_class.assistant_not_found: 助教未找到
 
 admin_v2.byte_maxlength.message: 字符长度必须小于等于%max%，一个中文字算2个字符
-site.login.change_to_pwd: 切换帐号密码登录
+site.login.change_to_pwd: 切换账号密码登录
 site.login.change_to_sms: 切换手机快捷登录
 
 admin.multi_class_copy.success.notify: 您的新班课《%newTitle%》从原班课《%originTitle%》复制完成！
@@ -12558,7 +12632,7 @@ purchase.bth: 同意并继续
 course.activity.pseudolive: 智能直播
 course.activity.pseudolive.tip: 适用于以录播视频来承载直播内容的场景，学员在直播间同步观看视频，无需讲师在直播间实时授课。
 course.activity.pseudolive.popover: 1.智能直播产生的视频观看流量合并算入云视频流量费用；<br> 2.直播间不限在线人数，仅与网校最大在线人数有关。
-course.activity.pseudolive.create_tip: 需要开通云视频和EduSoho直播方可使用，请联系EduSoho商务
+course.activity.pseudolive.create_tip: 需要开通云视频和云直播方可使用，请联系EduSoho商务
 course.activity.pseudolive.delete_tip: 直播教室尚未创建！暂无直播
 live_course.record_replay: MP4视频录制
 live_course.record_replay.tips: 录制完成后，可将MP4视频保存到电脑。
@@ -12571,24 +12645,43 @@ live_course.record_replay.safair_tip: Safair 浏览器可能会被拦截，请�
 exception.sms_request.abnormal_sms_sending: 短信发送异常
 
 #短信防御
-sms.defence.request.log.fingerprint: 行为指纹
-sms.defence.request.log.coordinate: 坐标
-sms.defence.request.log.ip: ip
-sms.defence.request.log.mobile: 手机号
-sms.defence.request.log.userAgent: userAgent
-sms.defence.request.log.is_illegal: 是非法记录
-sms.defence.request.log.disable_type: 禁用类型
-sms.defence.request.log.created_time: 创建时间
-sms.defence.request.log.view_record_label: 查看
-smd.defence.black.ip.list.ip: ip
-smd.defence.black.ip.list.expire_time: 过期时间
-smd.defence.black.ip.list.created_time: 创建时间
-smd.defence.black.ip.unlock: 解封IP
-sms.defence.request.log.is_illegal.yes: 是
-sms.defence.request.log.is_illegal.no: 否
-sms.defence.request.log.disable_type.ip: 同一ip多次请求
-sms.defence.request.log.disable_type.coordinate: 同一坐标多次请求
-sms.defence.request.log.disable_type.none: 无
+admin.sms_defence.field.ip: IP
+admin.sms_defence.field.mobile: 手机号
+admin.sms_defence.field.device_id: 设备ID
+admin.sms_defence.field.device: IP/设备ID
+admin.sms_defence.field.start_date: 开始时间
+admin.sms_defence.field.end_date: 结束时间
+admin.sms_defence.field.created_time: 发送时间
+admin.sms_defence.field.denied_type: 拦截类型
+admin.sms_defence.field.behavior: 行为特征
+admin.sms_defence.field.user_agent: UserAgent
+admin.sms_defence.field.fignerprint: 请求指纹
+admin.sms_defence.field.action: 操作
+admin.sms_defence.field.is_denied: 是否拦截
+admin.sms_defence.field.is_denied.value.0: 否
+admin.sms_defence.field.is_denied.value.1: 是
+admin.sms_defence.field.send_status: 发送状态
+admin.sms_defence.field.used_time: 验证码填写时间
+admin.sms_defence.denied_type.NONE: 未拦截
+admin.sms_defence.denied_type.DEVICE_60MIN_LIMITED: 同一设备60分钟内请求超限
+admin.sms_defence.denied_type.IP_5MIN_LIMITED: 同一IP5分钟内请求超限
+admin.sms_defence.denied_type.IP_60MIN_LIMITED: 同一IP60分钟内请求超限
+admin.sms_defence.denied_type.BEHAVIOR_SUSPICIOUS: 行为特征可疑
+admin.sms_defence.denied_type.IP_IN_BLACKLIST: IP处于黑名单
+admin.sms_defence.denied_type.ERROR_FINGERPRINT: 请求指纹错误
+admin.sms_defence.denied_type.ERROR_BEHAVIOR: 行为特征错误
+admin.sms_defence.send_status.NONE: 未发送
+admin.sms_defence.send_status.SENT: 已发送
+admin.sms_defence.scene.sms_forget_password: 密码重置
+admin.sms_defence.scene.sms_bind: 手机绑定
+admin.sms_defence.scene.sms_login: 手机登录
+admin.sms_defence.scene.sms_registration: 手机注册
+admin.sms_defence.scene.sms_secondary_verification: 二次认证
+admin.sms_defence.ip_blacklist.field.ip: IP
+admin.sms_defence.ip_blacklist.field.expire_time: 过期时间
+admin.sms_defence.ip_blacklist.field.created_time: 创建时间
+admin.sms_defence.ip_blacklist.action.remove: 移除
+
 
 course.start_answer.all_question_deleted: 全部题目已被删除，请联系教师或管理员
 item_bank.access_cloud: 立即升级
@@ -12621,3 +12714,132 @@ admin_v2.contract.tittle: 全新上线电子合同功能，带来高效、安全
 #二次验证
 admin_v2.secondary.verification.security_verification: 安全验证
 admin_v2.secondary.verification.security_verification.tips: 为了保障网校数据安全导出时需进行短信验证，请使用开通网校时填写的手机号收取验证码。
+registration.module_name: 报名项目
+registration.index.title: 发现适合你的报名项目
+registration.index.description: 浏览最新的职业、活动与学习项目，并在线提交报名。
+registration.cover.placeholder: 内容封面默认图
+registration.location: 地点
+registration.location.unspecified: 地点待定
+registration.deadline: 截止
+registration.quota_label: 名额
+registration.quota: '限额 %count% 人'
+registration.view_details: 查看详情
+registration.view_all: 查看全部
+registration.view_record: 查看报名记录
+registration.my_records: 我的报名
+registration.empty: 暂无可报名项目
+registration.type_empty: 暂无可用报名类型
+registration.type_navigation: 报名类型
+registration.all_types: 全部
+registration.back_to_type: '返回%type%列表'
+registration.details: 项目详情
+registration.apply.title: 在线报名
+registration.apply.description: 请填写以下信息，提交后不可修改。
+registration.apply.security: 资料安全保护
+registration.apply.login_description: 登录后即可填写并提交报名信息。
+registration.apply.login: 登录后报名
+registration.status.open: 报名进行中
+registration.status.disabled: 当前项目暂停报名
+registration.status.deadline_reached: 报名已截止
+registration.status.full: 名额已满
+registration.status.already_registered: 你已完成报名，可在“我的报名”中查看记录。
+registration.form.required: 请填写必填项
+registration.form.file_required: 请上传必填附件
+registration.form.invalid: 请填写有效内容
+registration.form.email_invalid: 请输入有效的邮箱地址
+registration.form.number_invalid: 请输入有效范围内的数字
+registration.form.consent_required: 请先阅读并同意隐私政策
+registration.form.uploading: 文件正在上传，请稍候
+registration.form.file_size_exceeded: '文件大小不能超过 %size% MB'
+registration.form.file_type_invalid: 请选择支持格式的文件
+registration.form.submit_error: 提交失败，请检查填写内容后重试
+registration.form.select_placeholder: 请选择
+registration.form.section.base: 基础资料
+registration.form.section.base_description: 账号资料已自动填充，提交前可以修改。
+registration.form.section.custom: 报名信息
+registration.form.section.custom_description: 请按项目要求填写报名信息。
+registration.form.section.files: 附件材料
+registration.form.section.files_description: 上传材料仅用于本次报名。
+registration.form.file_extension_separator: '、'
+registration.form.file_help: '支持 %extensions%，单个文件不超过 %size% MB'
+registration.form.file_help_mixed: '支持 %extensions%；文档、图片单个文件不超过 %documentSize% MB，视频单个文件不超过 %videoSize% MB'
+registration.form.remove_file: 删除文件
+registration.form.consent: '我确认以上信息真实，并同意平台按<a href="%privacyUrl%" target="_blank">隐私政策</a>处理本次报名资料。'
+registration.form.submit: 提交报名
+registration.form.submitting: 正在提交...
+registration.form.success: 报名成功
+registration.form.success_description: '报名编号：%recordNo%'
+registration.form.view_record: 查看报名详情
+registration.form.upload_success: 文件上传完成
+registration.record.project: 报名项目
+registration.record.no: 报名编号
+registration.record.submitted_time: 提交时间
+registration.record.project_unavailable: 原报名项目
+registration.record.empty: 你还没有报名记录
+registration.record.browse: 浏览报名项目
+registration.record.back: 返回我的报名
+registration.record.base_information: 基础信息
+registration.record.registration_information: 报名信息
+registration.record.attachments: 附件材料
+registration.record.attachment_unavailable: 文件暂不可用
+exception.registration.type_not_found: 报名类型不存在
+exception.registration.type_disabled: 报名类型已停用
+exception.registration.type_in_use: 报名类型已被项目使用，不能删除
+exception.registration.setting_busy: 报名设置正在更新，请稍后重试
+exception.registration.not_found: 报名项目不存在
+exception.registration.not_published: 报名项目尚未发布
+exception.registration.disabled: 当前项目暂停报名
+exception.registration.deadline_reached: 报名已截止
+exception.registration.full: 报名名额已满
+exception.registration.already_registered: 你已提交过该项目的报名
+exception.registration.form_schema_changed: 报名表已更新，请刷新后重试
+exception.registration.form_schema_locked: 已有报名数据，报名表不能修改
+exception.registration.form_validation_failed: 报名信息不符合表单要求
+exception.registration.attachment_invalid: 报名附件无效
+exception.registration.consent_required: 请先同意隐私政策
+exception.registration.record_access_denied: 无权访问该报名记录
+exception.registration.export_selection_invalid: 请选择有效的报名记录
+exception.registration.export_limit_exceeded: 导出数量或附件总量超过限制
+exception.registration.export_attachment_unavailable: 部分报名附件暂不可用
+exception.registration.config_invalid: 报名配置无效
+admin.user.associated_staff: 关联人员
+admin.user.associated_staff.placeholder: 请选择关联人员
+admin.user.associated_staff.help: 最多选择5名非学员账号
+admin.user.associated_staff.current_user_unassigned: 学员已保存，但未关联给当前账号
+admin.user.associated_staff.current_user_unassigned_confirm: 保存后该学员将不再出现在当前账号的“我的学员”中，是否继续？
+exception.user.associated_staff_limit_exceeded: 每个学员最多关联5名人员
+exception.user.invalid_associated_staff: 关联人员无效，请选择有效的非学员账号
+exception.user.student_association_permission_denied: 无权查看或管理该学员
+exception.user.invalid_associated_student: 关联的学员账号无效
+
+my.learning.ai_learning: AI 学习端
+admin.lms_setting.console_entry: AI管理端
+
+admin.lms_setting.title: 'AI学习平台设置'
+admin.lms_setting.name_zh: '学员端中文入口名称'
+admin.lms_setting.name_en: '学员端英文入口名称'
+admin.lms_setting.name_help: '学员端 PC 和 H5 随页面语言显示对应名称。每项最多 20 个字符，自动去除首尾空白；留空使用对应语言的默认文案。保存后刷新页面生效。'
+admin.lms_setting.console_name_zh: '后台中文入口名称'
+admin.lms_setting.console_name_en: '后台英文入口名称'
+admin.lms_setting.console_name_help: '管理后台顶部导航随页面语言显示对应名称。每项最多 20 个字符，自动去除首尾空白；留空使用对应语言的默认文案。保存后刷新页面生效。'
+admin.lms_setting.integration: '平台接入状态'
+admin.lms_setting.enabled: '已启用'
+admin.lms_setting.disabled: '未启用'
+admin.lms_setting.integration_help: '接入状态由部署配置控制，此处仅展示；学员端入口地址为 /app/，后台入口地址为 /console。'
+
+admin.system.real_name_agreement.content_empty: '请输入实名认证协议内容'
+user.settings.verification.agreement_read: '我已阅读并同意'
+user.settings.verification.agreement_required: '请阅读并同意《%title%》'
+user.settings.verification.agreement_close: '关闭'
+
+student.learning_status: 当前学员状态
+course.dashboard.learner_scope: 学员范围
+course.dashboard.learner_scope.active: 在课学员
+classroom.manage.data_statistics.learner_scope.active: 在班学员
+student.learning_status.all: 全部学员
+student.learning_status.active: 在读
+student.learning_status.exited: 已退出
+student.learning_status.unknown: 未记录
+student.learning_status.history: 查看练习记录
+
+student.learning_status.exit_time: 退出时间

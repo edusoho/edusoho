@@ -76,6 +76,28 @@
 }
 .course-detail-content {
 
+  .course-nav-tabs {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+
+    .nav-tabs--course {
+      display: inline-flex;
+      min-width: 100%;
+      white-space: nowrap;
+
+      > li {
+        float: none;
+        flex: 0 0 auto;
+      }
+
+      > .btnbar {
+        position: static;
+        flex: 0 0 auto;
+      }
+    }
+  }
+
   .nav-tabs--course > li > a {
     @media (min-width: @screen-md-max) {
       padding: 5px 20px 15px ;

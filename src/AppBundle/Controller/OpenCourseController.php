@@ -383,17 +383,27 @@ class OpenCourseController extends BaseOpenCourseController
 
     public function playerAction(Request $request, $courseId, $lessonId)
     {
+        $course = $this->getOpenCourseService()->getCourse($courseId);
+        if (empty($course)) {
+            $this->createNewException(OpenCourseException::NOTFOUND_OPENCOURSE());
+        }
+        if ('published' != $course['status']) {
+            return $this->createMessageResponse('error', '课程已关闭，请联系管理员再试。');
+        }
+
         $lesson = $this->getOpenCourseService()->getCourseLesson($courseId, $lessonId);
 
         if (empty($lesson)) {
             $this->createNewException(OpenCourseException::NOTFOUND_LESSON());
+        }
+        if ('published' != $lesson['status']) {
+            return $this->createMessageResponse('info', $this->trans('exception.opencourse.not_found_lesson'));
         }
 
         if ('liveOpen' == $lesson['type'] && 'videoGenerated' == $lesson['replayStatus']) {
             if (empty($lesson['replayEnable'])) {
                 return $this->createMessageResponse('error', '直播回放被设置为不允许观看！');
             }
-            $course = $this->getOpenCourseService()->getCourse($courseId);
             $this->createRefererLog($request, $course);
         }
 

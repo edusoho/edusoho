@@ -10,3 +10,21 @@ $('#send-verify-email').click(function() {
     notify('danger',  Translator.trans(data.responseJSON.message));
   });
 });
+
+$('.js-cancel-destroy-account').on('click', function() {
+  let $btn = $(this);
+
+  cd.confirm({
+    title: $btn.data('confirmTitle'),
+    content: $btn.data('confirmContent'),
+    okText: $btn.data('confirmOk'),
+    cancelText: $btn.data('confirmCancel'),
+  }).on('ok', () => {
+    $.post($btn.data('url')).done(function() {
+      notify('success', $btn.data('successMessage'));
+      window.location.reload();
+    }).fail(function() {
+      notify('danger', $btn.data('failMessage'));
+    });
+  });
+});

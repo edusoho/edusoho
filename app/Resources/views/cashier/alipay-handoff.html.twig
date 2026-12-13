@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>在浏览器中使用支付宝</title>
+</head>
+<body style="margin: 24px; font: 16px/1.6 sans-serif;">
+  <main>
+    <h1 style="font-size: 22px;">在浏览器中使用支付宝</h1>
+    <p>请点击微信右上角「···」，选择「在浏览器中打开」。</p>
+    <p>打开后，请使用下单时的网校账号登录。已绑定手机号的学员可使用短信验证码登录。</p>
+    {% if mobileBindingUrl is defined %}
+      <p>如果你只能通过微信登录，可以先<a href="{{ mobileBindingUrl }}">给当前网校账号绑定手机号</a>。</p>
+    {% endif %}
+    <img src="{{ asset('/static-dist/app/img/mobile/open-browse.png') }}" alt="" style="max-width: 100%;">
+  </main>
+</body>
+</html>

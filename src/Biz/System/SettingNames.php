@@ -118,4 +118,9 @@ class SettingNames
      * 新手指引设置
      */
     const NEWCOMER_TASK = 'newcomer_task';
+
+    /**
+     * 短信防御
+     */
+    const SMS_DEFENCE = 'sms_defence';
 }

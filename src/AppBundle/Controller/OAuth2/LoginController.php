@@ -291,11 +291,11 @@ class LoginController extends LoginBindController
     {
         $user = $this->getUserService()->getUserByEmail($email);
         if (empty($user)) {
-            return $this->validateResult('false', '该邮箱帐号不存在');
+            return $this->validateResult('false', '该邮箱账号不存在');
         }
 
         if (!empty($user['verifiedMobile'])) {
-            return $this->validateResult('false', '该邮箱帐号已绑定手机号');
+            return $this->validateResult('false', '该邮箱账号已绑定手机号');
         }
 
         return $this->validateResult('success', '');

@@ -1,11 +1,12 @@
 {% extends 'old-bootstrap-modal-layout.html.twig' %}
 
 {% set modal_class = 'modal-lg' %}
+{% set isMyStudent = app.request.attributes.get('_route')|slice(0, 19) == 'admin_v2_my_student' %}
 
 {% block title %}{{'admin.user.manage.student_avatar.fields.heading_title'|trans}}{% endblock %}
 {% block body %}
 
-  <form id="user-avatar-form" class="form-horizontal" method="post" enctype="multipart/form-data" action="{{ path('admin_v2_user_avatar', {id:user.id}) }}">
+  <form id="user-avatar-form" class="form-horizontal" method="post" enctype="multipart/form-data" action="{{ path(isMyStudent ? 'admin_v2_my_student_avatar' : 'admin_v2_user_avatar', {id:user.id}) }}">
 
     {{ web_macro.flash_messages() }}
 
@@ -30,7 +31,7 @@
         <a id="upload-picture-btn" 
         class="btn btn-primary upload-picture-btn"
         data-upload-token="{{ upload_token('tmp', 'image') }}"
-        data-goto-url="{{ path('admin_v2_user_avatar_crop', {id:user.id}) }}"
+        data-goto-url="{{ path(isMyStudent ? 'admin_v2_my_student_avatar_crop' : 'admin_v2_user_avatar_crop', {id:user.id}) }}"
         >{{'admin.user.manage.user_avatar.upload_btn'|trans}}</a>
         
       </div>

@@ -137,6 +137,19 @@ class CourseController extends BaseController
 
             return $this->redirect($this->generateUrl('goods_show', ['id' => $goods['id'], 'preview' => 'guest' == $previewAs ? 1 : 0]));
         }
+        if (in_array('student', (array) $member['role'])) {
+            $event = $this->getInformationCollectEventService()->getEventByActionAndLocation('buy_after', [
+                'targetType' => 'classroom',
+                'targetId' => $classroomId,
+            ]);
+            if (!empty($event) && 'open' === $event['status'] && empty($event['allowSkip'])
+                && !$this->getInformationCollectResultService()->isSubmited($currentUser->getId(), $event['id'])) {
+                return $this->redirect($this->generateUrl('information_collect_event', [
+                    'eventId' => $event['id'],
+                    'goto' => $this->generateUrl('classroom_courses', ['classroomId' => $classroomId]),
+                ]));
+            }
+        }
 
         //是否注册了vip
         if ($this->isPluginInstalled('Vip')) {
@@ -175,6 +188,16 @@ class CourseController extends BaseController
     protected function getVipService()
     {
         return $this->createService('VipPlugin:Vip:VipService');
+    }
+
+    protected function getInformationCollectEventService()
+    {
+        return $this->createService('InformationCollect:EventService');
+    }
+
+    protected function getInformationCollectResultService()
+    {
+        return $this->createService('InformationCollect:ResultService');
     }
 
     /**

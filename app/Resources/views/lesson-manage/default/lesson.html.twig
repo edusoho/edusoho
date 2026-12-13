@@ -55,7 +55,7 @@
         {% set isFinished = is_live_finished(task.activity.id, 'course') %}
         {% if isFinished %}
           {% if task.activity.ext.replayStatus|default('') == 'ungenerated' %}
-            {% if "now"|date("U") >= task.activity.endTime+3*3600 %}
+            {% if "now"|date("U") >= task.activity.endTime+8*3600 %}
               <span class="cd-text-danger cd-ml8">({{'course.replay_manage.generated_fail'|trans}})</span>
             {% else %}
               <span class="text-warning cd-ml8">({{'course.replay_manage.ungenerated'|trans}})</span>

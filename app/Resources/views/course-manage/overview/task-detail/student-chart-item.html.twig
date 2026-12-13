@@ -1,8 +1,14 @@
 {% for task in tasks %}
     {% set taskResult = userTaskResults[task.id]|default() %}
+    {% set isVideoTask = task.type|default('') == 'video' %}
 
-    <li  data-toggle="popover"
-         data-trigger="hover"
+    {% if isVideoTask %}
+        {% set watchDetailUrl = path('course_manage_student_video_watch_detail_modal', {courseId: course.id, userId: user.id, taskId: task.id}) %}
+    {% endif %}
+
+    <li  class="{% if isVideoTask %}js-video-watch-popover video-watch-detail{% endif %}"
+         data-toggle="popover"
+         data-trigger="{% if isVideoTask %}manual{% else %}hover{% endif %}"
          data-placement="top"
          data-html="true"
          data-delay="100"
@@ -13,6 +19,9 @@
                     {% endif %}
                     {% if taskResult.finishedTime|default() %}
                         {{ 'course.task.finish_time'|trans }} : {{ taskResult.finishedTime|date('Y-m-d H:i:s') }}<br/>
+                    {% endif %}
+                    {% if isVideoTask %}
+                        <div class='mts'><a href='javascript:;' class='js-video-watch-detail' data-watch-detail-url='{{ watchDetailUrl }}'>查看详情</a></div>
                     {% endif %}
                     </div>">
         {% if taskResult %}

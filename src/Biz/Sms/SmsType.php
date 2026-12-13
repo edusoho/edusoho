@@ -17,12 +17,12 @@ class SmsType
     const INVITE_REWARD_EXHAUST = 1749;
 
     /**
-     * 用户注销短信模板id  尊敬的用户，您的帐号已成功注销，很遗憾不能再为您继续提供服务，感谢您对 $schoolName的支持
+     * 用户注销短信模板id  尊敬的用户，您的账号已成功注销，很遗憾不能再为您继续提供服务，感谢您对 $schoolName的支持
      */
     const USER_DESTROYED = 2040;
 
     /**
-     * 用户注销拒绝短信模板id  尊敬的用户，您的帐号注销申请审核未通过，理由：$reason
+     * 用户注销拒绝短信模板id  尊敬的用户，您的账号注销申请审核未通过，理由：$reason
      */
     const USER_REJECT_DESTROYED = 2032;
 

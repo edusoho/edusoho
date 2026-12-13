@@ -36,6 +36,13 @@
         <i class="es-icon es-icon-book"></i>{{'homepage.header.my_learning_menu'|trans}}
       </a>
     </li>
+    {% if setting('registration.enabled') %}
+      <li class="user-nav-li-my">
+        <a href="{{ path('my_registration_records') }}">
+          <i class="es-icon es-icon-event"></i>{{ 'registration.my_records'|trans }}
+        </a>
+      </li>
+    {% endif %}
     {{ slot('user.nav.menu.extension', {mobile: mobile}) }}
     <li class="hidden-md"><a href="{{ path('notification') }}"><span class="pull-right num">{% if app.user.newNotificationNum > 0 %}{{ app.user.newNotificationNum }}{% endif %}</span><i class="es-icon es-icon-notificationson"></i>{{'homepage.header.notice'|trans}}</a></li>
     <li class="hidden-md"><a href="{{ path('message') }}"><span class="pull-right num">{% if app.user.newMessageNum > 0 %}{{ app.user.newMessageNum }}{% endif %}</span><i class="es-icon es-icon-mail"></i>{{'homepage.header.message'|trans}}</a></li>

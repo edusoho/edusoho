@@ -29,6 +29,7 @@ const state = {
   wechatSwitch: false,
   vipSwitch: false,
   storageSetting: {},
+  developerSettings: {},
   goodsSettings: {},
   couponSwitch: null,
   socialBinded: {

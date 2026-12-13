@@ -19,9 +19,9 @@ class InformationCollectForm extends AbstractResource
 
         $event['items'] = $this->getInformationCollectEventService()->findItemsByEventId($eventId);
         $result = $this->getInformationCollectResultService()->getResultByUserIdAndEventId($this->getCurrentUser()->getId(), $eventId);
+        $resultItems = [];
         if (!empty($result['items'])) {
             $resultItems = ArrayToolkit::index($result['items'], 'code');
-            $event['allowSkip'] = true;
         }
 
         foreach ($event['items'] as &$item) {

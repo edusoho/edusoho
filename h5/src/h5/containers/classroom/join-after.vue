@@ -66,9 +66,13 @@
       <!--班级题库-->
       <div v-show="active === 2" class="e-panel relative">
         <div class="e-panel-heading">班级题库</div>
-        <div v-if="bindItemBankList.length === 0">
-          <van-empty description="暂无题库" />
-        </div>
+        <e-loading-state
+          v-if="bankReadState !== 'ready'"
+          :status="bankReadState"
+          layout="list"
+          :empty-text="$t('loading.noQuestionBanks')"
+          :error-text="$t('loading.readFailed')"
+        />
         <div v-else class="flex flex-col gap-12">
           <div v-for="item in bindItemBankList" :key="item.id">
             <goods-item-bank :item="item"/>
@@ -82,6 +86,7 @@
       v-model="isShowForm"
       class="minHeight50"
       :title="userInfoCollectForm.formTitle"
+      :closeable="!!userInfoCollectForm.allowSkip"
       :close-on-click-overlay="false"
       :safe-area-inset-bottom="true"
       @cancel="onCancelForm"
@@ -119,6 +124,7 @@ import Reviews from '@/components/reviews';
 import { mapState, mapMutations } from 'vuex';
 import { Dialog, Toast } from 'vant';
 import Api from '@/api';
+import ELoadingState from '&/components/e-loading-state/e-loading-state.vue';
 import * as types from '@/store/mutation-types.js';
 import closedFixed from '@/components/closed-fixed.vue'
 import GoodsItemBank from '@/components/item-bank/goods-item-bank.vue';
@@ -128,6 +134,7 @@ const TAB_HEIGHT = 44;
 
 export default {
   components: {
+    ELoadingState,
     GoodsItemBank,
     // eslint-disable-next-line vue/no-unused-components
     directory,
@@ -158,6 +165,7 @@ export default {
       show: false,
       show_classroom_review: this.$store.state.goods.show_classroom_review,
       bindItemBankList: [],
+      bankReadState: 'pending',
     };
   },
   mixins: [collectUserInfo],
@@ -176,6 +184,9 @@ export default {
       },
     }).catch(err => {
     });
+    if (!this.currentJoin) {
+      this.checkMandatoryInfoCollection();
+    }
   },
   watch: {
     currentJoin: {
@@ -192,7 +203,7 @@ export default {
             targetId: this.details.classId,
           };
           this.getInfoCollectionEvent(paramsList).then(res => {
-            if (Object.keys(res).length) {
+            if (Object.keys(res).length && !res.isSubmited) {
               this.userInfoCollect = res;
               this.getInfoCollectionForm(res.id).then(res => {
                 this.isShowForm = true;
@@ -223,6 +234,17 @@ export default {
     ...mapMutations('classroom', {
       setCurrentJoin: types.SET_CURRENT_JOIN_CLASS,
     }),
+    checkMandatoryInfoCollection() {
+      this.getInfoCollectionEvent(this.paramsList).then(res => {
+        if (Object.keys(res).length && !res.isSubmited && !res.allowSkip) {
+          this.userInfoCollect = res;
+          this.getInfoCollectionForm(res.id).then(form => {
+            this.userInfoCollectForm = { ...form };
+            this.isShowForm = true;
+          });
+        }
+      });
+    },
     replaceGoodsPage() {
       this.$router.replace({
         path: `/goods/${this.details.goodsId}/show`,
@@ -424,12 +446,19 @@ export default {
     },
 
     async getBindItemBank() {
-      this.bindItemBankList = await Api.getBindItemBank({
-        params: {
-          bindType: 'classroom',
-          bindId: this.$route.params.id,
-        }
-      })
+      this.bankReadState = 'pending';
+      try {
+        this.bindItemBankList = await Api.getBindItemBank({
+          params: {
+            bindType: 'classroom',
+            bindId: this.$route.params.id,
+          },
+        });
+        this.bankReadState = this.bindItemBankList.length ? 'ready' : 'empty';
+      } catch (error) {
+        this.bankReadState = 'error';
+        throw error;
+      }
     }
   },
 };

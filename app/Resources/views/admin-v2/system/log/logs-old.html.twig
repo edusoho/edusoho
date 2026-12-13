@@ -67,10 +67,11 @@
       <tr>
         <td>
           {% if user and log.module != 'crontab'%}
-            {{ admin_macro.user_link(user) }}
+            <a href="javascript:;" role="show-user" data-url="{{ path('admin_v2_user_show', {id: user.uuid}) }}">{{ user.nickname|default('') ?: '--' }}</a>
           {% else %}
             --
           {% endif %}
+        </td>
         <td>
           <div style="word-break: break-all;word-wrap: break-word;">
             {{ log_trans(log.message, log.data) }}

@@ -3,7 +3,7 @@ define(function(require, exports, module) {
 
     var Notify = require('common/bootstrap-notify');
     var Uploader = require('upload');
-    var BatchUploader = require('../uploader/batch-uploader');
+    require('new-uploader');
     var Validator = require('bootstrap.validator');
     require('common/validator-rules').inject(Validator);
 
@@ -85,50 +85,78 @@ define(function(require, exports, module) {
             container:'body'
         });
 
-       if ($('.upload-mode').length >0 ) {
-            var $el = $('#balloon-uploader');
+        var $uploadPanel = $('#upload-panel');
+        var $headLeaderUploader = $uploadPanel.find('#balloon-uploader');
+        var headLeaderUploader = null;
 
+        initUploader();
 
-            if(!$el.is(":hidden")){
-                initUploader()
-                $el.data('init', true);
+        $uploadPanel.find('.head-leader-edit .edit-btn').on('click', function() {
+            $uploadPanel.find('.file-chooser-main').show();
+            $uploadPanel.find('.head-leader-edit').hide();
+
+            if (headLeaderUploader) {
+                headLeaderUploader.reset();
             }
-
-            $(".edit-btn",".head-leader-edit").on('click', function(){
-                $(".file-chooser-main").show();
-                $(".head-leader-edit").hide();
-
-                if(!$el.data('init')){
-                    initUploader();
-                }
-            });
-        }
+            initUploader();
+        });
 
         function initUploader()
         {
-            var $el = $('#balloon-uploader');
-            var uploader = new BatchUploader({
-                element: $el,
-                initUrl: $el.data('initUrl'),
-                finishUrl: $el.data('finishUrl'),
-                uploadAuthUrl: $el.data('uploadAuthUrl'),
-                multi: false
+            if (headLeaderUploader || !$headLeaderUploader.length || $headLeaderUploader.is(':hidden')) {
+                return;
+            }
+
+            headLeaderUploader = new UploaderSDK({
+                id: $headLeaderUploader.attr('id'),
+                sdkBaseUri: app.cloudSdkBaseUri,
+                disableDataUpload: app.cloudDisableLogReport,
+                disableSentry: app.cloudDisableLogReport,
+                initUrl: $headLeaderUploader.data('initUrl'),
+                finishUrl: $headLeaderUploader.data('finishUrl'),
+                accept: $headLeaderUploader.data('accept'),
+                process: {
+                    video: {
+                        videoQuality: 'normal',
+                        audioQuality: 'normal'
+                    }
+                },
+                fileSingleSizeLimit: $headLeaderUploader.data('fileSingleSizeLimit'),
+                fileNumLimit: 1,
+                multiple: false,
+                responseError: true,
+                ui: 'single',
+                locale: document.documentElement.lang
             });
 
-            uploader.on('file.uploaded', function(file){
+            headLeaderUploader.on('file.finish', function(file) {
                 if (file) {
-                    $(".head-leader-edit").find('[data-role=placeholder]').html(file.name);
-                    $(".file-chooser-main").hide();
-                    $(".head-leader-edit").show();
+                    var $headLeaderEdit = $uploadPanel.find('.head-leader-edit');
+                    $headLeaderEdit.find('[data-role=placeholder]').text(file.name);
+                    $headLeaderEdit.find('[data-role=waiting-tip]').show();
+                    $uploadPanel.find('.file-chooser-main').hide();
+                    $headLeaderEdit.show();
                 }
+            });
+
+            headLeaderUploader.on('error', onUploadError);
+            headLeaderUploader.on('file.error', function(file, error) {
+                onUploadError(error);
             });
         }
 
+        function onUploadError(error)
+        {
+            Notify.danger(error && error.message ? error.message : Translator.trans('uploader.status.error'));
+        }
+
+        var $cloudVideoUaBlacklist = $('[name="cloud_video_ua_blacklist"]');
         var validator = new Validator({
           element: $form,
           autoSubmit: false,
           onFormValidated: function(error, results, $form) {
             if (error) {
+              validator.query($cloudVideoUaBlacklist).execute();
               return false;
             }
 
@@ -146,6 +174,36 @@ define(function(require, exports, module) {
               return false;
             }
           }
+        });
+
+        Validator.addRule('cloudVideoUaBlacklist', function(options) {
+          var keywords = {};
+          var lines = $.map($(options.element).val().split(/\r\n|\r|\n/), function(line) {
+            line = $.trim(line);
+            if (!line || keywords[line.toLowerCase()]) {
+              return null;
+            }
+
+            keywords[line.toLowerCase()] = true;
+            return line;
+          });
+
+          if (lines.length > 100) {
+            return false;
+          }
+
+          for (var i = 0; i < lines.length; i++) {
+            if (lines[i].length > 200) {
+              return false;
+            }
+          }
+
+          return true;
+        }, $cloudVideoUaBlacklist.data('validationMessage'));
+
+        validator.addItem({
+          element: '[name="cloud_video_ua_blacklist"]',
+          rule: 'cloudVideoUaBlacklist'
         });
 
         validator.addItem({
@@ -205,7 +263,16 @@ define(function(require, exports, module) {
         {
           $.post($form.attr('action'), $form.serialize(), function(response){
             window.location.reload();
-          })
+          }).fail(function(xhr){
+            $('#cloud-video-form-btn').button('reset').removeClass('disabled');
+            var message = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : Translator.trans('site.save_error_hint');
+            if (xhr.status === 400 && xhr.responseJSON && xhr.responseJSON.message) {
+              var $error = $('.js-cloud-video-ua-blacklist-error');
+              $error.empty().append($('<span class="text-danger"></span>').text(message)).show();
+              $cloudVideoUaBlacklist.closest('.form-group').addClass('has-error');
+            }
+            Notify.danger(message);
+          });
         }
 
     }

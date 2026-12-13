@@ -16,6 +16,13 @@ class DestroyAccountRecordDaoImpl extends GeneralDaoImpl implements DestroyAccou
         return $this->db()->fetchAssoc($sql, array($userId));
     }
 
+    public function getLastDestroyAccountRecordByUserId($userId)
+    {
+        $sql = "SELECT * FROM {$this->table} where userId = ? ORDER BY createdTime DESC, id DESC LIMIT 1";
+
+        return $this->db()->fetchAssoc($sql, array($userId));
+    }
+
     public function declares()
     {
         return array(

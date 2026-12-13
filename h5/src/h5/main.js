@@ -11,6 +11,7 @@ import '@/assets/styles/main.scss';
 import '@/assets/styles/tailwind.css';
 import App from '@/App';
 import Api from '@/api';
+import { observeStartup } from '@/utils/startup-feedback';
 import VueClipboard from 'vue-clipboard2';
 import wapSdk from 'wap-sdk';
 import moment from 'moment';
@@ -63,7 +64,7 @@ import {
   Progress,
   NoticeBar,
 } from 'vant';
-import { handleCourse, handleSite, handleStorage, handleUgc, handleVip, handleWap, handleGoods } from "./handleSettings";
+import { handleCourse, handleDeveloper, handleSite, handleStorage, handleUgc, handleVip, handleWap, handleGoods } from "./handleSettings";
 // 按需引入组件
 Vue.component('van-nav-bar', NavBar);
 Vue.component('van-tabbar', Tabbar);
@@ -137,14 +138,21 @@ Vue.prototype.$cookie = Cookies;
 Vue.prototype.$version = require('../../package.json').version;
 Vue.config.ignoredElements = ['wx-open-subscribe'];
 
+const startup = observeStartup(
+  router,
+  document.getElementById('h5-startup-feedback'),
+  i18n.t('loading.readFailed'),
+);
+
 Api.getAllSettings({
   params: {
-    types: ['wap', 'site', 'ugc', 'locale', 'storage', 'vip', 'course', 'goods']
+    types: ['wap', 'site', 'ugc', 'locale', 'storage', 'vip', 'course', 'goods', 'developer']
   }
 }).then(async (res) => {
   handleSite(res.site)
   handleUgc(res.ugc)
   handleStorage(res.storage)
+  handleDeveloper(res.developer)
   handleVip(res.vip)
   handleCourse(res.course)
   handleGoods(res.goods)
@@ -160,5 +168,8 @@ Api.getAllSettings({
     i18n,
     render: h => h(App),
   }).$mount('#app');
-})
-
+  startup.mounted();
+}).catch(error => {
+  startup.failed(error);
+  throw error;
+});

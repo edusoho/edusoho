@@ -9,6 +9,8 @@ use Biz\Task\Service\TaskService;
 use Biz\User\Service\UserService;
 use Codeages\Biz\Framework\Event\Event;
 use Codeages\Biz\ItemBank\Answer\Service\AnswerRecordService;
+use Codeages\Biz\ItemBank\Answer\Service\AnswerReportService;
+use Codeages\Biz\ItemBank\Answer\Service\AnswerService;
 use Codeages\PluginBundle\Event\EventSubscriber;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
@@ -17,13 +19,46 @@ class TestpaperSubscriber extends EventSubscriber implements EventSubscriberInte
     public static function getSubscribedEvents()
     {
         return [
+            'answer.submitted' => 'onAnswerSubmitted',
             'answer.finished' => 'onAnswerFinished',
         ];
+    }
+
+    public function onAnswerSubmitted(Event $event)
+    {
+        $answerRecord = $event->getSubject();
+        if (AnswerService::ANSWER_RECORD_STATUS_FINISHED !== $answerRecord['status'] || empty($answerRecord['answer_report_id'])) {
+            return;
+        }
+
+        $answerReport = $this->getAnswerReportService()->getSimple($answerRecord['answer_report_id']);
+        if (empty($answerReport)) {
+            return;
+        }
+
+        $this->finishTaskByAnswerReport($answerReport, $answerRecord['user_id']);
     }
 
     public function onAnswerFinished(Event $event)
     {
         $answerReport = $event->getSubject();
+        if (empty($answerReport['answer_record_id'])) {
+            return;
+        }
+
+        $answerRecord = $this->getAnswerRecordService()->get($answerReport['answer_record_id']);
+        if (empty($answerRecord)) {
+            return;
+        }
+
+        $this->finishTaskByAnswerReport($answerReport, $answerRecord['user_id']);
+    }
+
+    protected function finishTaskByAnswerReport($answerReport, $userId)
+    {
+        if (empty($answerReport['answer_scene_id'])) {
+            return;
+        }
 
         $testpaperActivity = $this->getTestpaperActivityService()->getActivityByAnswerSceneId($answerReport['answer_scene_id']);
         if (empty($testpaperActivity)) {
@@ -35,11 +70,20 @@ class TestpaperSubscriber extends EventSubscriber implements EventSubscriberInte
             return;
         }
 
-        $task = $this->getTaskService()->getTaskByCourseIdAndActivityId($activity['fromCourseId'], $activity['id']);
-        if ('score' == $activity['finishType'] && $answerReport['score'] >= $testpaperActivity['finishCondition']['finishScore']) {
-            $answerRecord = $this->getAnswerRecordService()->get($answerReport['answer_record_id']);
-            $this->finishTaskResult($task['id'], $answerRecord['user_id']);
+        if ('score' !== $activity['finishType'] || !isset($answerReport['score'], $testpaperActivity['finishCondition']['finishScore'])) {
+            return;
         }
+
+        if ($answerReport['score'] < $testpaperActivity['finishCondition']['finishScore']) {
+            return;
+        }
+
+        $task = $this->getTaskService()->getTaskByCourseIdAndActivityId($activity['fromCourseId'], $activity['id']);
+        if (empty($task)) {
+            return;
+        }
+
+        $this->finishTaskResult($task['id'], $userId);
     }
 
     protected function finishTaskResult($taskId, $userId)
@@ -110,5 +154,13 @@ class TestpaperSubscriber extends EventSubscriber implements EventSubscriberInte
     protected function getAnswerRecordService()
     {
         return $this->getBiz()->service('ItemBank:Answer:AnswerRecordService');
+    }
+
+    /**
+     * @return AnswerReportService
+     */
+    protected function getAnswerReportService()
+    {
+        return $this->getBiz()->service('ItemBank:Answer:AnswerReportService');
     }
 }

@@ -28,9 +28,6 @@ export default {
   async sign(id, params) {
     return apiClient.post(`/contract/${id}/sign`, params);
   },
-  async getMyContracts(params) {
-    return apiClient.get('/me/contracts', {params});
-  },
   async getSignedContract(id) {
     return apiClient.get(`/signed_contract/${id}`);
   },

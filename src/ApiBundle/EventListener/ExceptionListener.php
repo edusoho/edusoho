@@ -41,11 +41,43 @@ class ExceptionListener
 
     private function getRequestParameters($request)
     {
+        $body = $request->request->all();
+        if (0 === strpos($request->getPathInfo(), ApiBundle::API_PREFIX.'/registration')) {
+            $body = '[redacted]';
+        }
+
+        $query = $request->query->all();
+        // 与 PathParser 一样忽略空路径段，避免重复斜杠绕过关键字脱敏。
+        $path = preg_replace('#/+#', '/', $request->getPathInfo());
+        if (preg_match('#^'.ApiBundle::API_PREFIX.'/certificates/[^/]+/records(?:/[^/]+)?/?$#', $path) && array_key_exists('keyword', $query)) {
+            $query['keyword'] = '[redacted]';
+        }
+
         return [
-            'body' => $request->request->all(),
-            'query' => $request->query->all(),
-            'header' => $request->headers->all(),
+            'body' => $body,
+            'query' => $query,
+            'header' => $this->getSafeHeaders($request->headers->all()),
         ];
+    }
+
+    private function getSafeHeaders(array $headers)
+    {
+        $sensitiveHeaders = [
+            'authorization',
+            'cookie',
+            'proxy-authorization',
+            'set-cookie',
+            'x-api-key',
+            'x-auth-token',
+            'x-csrf-token',
+        ];
+        foreach ($sensitiveHeaders as $name) {
+            if (array_key_exists($name, $headers)) {
+                $headers[$name] = ['[redacted]'];
+            }
+        }
+
+        return $headers;
     }
 
     private function isApiPath($request)

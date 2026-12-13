@@ -181,7 +181,7 @@ class MobileBaseController extends BaseController
         foreach ($users as $key => $user) {
             $simplifyUsers[$key] = [
                 'id' => $user['id'],
-                'nickname' => (1 == $user['destroyed']) ? '帐号已注销' : $user['nickname'],
+                'nickname' => (1 == $user['destroyed']) ? '账号已注销' : $user['nickname'],
                 'title' => $user['title'],
                 'following' => (string) $controller->getUserService()->findUserFollowingCount($user['id']),
                 'follower' => (string) $controller->getUserService()->findUserFollowerCount($user['id']),
@@ -520,7 +520,7 @@ class MobileBaseController extends BaseController
                 $user['follower'] = (string) $controller->getUserService()->findUserFollowerCount($user['id']);
 
                 $user['email'] = '****';
-                $user['nickname'] = (1 == $user['destroyed']) ? '帐号已注销' : $user['nickname'];
+                $user['nickname'] = (1 == $user['destroyed']) ? '账号已注销' : $user['nickname'];
 
                 unset($user['password']);
                 unset($user['payPasswordSalt']);

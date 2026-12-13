@@ -15,6 +15,7 @@
     <strong>We're sorry but vue-cli3 doesn't work properly without JavaScript enabled. Please enable it to
       continue.</strong>
   </noscript>
+  <p id="h5-startup-feedback" role="status" style="margin: 24px 16px; color: #646566; font: 14px/1.5 sans-serif; text-align: center">正在加载…</p>
   <div id="app"></div>
   <script>
     function filterToken() {
@@ -35,11 +36,44 @@
       window.localStorage.setItem('token', token)
       window.location.replace(window.location.href.split('?')[0] + '?' + searchArray.join('&'))
     }
-
     filterToken()
+
+    // 获取 URL 参数
+    function getQueryParam(name) {
+      // 先尝试从 hash 后的查询串中获取
+      const hashSearch = window.location.hash.split('?')[1];
+      if (hashSearch) {
+        const hashParams = new URLSearchParams(hashSearch);
+        const value = hashParams.get(name);
+        if (value) return value;
+      }
+
+      const search = window.location.search.slice(1);
+      if (search) {
+        return new URLSearchParams(search).get(name);
+      }
+
+      return null;
+    }
+
+    // 判断是否开启 debug
+    const isDebug = getQueryParam('debug') === '1';
+
+    if (isDebug) {
+      const script = document.createElement('script');
+      script.src = '<%= BASE_URL %>static/js/vconsole.min.js';
+      script.onload = function () {
+        // 初始化
+        new window.VConsole();
+      };
+      script.onerror = function () {
+        console.error('❌ vConsole 加载失败，路径可能有误');
+      };
+      document.body.appendChild(script);
+    }
   </script>
   <script src="<%= BASE_URL %>static/js/appJSSDK.js"></script>
-  <script src='/static-dist/libs/agent-web-sdk/agent-sdk.iife.js'></script>
+  <script src='/static-dist/libs/agent-web-sdk/1.2.7/agent-sdk.1.2.7.iife.js'></script>
 </body>
 
 </html>

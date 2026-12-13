@@ -7,6 +7,8 @@ use AgentBundle\Biz\StudyPlan\Service\StudyPlanService;
 use ApiBundle\Api\Annotation\ResponseFilter;
 use ApiBundle\Api\ApiRequest;
 use ApiBundle\Api\Resource\AbstractResource;
+use ApiBundle\Api\Util\AssetHelper;
+use Biz\AI\Constant\AICompanionAssistantConfig;
 use Biz\Contract\Service\ContractService;
 use Biz\Course\MemberException;
 use Biz\Course\Service\CourseService;
@@ -48,9 +50,30 @@ class MeCourseMember extends AbstractResource
             $courseMember['studyPlanGenerated'] = $this->getStudyPlanService()->isUserStudyPlanGenerated($this->getCurrentUser()->getId(), $courseId);
             $courseMember['aiTeacherDomain'] = $studyPlanConfig['domainId'] ?? '';
             $courseMember['courseSetTitle'] = $course['courseSetTitle'];
+            $identity = $this->getAssistantIdentity();
+            $courseMember['assistantName'] = $identity['assistantName'];
+            $courseMember['assistantAvatar'] = $identity['assistantAvatar'];
         }
 
         return $courseMember;
+    }
+
+    private function getAssistantIdentity()
+    {
+        $setting = $this->service('System:SettingService')->get(AICompanionAssistantConfig::SETTING_NAME, []);
+        $path = AICompanionAssistantConfig::DEFAULT_AVATAR_PATH;
+        if (!empty($setting['assistantAvatar'])) {
+            global $kernel;
+            $webRoot = realpath($kernel->getRootDir().'/../web');
+            if ($webRoot && is_file($webRoot.'/'.$setting['assistantAvatar'])) {
+                $path = $setting['assistantAvatar'];
+            }
+        }
+
+        return [
+            'assistantName' => AICompanionAssistantConfig::getName($setting),
+            'assistantAvatar' => AssetHelper::uriForPath('/'.ltrim($path, '/')),
+        ];
     }
 
     public function remove(ApiRequest $request, $courseId)

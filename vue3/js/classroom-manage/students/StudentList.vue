@@ -39,9 +39,9 @@
         </div>
         <div class="flex flex-col items-start self-stretch gap-20">
           <div class="flex flex-col items-start self-stretch gap-20 p-20 rounded-6 bg-[#FAFAFA]">
-            <div class="flex items-center gap-20 self-stretch">
+            <div class="flex flex-wrap items-center gap-20 self-stretch">
               <a-input
-                class="h-32 rounded-6 border border-solid border-[#E5E6EB]"
+                class="h-32 w-160 rounded-6 border border-solid border-[#E5E6EB]"
                 placeholder="请输入用户名/邮箱/手机号"
                 v-model:value="formState.userKeyword"
               />
@@ -64,11 +64,16 @@
                 :options="learnDeadlineSelectOptions"
                 v-model:value="formState.learnDeadline"
               />
+              <a-select
+                v-model:value="formState.memberStatus"
+                :options="memberStatusOptions"
+                :dropdown-match-select-width="false"
+              />
             </div>
             <div class="flex items-center gap-20 self-stretch">
               <button
                 class="flex py-0 px-15 justify-center items-center rounded-6 border border-solid border-[--primary-color] bg-white h-32"
-                @click="fetchStudents">
+                @click="pagination.current = 1; fetchStudents()">
                 <span class="text-[--primary-color] text-14 font-normal leading-22">搜索</span>
               </button>
               <button
@@ -96,7 +101,7 @@
             :row-key="student => student.user.id"
             :pagination="false"
             :loading="table.loading"
-            :row-selection="{selectedRowKeys: table.rowSelection.selectedRowKeys, onChange: table.rowSelection.onChange}"
+            :row-selection="{selectedRowKeys: table.rowSelection.selectedRowKeys, onChange: table.rowSelection.onChange, getCheckboxProps: record => ({disabled: record.memberStatus === 'exited'})}"
           >
             <template #headerCell="{ column }">
               <template v-if="column.key === 'joinTime'">
@@ -120,6 +125,7 @@
                         {{ record.user.nickname }}
                       </div>
                     </a-tooltip>
+                    <span v-if="record.memberStatus === 'exited'" class="cd-tag cd-tag-red w-fit">{{ trans('student.learning_status.exited') }}</span>
                     <div class="w-100 truncate text-12 text-[#87898F]" v-if="record.remark">{{ record.remark }}</div>
                   </div>
                 </div>
@@ -131,9 +137,11 @@
                   <span class="text-[#37393D] text-14 font-normal leading-22">
                     {{ mobile(record.user.id, record.user.verifiedMobile) }}
                   </span>
-                      <EyeOutlined v-show="openEyeVisible(record.user.id, record.user.verifiedMobile)"
+                      <EyeOutlined v-if="record.user.encryptedMobile"
+                                   v-show="openEyeVisible(record.user.id, record.user.verifiedMobile)"
                                    class="w-24 text-[#919399]"/>
-                      <EyeInvisibleOutlined v-show="closeEyeVisible(record.user.id, record.user.verifiedMobile)"
+                      <EyeInvisibleOutlined v-if="record.user.encryptedMobile"
+                                            v-show="closeEyeVisible(record.user.id, record.user.verifiedMobile)"
                                             @click="showWholeMobile(record.user.id, record.user.encryptedMobile)"
                                             class="w-24 cursor-pointer text-[#919399]"/>
                     </div>
@@ -143,14 +151,19 @@
               </template>
               <template v-else-if="column.key === 'joinTime'">
                 <div class="flex flex-col">
-                  <div>{{ formatDate(record.createdTime, 'YYYY-MM-DD HH:mm') }}</div>
+                  <div>{{ record.createdTime ? formatDate(record.createdTime, 'YYYY-MM-DD HH:mm') : trans('student.learning_status.unknown') }}</div>
                   <div class="text-12 text-[#87898F]">
-                    {{ record.deadline == 0 ? '长期有效' : formatDate(record.deadline, 'YYYY-MM-DD HH:mm') }}
+                    {{ record.deadline == null ? trans('student.learning_status.unknown') : record.deadline == 0 ? '长期有效' : formatDate(record.deadline, 'YYYY-MM-DD HH:mm') }}
+                  </div>
+                  <div v-if="record.memberStatus === 'exited'" class="text-12 text-[#87898F]">
+                    {{ trans('student.learning_status.exit_time') }}
+                    {{ record.exitedAt ? formatDate(record.exitedAt, 'YYYY-MM-DD HH:mm') : trans('student.learning_status.unknown') }}
                   </div>
                 </div>
               </template>
               <template v-else-if="column.key === 'learnProgress'">
-                <div class="flex gap-8 items-center">
+                <span v-if="record.learningProgressPercent == null">{{ trans('student.learning_status.unknown') }}</span>
+                <div v-else class="flex gap-8 items-center">
                   <div class="flex flex-col justify-center items-start h-16 w-100 p-2 rounded-99 bg-[#F5F5F5]">
                     <div class="h-12 rounded-99" :style="`width: ${record.learningProgressPercent}px;`"
                          style="background-image: linear-gradient(90deg, rgba(0, 194, 97, 0.4), rgb(0, 194, 97));"></div>
@@ -162,7 +175,9 @@
               </template>
               <template v-else-if="column.key === 'operation'">
                 <div class="flex items-center gap-16">
-                  <div v-if="isAdmin || isTeacher"
+                  <a v-if="record.memberStatus === 'exited'" data-toggle="modal" data-target="#modal"
+                     :data-url="`/classroom/${classroomId}/manage/statistics/student/${record.user.id}/detail`">{{ trans('site.btn.detail') }}</a>
+                  <div v-if="record.memberStatus !== 'exited' && (isAdmin || isTeacher)"
                        class="text-[--primary-color] text-14 font-normal leading-22 cursor-pointer" data-toggle="modal"
                        data-target="#modal"
                        :data-url="`/classroom/${classroomId}/manage/member/deadline?userIds=${record.user.id}`">修改有效期
@@ -182,11 +197,11 @@
                                      :data-url="`/course_set/0/manage/course/0/students/${record.user.id}/show`">
                           查看资料
                         </a-menu-item>
-                        <a-menu-item data-toggle="modal" data-target="#modal"
+                        <a-menu-item v-if="record.memberStatus !== 'exited'" data-toggle="modal" data-target="#modal"
                                      :data-url="`/classroom/${classroomId}/manage/student/${record.user.id}/remark`">
                           备注
                         </a-menu-item>
-                        <a-menu-item @click="removeStudent(record.user.id)">
+                        <a-menu-item v-if="record.memberStatus !== 'exited'" @click="removeStudent(record.user.id)">
                           移除
                         </a-menu-item>
                       </a-menu>
@@ -312,7 +327,11 @@ const learnDeadlineSelectOptions = [
   },
 ];
 
+const memberStatusOptions = ['all', 'active', 'exited'].map(value => ({value, label: trans('student.learning_status.' + value)}));
+
+const defaultMemberStatus = 'active';
 const formState = reactive({
+  memberStatus: defaultMemberStatus,
   joinDate: undefined,
   joinDateGreaterThan: undefined,
   joinDateLessThan: undefined,
@@ -322,6 +341,8 @@ const formState = reactive({
 });
 
 const resetForm = () => {
+  formState.memberStatus = defaultMemberStatus;
+  pagination.current = 1;
   formState.joinDate = undefined;
   formState.joinDateGreaterThan = undefined;
   formState.joinDateLessThan = undefined;
@@ -365,7 +386,7 @@ const table = {
     hideDefaultSelections: true,
     onChange: (selectedRowKeys) => {
       table.rowSelection.selectedRowKeys = selectedRowKeys;
-      table.isSelectAll = selectedRowKeys.length === students.value.length;
+      table.isSelectAll = selectedRowKeys.length > 0 && selectedRowKeys.length === students.value.filter(student => student.memberStatus !== 'exited').length;
     },
     selectedRowKeys: [],
   }),
@@ -373,7 +394,7 @@ const table = {
   onSelectAllChange: () => {
     table.isSelectAll = !table.isSelectAll;
     if (table.isSelectAll) {
-      table.rowSelection.selectedRowKeys = students.value.map(student => student.user.id);
+      table.rowSelection.selectedRowKeys = students.value.filter(student => student.memberStatus !== 'exited').map(student => student.user.id);
     } else {
       table.rowSelection.selectedRowKeys = [];
     }
@@ -402,6 +423,7 @@ const getFormParams = () => {
     startTimeLessThan: formState.joinDateLessThan,
     joinedChannel: formState.joinedChannel,
     userKeyword: formState.userKeyword,
+    memberStatus: formState.memberStatus,
   };
   if (formState.learnDeadline) {
     params[formState.learnDeadline] = Math.round(Date.now() / 1000);
@@ -416,8 +438,10 @@ async function fetchStudents() {
   params.role = 'student';
   params.offset = (pagination.current - 1) * pagination.pageSize;
   params.limit = pagination.pageSize;
-  const resp = await Api.classroomMember.search(classroomId, params);
+  const resp = await Api.classroom.searchMember(classroomId, params);
   students.value = resp.data;
+  table.rowSelection.selectedRowKeys = [];
+  table.isSelectAll = false;
   pagination.total = resp.paging.total;
   table.loading = false;
 }
@@ -496,7 +520,7 @@ const exportData = async (start, fileName) => {
     return;
   }
 
-  const response = await Api.classroomMember.export(classroomId, params);
+  const response = await Api.classroom.exportStudent(classroomId, params);
   if (response.status === 'getData') {
     await exportData(response.start, response.fileName);
   } else {
@@ -528,7 +552,7 @@ const onBatchRemove = async () => {
   if (!confirm(trans('course.manage.students_delete_hint'))) {
     return;
   }
-  const result = await Api.classroomMember.batchRemove(classroomId, table.rowSelection.selectedRowKeys);
+  const result = await Api.classroom.batchRemoveStudent(classroomId, table.rowSelection.selectedRowKeys);
   if (result.success) {
     message.success(trans('member.delete_success_hint'));
     table.rowSelection.selectedRowKeys = [];
@@ -542,7 +566,7 @@ const removeStudent = async userId => {
   if (!confirm(trans('course.manage.student_delete_hint'))) {
     return;
   }
-  const result = await Api.classroomMember.remove(classroomId, userId);
+  const result = await Api.classroom.removeStudent(classroomId, userId);
   if (result) {
     message.success(trans('member.delete_success_hint'));
     table.rowSelection.selectedRowKeys = table.rowSelection.selectedRowKeys.filter(key => key !== userId);

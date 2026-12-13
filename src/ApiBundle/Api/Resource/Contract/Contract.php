@@ -37,7 +37,7 @@ class Contract extends AbstractResource
     public function get(ApiRequest $request, $id)
     {
         $contract = $this->getContractService()->getContract($id);
-        $contract['seal'] = AssetHelper::getFurl($contract['seal']);
+        $contract['seal'] = $this->getFileUrl($contract['seal'], '', 'default', 'no'); // 合同印章不使用CDN加速
 
         return $contract;
     }

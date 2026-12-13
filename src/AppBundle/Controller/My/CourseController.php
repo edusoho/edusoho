@@ -217,6 +217,19 @@ class CourseController extends CourseBaseController
         if (empty($member) || (0 === (int) $course['parentId'] && 'summary' === $tab)) {
             return $this->redirect($this->generateUrl('course_show', ['id' => $id, 'tab' => $tab]));
         }
+        if ('student' === $member['role']) {
+            $event = $this->getInformationCollectEventService()->getEventByActionAndLocation('buy_after', [
+                'targetType' => 'course',
+                'targetId' => $course['courseSetId'],
+            ]);
+            if (!empty($event) && 'open' === $event['status'] && empty($event['allowSkip'])
+                && !$this->getInformationCollectResultService()->isSubmited($user->getId(), $event['id'])) {
+                return $this->redirect($this->generateUrl('information_collect_event', [
+                    'eventId' => $event['id'],
+                    'goto' => $this->generateUrl('my_course_show', ['id' => $id, 'tab' => $tab]),
+                ]));
+            }
+        }
         $tags = $this->findCourseSetTagsByCourseSetId($course['courseSetId']);
         $hasMulCoursePlans = $this->getCourseService()->hasMulCourses($course['courseSetId']);
         if ($hasMulCoursePlans) {
@@ -337,6 +350,16 @@ class CourseController extends CourseBaseController
         }
 
         return $sort;
+    }
+
+    protected function getInformationCollectEventService()
+    {
+        return $this->createService('InformationCollect:EventService');
+    }
+
+    protected function getInformationCollectResultService()
+    {
+        return $this->createService('InformationCollect:ResultService');
     }
 
     protected function calculateCourseSetprogress($courseSets, $courses)

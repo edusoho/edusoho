@@ -13,14 +13,14 @@
             return {
                courseItems: [],
                hasOptional: false,
-               renderUrl: `/course/${this.sku.targetId}/task/list/render/default?showOptional=1`,
+               renderUrl: '',
                pagedCourseTask: null,
             };
         },
         props: {
             sku: {
                 type: Object,
-                default: null
+                default: () => ({}),
             },
             i18n: {
                 type: Object,
@@ -32,7 +32,26 @@
             }
         },
         methods: {
+            hasValidSku() {
+                return this.sku && this.sku.targetId;
+            },
+            destroyTaskList() {
+                this.renderUrl = '';
+                $('.js-tasks-show').removeData('url');
+                $('.js-tasks-show').html('');
+                try {
+                  this.pagedCourseTask && this.pagedCourseTask._destroy();
+                } catch (e) {
+                    console.log('destroy undefined');
+                }
+                this.pagedCourseTask = null;
+            },
             getTasksListInfo() {
+                if (!this.hasValidSku()) {
+                    this.destroyTaskList();
+                    return;
+                }
+
                 this.renderUrl = `/course/${this.sku.targetId}/task/list/render/default?showOptional=1`;
                 $('.js-tasks-show').data('url', this.renderUrl);
                 $('.js-tasks-show').html('');
@@ -83,7 +102,6 @@
         },
         watch: {
             sku: {
-                immediate: true,
                 handler(val) {
                     this.getTasksListInfo();
                 },

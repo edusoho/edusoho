@@ -28,6 +28,13 @@ class ClassroomBuyController extends BuyFlowController
         $this->getClassroomService()->tryFreeJoin($id);
     }
 
+    protected function canFreeJoin($id)
+    {
+        $classroom = $this->getClassroomService()->getClassroom($id);
+
+        return 0 == $classroom['price'] && $classroom['buyable'];
+    }
+
     protected function getSuccessUrl($id)
     {
         return $this->generateUrl('classroom_courses', ['classroomId' => $id]);
@@ -63,19 +70,24 @@ class ClassroomBuyController extends BuyFlowController
         return [$event['id'], 'url' => $url];
     }
 
-    protected function needInformationCollectionAfterJoin($targetId)
+    protected function needInformationCollectionAfterJoin($targetId, $goto = null)
     {
         $event = $this->getInformationCollectEventService()->getEventByActionAndLocation('buy_after', ['targetType' => 'classroom', 'targetId' => $targetId]);
-        if (empty($event)) {
+        if (empty($event) || $this->getInformationCollectResultService()->isSubmited($this->getCurrentUser()->getId(), $event['id'])) {
             return [];
         }
 
         $url = $this->generateUrl('information_collect_event', [
             'eventId' => $event['id'],
-            'goto' => $this->getSuccessUrl($targetId),
+            'goto' => $goto ?: $this->getSuccessUrl($targetId),
         ]);
 
-        return [$event['id'], 'url' => $url];
+        return [$event['id'], 'url' => $url, 'allowSkip' => (bool) $event['allowSkip']];
+    }
+
+    protected function getInformationCollectResultService()
+    {
+        return $this->createService('InformationCollect:ResultService');
     }
 
     protected function getInformationCollectEventService()

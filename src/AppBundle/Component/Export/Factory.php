@@ -25,6 +25,9 @@ use AppBundle\Component\Export\Invite\InviteRecordsExporter;
 use AppBundle\Component\Export\Invite\InviteUserRecordsExporter;
 use AppBundle\Component\Export\ItemBankExercise\StudentExporter;
 use AppBundle\Component\Export\Order\OrderExporter;
+use AppBundle\Component\Export\UserLearnStatistics\MyStudentCourseStatisticsExporter;
+use AppBundle\Component\Export\UserLearnStatistics\MyStudentLearnStatisticsExporter;
+use AppBundle\Component\Export\UserLearnStatistics\MyStudentLessonStatisticsExporter;
 use AppBundle\Component\Export\UserLearnStatistics\UserCourseStatisticsExporter;
 use AppBundle\Component\Export\UserLearnStatistics\UserLearnStatisticsExporter;
 use AppBundle\Component\Export\UserLearnStatistics\UserLessonStatisticsExporter;
@@ -68,6 +71,9 @@ class Factory
             'user-learn-statistics' => UserLearnStatisticsExporter::class,
             'user-lesson-statistics' => UserLessonStatisticsExporter::class,
             'user-course-statistics' => UserCourseStatisticsExporter::class,
+            'my-user-learn-statistics' => MyStudentLearnStatisticsExporter::class,
+            'my-user-lesson-statistics' => MyStudentLessonStatisticsExporter::class,
+            'my-user-course-statistics' => MyStudentCourseStatisticsExporter::class,
             'course-students' => \AppBundle\Component\Export\Course\StudentExporter::class,
             'item-bank-exercise-students' => StudentExporter::class,
             'invoice-records' => InvoiceRecordsExporter::class,

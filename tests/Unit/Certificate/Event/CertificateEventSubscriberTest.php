@@ -8,6 +8,14 @@ use Codeages\Biz\Framework\Event\Event;
 
 class CertificateEventSubscriberTest extends BaseTestCase
 {
+    public function testCourseTaskFinishShouldIssueCertificateAfterCourseMemberLearningDataRefreshed()
+    {
+        $events = CertificateEventSubscriber::getSubscribedEvents();
+
+        $this->assertEquals(['onCourseTaskFinish', -100], $events['course.task.finish']);
+        $this->assertEquals(['onLessonSetOptional', -100], $events['course.lesson.setOptional']);
+    }
+
     public function testOnCourseTaskFinishWhenFinishCourseTask()
     {
         $this->mockBiz('Course:CourseSetService', [

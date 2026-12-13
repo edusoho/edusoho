@@ -102,7 +102,7 @@ class OrderExporter extends Exporter
             // 订单号
             $member[] = $order['sn']."\t";
             // 支付流水号
-            $member[] = $paymentTrades[$order['sn']]['platform_sn']."\t";
+            $member[] = ($paymentTrades[$order['sn']]['platform_sn'] ?? '--')."\t";
             // 订单名称
             $member[] = $order['title'];
             // 订单状态

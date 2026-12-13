@@ -66,6 +66,16 @@ export const primaryColors = {
   'blue-light': '#4bbbfa',
   'red': '#cf010e',
   'red-light': '#fd5f56',
+  'color-v2-blue': '#1777FF',
+  'color-v2-indigo': '#5A54F9',
+  'color-v2-fuchsia': '#9E339F',
+  'color-v2-purple': '#9030DD',
+  'color-v2-pink': '#ED4292',
+  'color-v2-red': '#E0282E',
+  'color-v2-orange': '#F4801B',
+  'color-v2-yellow': '#F2BD27',
+  'color-v2-green': '#02B96B',
+  'color-v2-teal': '#00BEA4',
 };
 
 export const getCurrentPrimaryColor = () => {
@@ -191,3 +201,14 @@ export function removeHTMLTagsAndEntities(str) {
 export const primaryColorOpacity = (opacity) => {
   return translateHexToRgb(getCurrentPrimaryColor(), opacity);
 };
+
+export function isFree(price) {
+  return price === '0.00';
+}
+export function getIntegerPart(price) {
+  return parseInt(price.split('.')[0], 10);
+}
+export function getDecimalPart(price) {
+  const parts = price.split('.');
+  return parts.length > 1 ? parts[1] : "0";
+}

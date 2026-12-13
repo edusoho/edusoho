@@ -8,8 +8,9 @@
           <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
           <h4 class="modal-title">
               {{ 'classroom.manage.data_statistics.student_detail_list.user_all_courses'|trans({'%nickname%': user.nickname}) }}
+              {% if member.memberStatus == 'exited' %}<span class="cd-tag cd-tag-red" title="{{ 'student.learning_status.exit_time'|trans }} {{ member.exitedAt ? member.exitedAt|date('Y-m-d H:i') : 'student.learning_status.unknown'|trans }}">{{ 'student.learning_status.exited'|trans }}</span>{% endif %}
               <span class="mll">{{ 'course.task.completion_degree'|trans }}
-                  {{ percent(member.learnedCompulsoryTaskNum, classroom.compulsoryTaskNum) }}
+                  {{ member.rate is not null ? member.rate ~ '%' : 'student.learning_status.unknown'|trans }}
               </span>
           </h4>
       </div>

@@ -58,15 +58,21 @@ export default {
         if (this.btnDisable) {
           return;
         }
+        const settleFeedback = this.startAuthFeedback();
         this.fastLogin({
           mobile: this.userinfo.mobile,
           smsToken: this.userinfo.smsToken,
           smsCode: this.userinfo.smsCode,
           loginType: 'sms',
           client: 'h5',
+          ...(this.userinfo.allowNotExistMobile === 0 ? { allowNotExistMobile: 0 } : {}),
         })
-          .then(res => cb(res))
+          .then(res => {
+            settleFeedback();
+            return cb(res);
+          })
           .catch(err => {
+            settleFeedback('error', err.message);
             if (cb2) {
               cb2(err.message);
             }
@@ -82,15 +88,21 @@ export default {
       if (this.btnDisable) {
         return;
       }
+      const settleFeedback = this.startAuthFeedback();
       this.fastLogin({
         mobile: this.userinfo.mobile,
         smsToken: this.userinfo.smsToken,
         smsCode: this.userinfo.smsCode,
         loginType: 'sms',
         client: 'h5',
+        ...(this.userinfo.allowNotExistMobile === 0 ? { allowNotExistMobile: 0 } : {}),
       })
-        .then(res => cb(res))
+        .then(res => {
+          settleFeedback();
+          return cb(res);
+        })
         .catch(err => {
+          settleFeedback('error', err.message);
           if (cb2) {
             cb2(err.message);
           }
@@ -106,6 +118,7 @@ export default {
         Toast.fail('拖动验证码失效，请重新验证！');
         return;
       }
+      this.codeRequestsPending += 1;
       this.sendSmsSend(this.userinfo)
         .then(res => {
           this.userinfo.smsToken = res.smsToken;
@@ -133,6 +146,9 @@ export default {
               Toast.fail(err.message);
               break;
           }
+        })
+        .finally(() => {
+          this.codeRequestsPending -= 1;
         });
     },
     clickSmsBtn() {

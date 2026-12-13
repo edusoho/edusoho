@@ -1,8 +1,11 @@
-import {apiClient} from '../api-client';
+import {ajaxClient, apiClient} from '../api-client';
 
 export default {
-  async upload(params) {
+  async add(params) {
     return apiClient.post('/file', params);
+  },
+  async addCrop(params) {
+    return ajaxClient.post('/file/img/crop', params);
   },
   async getFileUsage(fileId, params) {
     return apiClient.get(`/upload_file/${fileId}/usage`, {params});

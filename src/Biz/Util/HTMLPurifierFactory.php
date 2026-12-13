@@ -42,6 +42,11 @@ class HTMLPurifierFactory
         }
 
         $def = $config->getHTMLDefinition(true);
+        // 为span标签添加data-tex和data-display属性，类型为文本(Text); 这些属性用于在导入公式内容时确保正确解析和渲染
+        $def->addAttribute('span', 'data-tex', 'Text');
+        $def->addAttribute('span', 'data-display', 'Text');
+        $def->addAttribute('span', 'data-emphasis', 'Text');
+
         $def->addAttribute('a', 'target', 'Enum#_blank,_self,_target,_top');
 
         return new \HTMLPurifier($config);

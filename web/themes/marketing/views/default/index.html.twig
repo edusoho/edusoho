@@ -1,0 +1,18 @@
+{% extends 'default/base-index.html.twig' %}
+
+{% do script(['marketingtheme/js/default/index.js']) %}
+
+{% block content %}
+  <div class="mt-common-container">
+    {% for config in themeConfig.content %}
+      <div class="{% if config.type == 'navigationContent' %}{% elseif config.type == 'course' %}mt-role-container--gray{% elseif config.type == 'teacher' %}mt-role-container--dark{% else %}mt-role-container--white{% endif %}">
+        {% if config.type == 'teacher' %}
+          <img class="mt-bg" src="{{ asset('themes/marketing/static-src/img/teacher-bg.png') }}" alt="">
+        {% endif %}
+        {% if config.type != 'globalNavigation' and config.type != 'footer' %}
+          {% include 'default/parts/' ~ config.type ~ '.html.twig' ignore missing with {config:config.data ,index:loop.index0} %}
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

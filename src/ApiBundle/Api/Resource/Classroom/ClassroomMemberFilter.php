@@ -14,6 +14,7 @@ class ClassroomMemberFilter extends Filter
      * @TODO 下个大版本恢复simpleUser
      */
     protected $publicFields = [
+        'memberStatus', 'exitedAt',
         'id', 'classroomId', 'userId', 'noteNum', 'threadNum', 'locked', 'role', 'deadline', 'access', 'user', 'isOldUser', 'expire', 'joinedChannel',
         'joinedChannelText', 'createdTime', 'learningProgressPercent', 'remark', 'needHideNickname',
     ];

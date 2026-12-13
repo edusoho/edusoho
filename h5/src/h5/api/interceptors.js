@@ -2,6 +2,7 @@ import axios from 'axios';
 import store from '@/store';
 import router from '@/router';
 import * as types from '@/store/mutation-types';
+import { isAlipayOrderReference } from '@/utils/alipay-checkout';
 
 const axiosH5Instance = axios.create({});
 
@@ -62,11 +63,19 @@ axiosH5Instance.interceptors.response.use(
         code = error.response.data.error.code;
         // 待解决：错误码没有统一，这种判断方式需要之后接口错误码统一之后才可用
         // token过期的情况
-        if (
+        if (!(error.config && error.config.skipLoginRedirect) && (
           code === statusCode.EXPIRED_CREDENTIAL ||
           code === statusCode.TOKEN_NOT_EXIST
-        ) {
+        )) {
           store.commit(types.USER_LOGOUT);
+          const route = router.currentRoute;
+          const alipayOrder = route.name === 'alipay_continue' ? route.query.sn : route.query.alipayOrder;
+          if (isAlipayOrderReference(alipayOrder)) {
+            if (route.name !== 'login') {
+              router.replace({ name: 'login', query: { alipayOrder } }, () => {});
+            }
+            break;
+          }
           router.replace(
             {
               // 待解决：replace 会导致返回按钮的功能有问题

@@ -14,7 +14,7 @@ class ContractPreview extends AbstractResource
     public function get(ApiRequest $request, $id, $goodsKey)
     {
         $contract = $this->getContractService()->getContract($id);
-        $contract['seal'] = AssetHelper::getFurl($contract['seal']);
+        $contract['seal'] = $this->getFileUrl($contract['seal'],'', 'default', 'no'); // 合同印章不使用CDN加速
         $contract['code'] = $this->getContractService()->generateContractCode();
         $contract['signDate'] = date('Y年m月d日');
         $contract['goodsName'] = $this->getGoodsName($goodsKey);

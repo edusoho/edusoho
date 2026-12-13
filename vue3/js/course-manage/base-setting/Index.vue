@@ -84,7 +84,7 @@ const submitForm = async () => {
     delete params.covers;
     delete params.freeTaskIds;
     delete params.services;
-    await Api.courseSets.updateCourseSet(manageProps.courseSet.id, manageProps.course.id, params);
+    await Api.courseSet.updateCourseSet(manageProps.courseSet.id, manageProps.course.id, params);
     message.success('保存成功');
     setTimeout(() => location.reload(), 1000);
   } else {

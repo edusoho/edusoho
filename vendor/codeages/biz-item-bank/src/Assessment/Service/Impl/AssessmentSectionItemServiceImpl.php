@@ -38,7 +38,7 @@ class AssessmentSectionItemServiceImpl extends BaseService implements Assessment
 
     protected function convertItem($item = array(), $assessmentItem)
     {
-        $item['isDelete'] = empty($item) ? 1 : 0;
+        $item['isDelete'] = empty($item) || !empty($item['is_deleted']) ? 1 : 0;
         $item['seq'] = $assessmentItem['seq'];
         $item['score'] = $assessmentItem['score'];
         $item['id'] = $assessmentItem['item_id'];
@@ -47,7 +47,7 @@ class AssessmentSectionItemServiceImpl extends BaseService implements Assessment
         $scoreRules = ArrayToolkit::index($assessmentItem['score_rule'], 'question_id');
         $item['questions'] = [];
         foreach ($scoreRules as $questionId => $scoreRule) {
-            if (!empty($itemQuestions[$questionId])) {
+            if (!empty($itemQuestions[$questionId]) && empty($itemQuestions[$questionId]['is_deleted'])) {
                 $question = $this->getScoreRuleProcessor()->setQuestionScore($itemQuestions[$questionId], $scoreRule['rule']);
                 $question['isDelete'] = 0;
                 $question['seq'] = empty($scoreRule['seq']) ? '1' : $scoreRule['seq'];
@@ -160,7 +160,7 @@ class AssessmentSectionItemServiceImpl extends BaseService implements Assessment
         });
     }
 
-    private function sortAssessmentSectionItemsSeq($assessmentIds)
+    public function sortAssessmentSectionItemsSeq($assessmentIds)
     {
         $sectionItems = $this->searchAssessmentSectionItems(
             ['assessmentIds' => $assessmentIds],

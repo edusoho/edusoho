@@ -63,7 +63,16 @@ class DragCaptcha extends AbstractResource
      */
     public function get(ApiRequest $request, $token)
     {
-        $flag = $this->getBizDragCaptcha()->check($token);
+        try {
+            $flag = $this->getBizDragCaptcha()->check($token);
+        } catch (\Exception $e) {
+            if ($this->biz['performance_testing.enabled']) {
+                $flag = true;
+            } else {
+                throw $e;
+            }
+        }
+
         if ($flag) {
             $dragTokens = empty($_SESSION['dragTokens']) ? [] : $_SESSION['dragTokens'];
             $dragTokens[] = $token;

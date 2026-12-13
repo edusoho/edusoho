@@ -17,13 +17,16 @@ export default class TaskPipe {
     this.TASK_PIPE_INTERNAL = this.element.data('learnTimeSec');
     this.userId = this.element.data('userId');
     this.fileId = this.element.data('fileId');
+    this.fileLength = this.element.data('fileLength');
+    this.videoHeaderLength = this.element.data('videoHeaderLength');
     this.taskId = this.element.data('taskId');
     this.courseId = this.element.data('courseId');
     this.isLogout = false;
     this.taskPipeCounter = 0;
-    if (parseInt(this.element.data('lastLearnTime')) != parseInt(DurationStorage.get(this.userId, this.fileId))) {
+    let lastLearnTime = this.getInitialLastLearnTime();
+    if (parseInt(lastLearnTime) != parseInt(DurationStorage.get(this.userId, this.fileId))) {
       DurationStorage.del(this.userId, this.fileId);
-      DurationStorage.set(this.userId, this.fileId, this.element.data('lastLearnTime'));
+      DurationStorage.set(this.userId, this.fileId, lastLearnTime);
     }
     this.lastLearnTime = DurationStorage.get(this.userId, this.fileId);
     this.sign = '';
@@ -58,6 +61,18 @@ export default class TaskPipe {
     if (Browser.safari && !isMobileDevice()) {
       this.safariVisibilitychange();
     }
+  }
+
+  getInitialLastLearnTime() {
+    let lastLearnTime = parseInt(this.element.data('lastLearnTime')) || 0;
+    let fileLength = parseInt(this.fileLength) || 0;
+    let videoHeaderLength = parseInt(this.videoHeaderLength) || 0;
+
+    if (fileLength > 0 && fileLength + videoHeaderLength <= lastLearnTime + 1) {
+      return 0;
+    }
+
+    return lastLearnTime;
   }
 
   _registerChannel() {
@@ -146,10 +161,7 @@ export default class TaskPipe {
           taskId: this.taskId,
           eventName: 'start',
         },
-        data: Object.assign({
-          release: release,
-          client : clientType,
-        }, customData),
+        data: Object.assign(this.getStartEventData(clientType, release), customData),
       }).then(res => {
         //对于只需要一次性释放的逻辑，不弹遮罩，而且flow.active == 0
         if (release === 1) {
@@ -223,6 +235,19 @@ export default class TaskPipe {
     //   });
     //
     // return ajax;
+  }
+
+  getStartEventData(clientType, release) {
+    let data = {
+      release: release,
+      client : clientType,
+    };
+
+    if (this.taskType === 'video') {
+      data.lastLearnTime = DurationStorage.get(this.userId, this.fileId);
+    }
+
+    return data;
   }
 
   _doing(param = {}) {

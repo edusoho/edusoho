@@ -29,10 +29,16 @@
       <router-link to="/setting/password/reset" class="login-account">
         {{ $t('btn.forgetPassword') }} ？ &nbsp;|
       </router-link>
-      <span class="login-account" @click="jumpRegister">
+      <span v-if="!$route.query.alipayOrder" class="login-account" @click="jumpRegister">
         &nbsp; {{ $t('btn.registerNow') }} &nbsp;
       </span>
     </div>
+    <e-loading-state
+      :status="configReadState"
+      :rows="0"
+      :label="$t('toast.loading')"
+      :error-text="$t('loading.readFailed')"
+    />
     <div class="w-full btn-login">
        <van-button
           :disabled="btnDisable"
@@ -42,7 +48,13 @@
           >{{ $t('btn.login') }}</van-button
         >
     </div>
-
+    <e-loading-state
+      v-if="!popUpBottom"
+      :status="authDisplayState"
+      :rows="0"
+      :label="$t(loginTransitionState === 'pending' ? 'loading.returning' : 'loading.signingIn')"
+      :error-text="authDisplayError"
+    />
 
     <div class="login-bottom text-center">
       <div v-if="userTerms || privacyPolicy" class="login-agree">
@@ -91,19 +103,27 @@
         @click="agreeSign"
         >{{ $t('btn.agreeAndSignin') }}</van-button
       >
+      <e-loading-state
+        v-if="popUpBottom"
+        :status="authDisplayState"
+        :rows="0"
+        :label="$t('loading.signingIn')"
+        :error-text="authDisplayError"
+      />
 
     </van-popup>
   </div>
 </template>
 <script>
-import redirectMixin from '@/mixins/saveRedirect';
+import redirectMixin, { observeLoginNavigation } from '@/mixins/saveRedirect';
+import authFeedbackMixin from '@/mixins/authFeedback';
 import { mapActions } from 'vuex';
 import Api from '@/api';
 import { Toast } from 'vant';
 // import passlogin from '@/mixins/login/passlogin';
 
 export default {
-  mixins: [redirectMixin],
+  mixins: [redirectMixin, authFeedbackMixin],
   data() {
     return {
       username: '',
@@ -144,13 +164,18 @@ export default {
       this.afterLogin();
       return;
     }
+    this.setConfigReadState('registration', 'pending');
     this.registerSettings = await Api.getSettings({
       query: {
         type: 'register',
       },
     }).catch(err => {
+      this.setConfigReadState('registration', 'error');
       Toast.fail(err.message);
     });
+    if (this.configReadStates.registration === 'pending') {
+      this.setConfigReadState('registration', 'ready');
+    }
     this.getsettingsCloud();
     this.getPrivacySetting();
   },
@@ -170,6 +195,7 @@ export default {
       this.showPassword = !this.showPassword;
     },
     async getPrivacySetting() {
+      this.setConfigReadState('privacy', 'pending');
       await Api.getSettings({
         query: {
           type: 'user',
@@ -182,8 +208,10 @@ export default {
           if (res.auth.privacy_policy_enabled) {
             this.privacyPolicy = true;
           }
+          this.setConfigReadState('privacy', 'ready');
         })
         .catch(err => {
+          this.setConfigReadState('privacy', 'error');
           Toast.fail(err.message);
         });
     },
@@ -199,11 +227,14 @@ export default {
     },
     // 网校是否开启短信云服务
     async getsettingsCloud() {
+      this.setConfigReadState('sms', 'pending');
       await Api.settingsCloud()
         .then(res => {
           this.cloudSetting = !!res.sms_enabled;
+          this.setConfigReadState('sms', 'ready');
         })
         .catch(err => {
+          this.setConfigReadState('sms', 'error');
           Toast.fail(err.message);
         });
     },
@@ -212,6 +243,7 @@ export default {
         this.agreement ||
         (this.privacyPolicy === false && this.userTerms === false)
       ) {
+        const settleFeedback = this.startAuthFeedback();
         this.userLogin({
           username: this.username,
           password: this.password,
@@ -222,11 +254,15 @@ export default {
               message: this.$t('toast.signInSuccessfully'),
             });
             this.afterLogin();
+            settleFeedback();
           })
           .catch(err => {
             if (err.code === 4000147) {
+              settleFeedback();
+              this.loginTransitionState = 'pending';
               this.upgradePassword();
             } else {
+              settleFeedback('error', err.message);
               Toast.fail(err.message);
             }
           });
@@ -237,6 +273,7 @@ export default {
       this.popUpBottom = true;
     },
     agreeSign() {
+      const settleFeedback = this.startAuthFeedback();
       this.userLogin({
         username: this.username,
         password: this.password,
@@ -249,8 +286,10 @@ export default {
             message: this.$t('toast.signInSuccessfully'),
           });
           this.afterLogin();
+          settleFeedback();
         })
         .catch(err => {
+          settleFeedback('error', err.message);
           Toast.fail(err.message);
           this.popUpBottom = false;
         });
@@ -287,21 +326,25 @@ export default {
         return;
       }
       // 第三方登录配置
+      this.setConfigReadState('oauth', 'pending');
       Api.loginConfig({})
         .then(res => {
           Toast.clear();
           this.loginConfig = res;
+          this.setConfigReadState('oauth', 'ready');
           if (Number(res.weixinmob_enabled) && this.isWeixinBrowser) {
             this.wxLogin();
           }
         })
         .catch(err => {
+          this.setConfigReadState('oauth', 'error');
           Toast.fail(err.message);
           Toast.clear();
         });
     },
     wxLogin() {
-      this.$router.replace({
+      this.loginTransitionState = 'pending';
+      observeLoginNavigation(this, this.$router.replace({
         path: '/auth/social',
         query: {
           type: 'wx',
@@ -309,23 +352,16 @@ export default {
           redirect: this.$route.query.redirect || '/',
           callbackType: this.$route.query.callbackType,
           activityId: this.$route.query.activityId,
+          ...(this.$route.query.alipayOrder ? { alipayOrder: this.$route.query.alipayOrder } : {}),
         },
-      });
+      }));
     },
     changeLogin() {
       /* 需要到登录权限的页面／组件，跳转前把当前路由记录下来，便于登陆后回到页面 */
-      if (this.$route.query.redirect) {
-        this.$router.push({
-          name: 'fastlogin',
-          query: {
-            redirect: this.$route.query.redirect,
-          },
-        });
-      } else {
-        this.$router.push({
-          name: 'fastlogin',
-        });
-      }
+      this.$router.push({
+        name: 'fastlogin',
+        query: this.$route.query,
+      });
     },
   },
 };

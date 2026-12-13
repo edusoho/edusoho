@@ -142,7 +142,7 @@ class LoginController extends BaseController
         return $this->render('login/agreement.html.twig');
     }
 
-    public function indexAction(Request $request)
+    public function indexAction(Request $request, $alipayOrderSn = null)
     {
         $user = $this->getCurrentUser();
         if ($user->isLogin()) {
@@ -162,6 +162,7 @@ class LoginController extends BaseController
         return $this->render('login/index.html.twig', [
             'last_username' => $request->getSession()->get(Security::LAST_USERNAME),
             'error' => $error,
+            'alipayOrderSn' => $alipayOrderSn,
             '_target_path' => $this->getTargetPath($request),
         ]);
     }
@@ -227,7 +228,7 @@ class LoginController extends BaseController
         ]);
     }
 
-    public function smsAction(Request $request)
+    public function smsAction(Request $request, $alipayOrderSn = null)
     {
         $user = $this->getCurrentUser();
         if ($user->isLogin()) {
@@ -261,6 +262,7 @@ class LoginController extends BaseController
         }
 
         return $this->render('login/sms.html.twig', [
+            'alipayOrderSn' => $alipayOrderSn,
             '_target_path' => $this->getTargetPath($request),
         ]);
     }

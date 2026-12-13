@@ -37,37 +37,45 @@ class SmsCenter extends AbstractResource
                 throw SettingException::APP_CLIENT_CLOSED();
             }
         }
-        if ($request->getHttpRequest()->isXmlHttpRequest()) {
-            $fields = [
-                'fingerprint' => $request->getHttpRequest()->get('encryptedPoint'),
-                'userAgent' => $request->getHttpRequest()->headers->get('user-agent'),
-                'ip' => $request->getHttpRequest()->getClientIp(),
-                'mobile' => $request->getHttpRequest()->get('mobile') ?: $request->getHttpRequest()->get('to'),
-            ];
-            if ($this->getSmsDefenceService()->validate($fields)) {
-                return new JsonResponse(['ACK' => 'ok', 'allowance' => 0]);
-            }
-        }
-        $type = $request->request->get('type');
 
+        $type = $request->request->get('type');
         if (!$type || !($mobile = $request->request->get('mobile'))) {
             throw CommonException::ERROR_PARAMETER_MISSING();
         }
-
         $smsType = $this->convertType($type);
 
-        return $this->$type($request, $smsType, $mobile);
+        $visit = [
+            'scene' => $smsType,
+            'fingerprint' => $request->getHttpRequest()->get('encryptedPoint'),
+            'userAgent' => $request->getHttpRequest()->headers->get('user-agent'),
+            'ip' => $request->getHttpRequest()->getClientIp(),
+            'mobile' => $request->getHttpRequest()->get('mobile') ?: $request->getHttpRequest()->get('to'),
+        ];
+
+        $visit = $this->getSmsDefenceService()->checkVisit($visit, ['checkFingerprint' => $request->getHttpRequest()->isXmlHttpRequest()]);
+        if ($visit['isDenied'] == '1') {
+            return new JsonResponse(['ACK' => 'ok', 'allowance' => 0]);
+        }
+
+        return $this->$type($request, $smsType, $mobile, $visit['id']);
     }
 
-    protected function register(ApiRequest $request, $type, $mobile)
+    protected function register(ApiRequest $request, $type, $mobile, $visitId)
     {
         $auth = $this->getSettingService()->get('auth', []);
         if (!(isset($auth['register_mode']) && in_array($auth['register_mode'], ['mobile', 'email_or_mobile']))) {
             throw SettingException::FORBIDDEN_MOBILE_REGISTER();
         }
 
-        $unique = $request->request->get('unique', 1);
-        $smsToken = $this->getBizSms()->send($type, $mobile, [], $unique);
+        try {
+            $unique = $request->request->get('unique', 1);
+            $smsToken = $this->getBizSms()->send($type, $mobile, ['visitId' => $visitId], $unique);
+            $this->getSmsDefenceService()->markSendStatus($visitId, 'SENT');
+        } catch (\Exception $e) {
+            $this->getSmsDefenceService()->markSendStatus($visitId, 'FAILED', substr($e->getMessage(), 0, 200));
+            throw $e;
+        }
+
         $this->getUserService()->updateSmsRegisterCaptchaStatus($request->getHttpRequest()->getClientIp());
 
         return [
@@ -75,15 +83,21 @@ class SmsCenter extends AbstractResource
         ];
     }
 
-    protected function smsBind(ApiRequest $request, $type, $mobile)
+    protected function smsBind(ApiRequest $request, $type, $mobile, $visitId)
     {
-        $unique = $request->request->get('unique', 1);
-        $result = $this->getBizSms()->send($type, $mobile, [], $unique);
+        try {
+            $unique = $request->request->get('unique', 1);
+            $smsToken = $this->getBizSms()->send($type, $mobile, ['visitId' => $visitId], $unique);
+            $this->getSmsDefenceService()->markSendStatus($visitId, 'SENT');
+        } catch (\Exception $e) {
+            $this->getSmsDefenceService()->markSendStatus($visitId, 'FAILED', substr($e->getMessage(), 0, 200));
+            throw $e;
+        }
 
         $this->getUserService()->getSmsCommonCaptchaStatus($request->getHttpRequest()->getClientIp(), true);
 
         return [
-            'smsToken' => $result['token'],
+            'smsToken' => $smsToken['token'],
         ];
     }
 

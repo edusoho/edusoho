@@ -40,6 +40,7 @@ class ComposerStaticInit714441f26da7aa8f359fb338baa9d1c8
         'db356362850385d08a5381de2638b5fd' => __DIR__ . '/..' . '/mpdf/mpdf/src/functions.php',
         '92c8763cd6170fce6fcfe7e26b4e8c10' => __DIR__ . '/..' . '/symfony/phpunit-bridge/bootstrap.php',
         '2a404a48a0596622a2af787408f2be5e' => __DIR__ . '/..' . '/xxtea/xxtea/xxtea.php',
+        '6eeddab0a9058b873731e6e3b48dca71' => __DIR__ . '/..' . '/zoujingli/ip2region/src/common.php',
         '1aa6994384dc421cb384ab1d1a3c3b61' => __DIR__ . '/../..' . '/app/AppKernel.php',
     );
 
@@ -51,6 +52,10 @@ class ComposerStaticInit714441f26da7aa8f359fb338baa9d1c8
         'p' => 
         array (
             'phpDocumentor\\Reflection\\' => 25,
+        ),
+        'i' => 
+        array (
+            'ip2region\\' => 10,
         ),
         'Z' => 
         array (
@@ -233,6 +238,10 @@ class ComposerStaticInit714441f26da7aa8f359fb338baa9d1c8
             0 => __DIR__ . '/..' . '/phpdocumentor/reflection-common/src',
             1 => __DIR__ . '/..' . '/phpdocumentor/reflection-docblock/src',
             2 => __DIR__ . '/..' . '/phpdocumentor/type-resolver/src',
+        ),
+        'ip2region\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/zoujingli/ip2region/src/ip2region',
         ),
         'Zend\\Escaper\\' => 
         array (
@@ -914,6 +923,7 @@ class ComposerStaticInit714441f26da7aa8f359fb338baa9d1c8
         'Hamcrest\\Util' => __DIR__ . '/..' . '/hamcrest/hamcrest-php/hamcrest/Hamcrest/Util.php',
         'Hamcrest\\Xml\\HasXPath' => __DIR__ . '/..' . '/hamcrest/hamcrest-php/hamcrest/Hamcrest/Xml/HasXPath.php',
         'IntlDateFormatter' => __DIR__ . '/..' . '/symfony/symfony/src/Symfony/Component/Intl/Resources/stubs/IntlDateFormatter.php',
+        'Ip2Region' => __DIR__ . '/..' . '/zoujingli/ip2region/src/Ip2Region.php',
         'JsonException' => __DIR__ . '/..' . '/symfony/polyfill-php73/Resources/stubs/JsonException.php',
         'Locale' => __DIR__ . '/..' . '/symfony/symfony/src/Symfony/Component/Intl/Resources/stubs/Locale.php',
         'Normalizer' => __DIR__ . '/..' . '/symfony/polyfill-intl-normalizer/Resources/stubs/Normalizer.php',

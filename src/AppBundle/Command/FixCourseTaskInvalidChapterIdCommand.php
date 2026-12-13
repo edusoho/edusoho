@@ -92,8 +92,12 @@ HELP
             $tasks = $db->fetchAll("SELECT * FROM course_task WHERE courseId = {$courseId} ORDER BY seq ASC");
             $logger->info("共查询到 course_task " . count($tasks) . " 条");
             foreach ($tasks as $task) {
-                $chapter = $db->fetchAssoc("SELECT * FROM course_chapter WHERE id = {$task['categoryId']}");
                 $log = "[Task] seq:{$task['seq']}\tid: {$task['id']}\tcategoryId: {$task['categoryId']}\t title:{$task['title']}";
+                if (empty($task['categoryId'])) {
+                    $logger->error("{$log}\tERROR: categoryId 为空");
+                    continue ;
+                }
+                $chapter = $db->fetchAssoc("SELECT * FROM course_chapter WHERE id = {$task['categoryId']}");
                 if ($chapter && $chapter['courseId'] == $courseId) {
                     if (!$onlyDisplayError) {
                         $logger->info("$log\tOK");

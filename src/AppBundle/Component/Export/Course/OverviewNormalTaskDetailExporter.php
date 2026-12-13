@@ -24,6 +24,12 @@ class OverviewNormalTaskDetailExporter extends Exporter
 
     public function getCount()
     {
+        if (isset($this->conditions['memberStatus'])) {
+            $task = $this->getTaskService()->getTask($this->parameter['courseTaskId']);
+
+            return $this->getBiz()->service('Course:StudentLearningDataService')->countTaskResults($task, $this->conditions['memberStatus'], true);
+        }
+
         return $this->getTaskResultService()->countTaskResults($this->conditions);
     }
 
@@ -32,35 +38,40 @@ class OverviewNormalTaskDetailExporter extends Exporter
         $task = $this->getTaskService()->getTask($this->parameter['courseTaskId']);
         //需要重构
         if ('video' === $task['type']) {
-            return [
-                'task.learn_data_detail.nickname',
+            return array_merge($this->studentStatusTitles(), [
                 'task.learn_data_detail.join_time',
                 'task.learn_data_detail.finished_time',
                 'task.learn_data_detail.stay_total_time',
                 'task.learn_data_detail.video_total_time',
                 'task.learn_data_detail.stay_de_weight_time',
                 'task.learn_data_detail.video_de_weight_time',
-            ];
+            ]);
         }
 
-        return [
-            'task.learn_data_detail.nickname',
+        return array_merge($this->studentStatusTitles(), [
             'task.learn_data_detail.join_time',
             'task.learn_data_detail.finished_time',
             'task.learn_data_detail.learn_total_time',
             'task.learn_data_detail.learn_deWeight_time',
-        ];
+        ]);
+    }
+
+    private function studentStatusTitles()
+    {
+        $titles = ['task.learn_data_detail.nickname'];
+        if (isset($this->conditions['memberStatus'])) {
+            $titles[] = 'student.learning_status';
+        }
+
+        return $titles;
     }
 
     public function getContent($start, $limit)
     {
         $task = $this->getTaskService()->getTask($this->parameter['courseTaskId']);
-        $taskResults = $this->getTaskResultService()->searchTaskResults(
-            $this->conditions,
-            ['createdTime' => 'ASC'],
-            $start,
-            $limit
-        );
+        $taskResults = isset($this->conditions['memberStatus'])
+            ? $this->getBiz()->service('Course:StudentLearningDataService')->searchTaskResults($task, $this->conditions['memberStatus'], $start, $limit, true)
+            : $this->getTaskResultService()->searchTaskResults($this->conditions, ['createdTime' => 'ASC'], $start, $limit);
 
         $userIds = ArrayToolkit::column($taskResults, 'userId');
         $users = $this->getUserService()->findUsersByIds($userIds);
@@ -72,6 +83,9 @@ class OverviewNormalTaskDetailExporter extends Exporter
 
             $data = [];
             $data[] = is_numeric($user['nickname']) ? $user['nickname']."\t" : $user['nickname'];
+            if (isset($taskResult['memberStatus'])) {
+                $data[] = $this->container->get('translator')->trans('student.learning_status.'.$taskResult['memberStatus']);
+            }
             $data[] = date('Y-m-d H:i:s', $taskResult['createdTime']);
             $data[] = empty($taskResult['finishedTime']) ? '-' : date('Y-m-d H:i:s', $taskResult['finishedTime']);
             $data[] = empty($taskResult['time']) ? '-' : round(($taskResult['time'] / 60), 1);
@@ -98,7 +112,7 @@ class OverviewNormalTaskDetailExporter extends Exporter
 
     public function buildCondition($conditions)
     {
-        return ArrayToolkit::parts($conditions, ['courseTaskId']);
+        return ArrayToolkit::parts($conditions, ['courseTaskId', 'memberStatus']);
     }
 
     protected function getReportService()

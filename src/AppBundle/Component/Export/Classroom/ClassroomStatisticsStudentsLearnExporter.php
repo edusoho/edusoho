@@ -17,6 +17,7 @@ class ClassroomStatisticsStudentsLearnExporter extends Exporter
             '加入班级时间',
             '课程累加学习时长（分）',
             '完课率',
+            '当前学员状态',
         ];
     }
 
@@ -34,9 +35,10 @@ class ClassroomStatisticsStudentsLearnExporter extends Exporter
             $content[] = [
                 is_numeric($nickname) ? $nickname."\t" : $nickname,
                 $phone,
-                date('Y-m-d H:i', $memberResult['createdTime']),
-                empty($memberResult['learnedTime']) ? 0 : round($memberResult['learnedTime'] / 60),
-                $memberResult['rate'].'%',
+                $memberResult['createdTime'] ? date('Y-m-d H:i', $memberResult['createdTime']) : '未记录',
+                null === $memberResult['learnedTime'] ? '未记录' : round($memberResult['learnedTime'] / 60),
+                null === $memberResult['rate'] ? '未记录' : $memberResult['rate'].'%',
+                'exited' === ($memberResult['memberStatus'] ?? '') ? '已退出' : '在读',
             ];
         }
 
@@ -58,6 +60,8 @@ class ClassroomStatisticsStudentsLearnExporter extends Exporter
         if (!empty($conditions['range'])) {
             $conditions['filter'] = $conditions['range'];
         }
+
+        $conditions['memberStatus'] = 'all' === ($conditions['memberStatus'] ?? null) ? 'all' : 'active';
 
         return $conditions;
     }

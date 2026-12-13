@@ -6,6 +6,7 @@ use Biz\BaseService;
 use Biz\InfoSecurity\Dao\MobileAccessLogDao;
 use Biz\InfoSecurity\Service\MobileMaskService;
 use Biz\System\Service\SettingService;
+use Biz\User\UserException;
 use Biz\Util\Phpsec\Crypt\AES;
 use Biz\Util\Phpsec\Crypt\Base;
 use Ramsey\Uuid\Uuid;
@@ -14,6 +15,16 @@ class MobileMaskServiceImpl extends BaseService implements MobileMaskService
 {
     protected $crypt;
 
+    public function canViewMobile()
+    {
+        $user = $this->getCurrentUser();
+        if (!$user->isLogin()) {
+            return false;
+        }
+
+        return $user->isAdmin() || ($user->isTeacher() && (bool) $this->getSettingService()->node('magic.teacher_view_student_mobile', 1));
+    }
+
     public function maskMobile($mobile)
     {
         return substr_replace($mobile, '****', 3, 4);
@@ -21,7 +32,7 @@ class MobileMaskServiceImpl extends BaseService implements MobileMaskService
 
     public function encryptMobile($mobile)
     {
-        if (!$this->getCurrentUser()->isLogin()) {
+        if (!$this->canViewMobile()) {
             return '';
         }
         $plain = "{$mobile}|{$this->getCurrentUser()->getId()}|{$this->getRequest()->getPathInfo()}";
@@ -31,6 +42,10 @@ class MobileMaskServiceImpl extends BaseService implements MobileMaskService
 
     public function decryptMobile($encryptedMobile)
     {
+        if (!$this->canViewMobile()) {
+            $this->createNewException(UserException::PERMISSION_DENIED());
+        }
+
         $plain = $this->getCrypt()->decrypt(base64_decode($encryptedMobile));
         list($mobile, $sourceUserId, $source) = $this->parse($plain);
         $this->createMobileAccessLog($mobile, $sourceUserId, $source);

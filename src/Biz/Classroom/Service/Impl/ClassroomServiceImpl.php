@@ -332,6 +332,10 @@ class ClassroomServiceImpl extends BaseService implements ClassroomService
             $this->createNewException(ClassroomException::EMPTY_TITLE());
         }
 
+        if (array_key_exists('teacherIds', $classroom)) {
+            $this->validateTeacherIds($classroom['teacherIds']);
+        }
+
         $classroom = $this->fillOrgId($classroom);
         $userId = $this->getCurrentUser()->getId();
         $classroom['title'] = $this->purifyHtml($classroom['title'], true);
@@ -426,6 +430,10 @@ class ClassroomServiceImpl extends BaseService implements ClassroomService
             $this->createNewException(ClassroomException::NOTFOUND_CLASSROOM());
         }
 
+        if (array_key_exists('teacherIds', $fields)) {
+            $fields['teacherIds'] = $this->validateTeacherIds($fields['teacherIds'], $id);
+        }
+
         unset($fields['tagIds']);
         $fields = $this->filterClassroomFields($fields);
 
@@ -477,6 +485,10 @@ class ClassroomServiceImpl extends BaseService implements ClassroomService
             $this->createNewException(ClassroomException::NOTFOUND_CLASSROOM());
         }
 
+        if (array_key_exists('teacherIds', $fields)) {
+            $fields['teacherIds'] = $this->validateTeacherIds($fields['teacherIds'], $id);
+        }
+
         $tagIds = empty($fields['tagIds']) ? [] : $fields['tagIds'];
         $this->updateClassroomTags($id, $tagIds);
         if (!empty($fields['covers'])) {
@@ -485,6 +497,51 @@ class ClassroomServiceImpl extends BaseService implements ClassroomService
         $this->dispatchEvent('classroom.info.update', ['id' => $id]);
 
         return $this->updateClassroom($id, $fields);
+    }
+
+    public function validateTeacherIds($teacherIds, $classroomId = null)
+    {
+        $teacherIds = $this->normalizeTeacherIds($teacherIds);
+        if (empty($teacherIds)) {
+            return [];
+        }
+
+        // Classroom teachers come from course membership, including existing teachers whose global role was revoked.
+        $teachers = null === $classroomId ? [] : $this->getClassroomMemberDao()->findTeachersByClassroomId($classroomId);
+        if (array_diff($teacherIds, ArrayToolkit::column($teachers, 'userId'))) {
+            $this->createNewException(ClassroomException::NOT_CLASSROOM_TEACHER());
+        }
+
+        return $teacherIds;
+    }
+
+    protected function normalizeTeacherIds($teacherIds)
+    {
+        if (!is_array($teacherIds)) {
+            $this->createNewException(ClassroomException::INVALID_TEACHER_IDS());
+        }
+
+        foreach ($teacherIds as $key => $teacherId) {
+            if (!is_int($key) || $key < 0
+                || (!is_int($teacherId) && !is_string($teacherId))
+                || !ctype_digit((string) $teacherId)
+                || false === filter_var($teacherId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])) {
+                $this->createNewException(ClassroomException::INVALID_TEACHER_IDS());
+            }
+            $teacherIds[$key] = (int) $teacherId;
+        }
+
+        $teacherIds = array_values(array_unique($teacherIds));
+        if (empty($teacherIds)) {
+            return [];
+        }
+
+        $users = $this->getUserService()->findUsersByIds($teacherIds);
+        if (count($users) !== count($teacherIds)) {
+            $this->createNewException(ClassroomException::TEACHER_NOT_FOUND());
+        }
+
+        return $teacherIds;
     }
 
     protected function updateClassroomTags($classroomId, $tagIds)
@@ -795,7 +852,8 @@ class ClassroomServiceImpl extends BaseService implements ClassroomService
     {
         $courses = $this->findActiveCoursesByClassroomId($id);
 
-        $oldTeacherIds = $this->findTeachers($id);
+        $oldTeachers = $this->getClassroomMemberDao()->findTeachersByClassroomId($id);
+        $oldTeacherIds = ArrayToolkit::column($oldTeachers, 'userId');
         $newTeacherIds = [];
 
         foreach ($courses as $key => $value) {
@@ -804,11 +862,7 @@ class ClassroomServiceImpl extends BaseService implements ClassroomService
             $newTeacherIds = array_merge($newTeacherIds, $teacherIds);
         }
 
-        $newTeacherIds = array_unique($newTeacherIds);
-
-        $newTeacherIds = array_filter($newTeacherIds, function ($newTeacherId) {
-            return !empty($newTeacherId);
-        });
+        $newTeacherIds = $this->normalizeTeacherIds($newTeacherIds);
 
         $deleteTeacherIds = array_diff($oldTeacherIds, $newTeacherIds);
         $addTeacherIds = array_diff($newTeacherIds, $oldTeacherIds);

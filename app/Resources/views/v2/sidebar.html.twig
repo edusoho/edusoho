@@ -27,7 +27,7 @@
 
     {% if is_plugin_installed('BusinessDrainage') %}
       <li class="cd-sidebar__item {% if side_nav == 'my-exchange' %} active {% endif %}">
-        <a href="{{path('business_drainage_ecard_my_exchange')}}">{{'兑换卡券'|trans}}</a>
+        <a href="{{path('business_drainage_ecard_my_exchange')}}">{{ 'plugin.business_drainage.exchange_card'|trans }}</a>
       </li>
     {% endif %}
 

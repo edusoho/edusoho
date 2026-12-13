@@ -80,7 +80,10 @@ class UploaderController extends BaseController
         }
 
         $params = ArrayToolkit::parts($params, [
-            'id', 'length', 'filename', 'size',
+            'id',
+            'length',
+            'filename',
+            'size',
         ]);
 
         try {
@@ -140,12 +143,12 @@ class UploaderController extends BaseController
     public function chunksStartAction(Request $request)
     {
         $headers = [
-            'Upload-Token: '.$request->headers->get('Upload-Token'),
+            'Upload-Token: ' . $request->headers->get('Upload-Token'),
         ];
 
         $params = $request->request->all();
 
-        $url = $this->setting('developer.cloud_file_server', '').'/chunks/start';
+        $url = $this->setting('developer.cloud_file_server', '') . '/chunks/start';
 
         $result = $this->_post($url, $params, $headers);
 
@@ -155,12 +158,12 @@ class UploaderController extends BaseController
     public function chunksFinishAction(Request $request)
     {
         $headers = [
-            'Upload-Token: '.$request->headers->get('Upload-Token'),
+            'Upload-Token: ' . $request->headers->get('Upload-Token'),
         ];
 
         $params = $request->request->all();
 
-        $url = $this->setting('developer.cloud_file_server', '').'/chunks/finish';
+        $url = $this->setting('developer.cloud_file_server', '') . '/chunks/finish';
 
         $result = $this->_post($url, $params, $headers);
 

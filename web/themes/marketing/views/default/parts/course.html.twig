@@ -1,0 +1,89 @@
+{#  各种课程上的标记条件的判断，参考：app/Resources/views/course/widgets/course-grid-new.html.twig#}
+
+{#最新课程：latest#}
+{#{% set courseSets = data('LatestCourseSets',{'count':4}) %}#}
+
+{#最热课程：hotSeq#}
+{#{% set courseSets = data('PopularCourseSets',{'count':4, 'type':'studentNum'}) %}#}
+
+{#推荐课程： recommendedSeq#}
+{#{% set courseSets = data('RecommendCourseSets',{'count':4 }) %}#}
+
+{#分类课程：#}
+{#* 最新分类课程：{% set courseSets = data('LatestCourseSets',{'count':4, categoryId: 1}) %}#}
+{#* 最热分类课程：{% set courseSets = data('PopularCourseSets',{'count':4, 'type':'studentNum', categoryId: 1}) %}#}
+
+{#自定义课程：#}
+{#{% set courseSets = data('CourseSetsByIds', {'ids': [3,1,2]}) %}#}
+
+{% set categories = config.displayCategory|default(false) ? data('CategoriesByIds', {'ids': config.categories}) : [] %}
+{% set currentCategoryId = config.displayCategory|default(false) ? currentCategoryId|default((categories ? categories[0].id : 0)) : 0 %}
+{% set currentCategoryCode = config.displayCategory|default(false) ? currentCategoryCode|default((categories ? categories[0].code : 0)) : 0 %}
+
+{% if config.displayType == '-createdTime' %}
+  {% if config.displayCategory %}
+    {% set courseSets = data('LatestCourseSets',{'count':config.displayNum, categoryId:currentCategoryId}) %}
+  {% else %}
+    {% set courseSets = data('LatestCourseSets',{'count':config.displayNum}) %}
+  {% endif %}
+{% elseif config.displayType == '-studentNum' %}
+  {% if config.displayCategory %}
+    {% set courseSets = data('PopularCourseSets',{'count':config.displayNum, 'type':'studentNum', categoryId:currentCategoryId}) %}
+  {% else %}
+    {% set courseSets = data('PopularCourseSets',{'count':config.displayNum, 'type':'studentNum'}) %}
+  {% endif %}
+{% elseif config.displayType == '-recommendedSeq' %}
+  {% set courseSets = data('RecommendCourseSets',{'count': config.displayNum }) %}
+{% elseif config.displayType == 'custom' %}
+  {% set courseSets = data('CourseSetsByIds', {'ids':config.displayData, 'limit': config.displayNum}) %}
+{% endif %}
+
+<div class="mt-content-container" id="course-{{ index }}-role-container">
+  <div class="mt-content-container__header">
+    <div class="mt-name">{{ config.name }}</div>
+    {% if config.displayCategory %}
+      <div class="mt-category-tabs">
+        {% for category in categories %}
+          <a class="mt-category-tabs__tab-item {% if category.id == currentCategoryId %}active{% endif %} js-course-category-tab"
+             href="javascript:;"
+             data-id="{{ category.id }}"
+             data-index="{{ index }}"
+          >
+            <div class="mt-category-tabs__tab-item--name">{{ category.name }}</div>
+            <div class="mt-category-tabs__tab-item--icon">
+              <div class="mt-category-tabs__tab-item--icon__under-line"></div>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% endif %}
+    <a class="mt-more" href="{{ path('course_set_explore') }}" target="_blank">
+      <div>更多</div>
+      <img src="{{ asset('themes/marketing/static-src/img/more-icon.svg') }}" alt="">
+    </a>
+  </div>
+  {% if config.displayCategory %}
+    <div class="mt-content-container__tabs">
+      {% for category in categories %}
+        <a class="mt-tab {% if category.id == currentCategoryId %}active{% endif %} js-course-category-tab"
+           href="javascript:;"
+           data-id="{{ category.id }}"
+           data-index="{{ index }}"
+        >
+          {{ category.name }}
+        </a>
+      {% endfor %}
+    </div>
+  {% endif %}
+  <div class="{% if courseSets is empty %}mt-content-container__course-body--empty{% else %}mt-content-container__course-body{% endif %}">
+    {% for courseSet in courseSets %}
+      {% include 'default/widgets/course-item.html.twig' with {courseSet: courseSet, config: config} %}
+    {% endfor %}
+    {% if courseSets is empty %}
+      <div class="mt-tip">
+        <img class="mt-tip__img" src="{{ asset('themes/marketing/static-src/img/data-empty.png') }}" alt="">
+        <div class="mt-tip__text">暂无数据</div>
+      </div>
+    {% endif %}
+  </div>
+</div>

@@ -1,0 +1,54 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ registration.displayTitle }} - {{ type.displayName }} - {{ parent() }}{% endblock %}
+
+{% set bodyClass = 'registration-page registration-detail-page' %}
+{% do script([cloud_sdk_url('uploader'), 'app/js/registration/show/index.js']) %}
+
+{% block content %}
+  <nav class="registration-breadcrumb">
+    <a href="{{ path('registration_type', {typeCode: type.typeCode}) }}">
+      <i class="es-icon es-icon-chevronleft"></i>{{ 'registration.back_to_type'|trans({'%type%': type.displayName}) }}
+    </a>
+  </nav>
+
+  <header class="registration-detail-header">
+    <div class="registration-detail-header__cover">
+      {% if registration.cover %}
+        <img src="{{ filepath(registration.cover.uri) }}" alt="{{ registration.displayTitle }}">
+      {% else %}
+        <span>{{ 'registration.cover.placeholder'|trans }}</span>
+      {% endif %}
+    </div>
+    <div class="registration-detail-header__content">
+      {% if registration.displaySubtitle %}<div class="registration-detail-header__subtitle">{{ registration.displaySubtitle }}</div>{% endif %}
+      <h1>{{ registration.displayTitle }}</h1>
+      <div class="registration-detail-header__meta">
+        <div>
+          <span>{{ 'registration.location'|trans }}</span>
+          <strong>{{ registration.displayLocation|default('registration.location.unspecified'|trans) }}</strong>
+        </div>
+        <div>
+          <span>{{ 'registration.deadline'|trans }}</span>
+          <strong>{{ registration.deadline|date('Y.m.d H:i') }}</strong>
+        </div>
+        {% if registration.quota > 0 %}
+          <div>
+            <span>{{ 'registration.quota_label'|trans }}</span>
+            <strong>{{ 'registration.quota'|trans({'%count%': registration.quota}) }}</strong>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <div class="registration-detail-layout">
+    <article class="registration-detail-content">
+      <h2>{{ 'registration.details'|trans }}</h2>
+      <div class="registration-detail-content__body">{{ registration.displayContent|raw }}</div>
+    </article>
+    <aside class="registration-apply-panel" id="registration-apply">
+      {% include 'registration/_form.html.twig' %}
+    </aside>
+  </div>
+{% endblock %}

@@ -1,5 +1,6 @@
 import Coin from './coin';
 import PaySDK from './pay/sdk';
+import notify from 'common/notify';
 
 class CashierForm {
   constructor(props) {
@@ -40,11 +41,44 @@ class CashierForm {
 
   payOrder(event) {
     let $form = this.$form;
-
+    let params = this.formDataToObject($form);
+    const alipayHandoffUrl = $form.data('alipayHandoffUrl');
     if ($form.valid()) {
       let $btn = $(event.currentTarget);
+      if (params.payment === 'alipay' && alipayHandoffUrl) {
+        if (this.preparingAlipay) return;
+        this.preparingAlipay = true;
+        $btn.button('loading');
+        Promise.resolve($.ajax({
+          url: alipayHandoffUrl,
+          type: 'POST',
+          dataType: 'json',
+          headers: {
+            Accept: 'application/vnd.edusoho.v2+json',
+            'X-CSRF-Token': $('meta[name=csrf-token]').attr('content'),
+          },
+          data: {
+            handoff: 'web',
+            coinAmount: params.coinAmount || 0,
+            payPassword: params.payPassword ? window.XXTEA.encryptToBase64(params.payPassword, 'EduSoho') : '',
+          },
+        })).then(payment => {
+          if (payment.handoffUrl) {
+            window.location.href = payment.handoffUrl;
+          } else if (payment.status === 'paid') {
+            window.location.reload();
+          } else {
+            throw new Error('订单当前无法付款，请返回订单列表查看。');
+          }
+        }).catch(error => {
+          this.preparingAlipay = false;
+          $btn.button('reset');
+          const apiError = error.responseJSON && error.responseJSON.error;
+          notify('danger', apiError ? apiError.message : error.message || Translator.trans('cashier.pay.error_message'));
+        });
+        return;
+      }
       $btn.button('loading');
-      let params = this.formDataToObject($form);
 
       params.payAmount = $form.find('.js-pay-price').text();
       this.paySdk.cancelCheckOrder();

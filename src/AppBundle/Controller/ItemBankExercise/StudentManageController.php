@@ -53,6 +53,7 @@ class StudentManageController extends BaseController
             'questionBank' => $this->getQuestionBankService()->getQuestionBank($exercise['questionBankId']),
             'paginator' => $paginator,
             'canExport' => $this->getCurrentUser()->hasPermission('custom_export_permission'),
+            'requireSmsVerification' => $this->createService('System:SettingService')->node('cloud_sms.sms_secondary_verification_export', 'on'),
         ]);
     }
 
@@ -181,6 +182,52 @@ class StudentManageController extends BaseController
         }
 
         return $this->createJsonResponse($response);
+    }
+
+    public function learningDataAction(Request $request, $exerciseId, $userId)
+    {
+        $exercise = $this->getExerciseService()->tryManageExercise($exerciseId);
+        $student = $this->getBiz()->dao('ItemBankExercise:StudentLearningDataDao')
+            ->searchStudents($exerciseId, ['userIds' => [(int) $userId]], [], 0, 1);
+        if (!$student) {
+            $this->createNewException(ItemBankExerciseMemberException::NOTFOUND_MEMBER());
+        }
+
+        $chapter = $request->query->get('type', 'chapter') !== 'assessment';
+        $type = $chapter ? 'chapter' : 'assessment';
+        $recordService = $this->createService($chapter
+            ? 'ItemBankExercise:ChapterExerciseRecordService'
+            : 'ItemBankExercise:AssessmentExerciseRecordService');
+        $conditions = ['exerciseId' => $exerciseId, 'userId' => $userId];
+        $offset = max(0, min(1000000, $request->query->getInt('offset', 0)));
+        $limit = 20;
+        $records = $recordService->search($conditions, ['createdTime' => 'DESC'], $offset, $limit + 1);
+        $hasNext = count($records) > $limit;
+        $records = array_slice($records, 0, $limit);
+        $answerService = $this->createService('ItemBank:Answer:AnswerRecordService');
+        $answerRecords = [];
+        if ($records) {
+            $answerRecords = ArrayToolkit::index($answerService->search(
+                ['ids' => array_column($records, 'answerRecordId'), 'user_id' => $userId],
+                [],
+                0,
+                $limit
+            ), 'id');
+        }
+        $reports = ArrayToolkit::index($this->createService('ItemBank:Answer:AnswerReportService')
+            ->findByIds(array_filter(array_column($answerRecords, 'answer_report_id'))), 'id');
+
+        return $this->render('item-bank-exercise-manage/student-manage/learning-data-modal.html.twig', [
+            'exercise' => $exercise,
+            'user' => $this->getUserService()->getUser($userId),
+            'student' => reset($student),
+            'type' => $type,
+            'records' => $records,
+            'answerRecords' => $answerRecords,
+            'reports' => $reports,
+            'prevOffset' => $offset > 0 ? max(0, $offset - $limit) : null,
+            'nextOffset' => $hasNext ? $offset + $limit : null,
+        ]);
     }
 
     public function showAction(Request $request, $exerciseId, $userId)

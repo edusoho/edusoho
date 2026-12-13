@@ -4,6 +4,7 @@ namespace Biz\Certificate\Strategy;
 
 use AppBundle\Util\CdnUrl;
 use Biz\Certificate\Certificate;
+use Biz\Certificate\ImgBuilder\ImgBuilder;
 use Biz\Certificate\Service\CertificateService;
 use Biz\Certificate\Service\RecordService;
 use Biz\Certificate\Service\TemplateService;
@@ -48,7 +49,9 @@ abstract class BaseStrategy
      */
     abstract public function updateCertificateTargetStatus($targetId, $status);
 
-    public function getCertificateImg($record)
+    abstract protected function getTargetContentVariables($record, $content);
+
+    public function getCertificateImg($record, $showUnissuedCompany = false)
     {
         $certificate = $this->getCertificateService()->get($record['certificateId']);
         if (empty($certificate)) {
@@ -60,39 +63,33 @@ abstract class BaseStrategy
             return '';
         }
 
-        $certificate = new Certificate();
+        $user = $this->getUserService()->getUserAndProfile($record['userId']);
+        $recipientVariables = [
+            '$name$' => $user['truename'] ?? '',
+            '$username$' => $user['nickname'] ?? '',
+            '$idcard$' => $user['idcard'] ?? '',
+        ];
         $certificateContent = implode('', explode("\r\n", trim($template['certificateContent'])));
+        $canShowCompany = $showUnissuedCompany || in_array($record['status'] ?? '', ['valid', 'expired'], true);
+        $contentVariables = $recipientVariables + [
+            // 公司来自学员资料，正文的排版标签由模板提供。
+            '$company$' => $canShowCompany ? ImgBuilder::stripContentFormatting($user['company'] ?? '') : '',
+        ] + $this->getTargetContentVariables($record, $certificateContent);
+
+        $certificate = new Certificate();
         $certificate->setCertificateParams([
             'certificateTitle' => $template['certificateName'],
             'certificateQrCodeUrl' => empty($template['qrCodeSet']) ? '' : $this->generateUrl('certificate_record', ['recordId' => $record['id'], 'code' => $record['certificateCode']], 0),
-            'certificateRecipient' => $this->getRecipientContent($record['userId'], $template['recipientContent']),
-            'certificateContent' => $this->getContent($record, $certificateContent),
+            'certificateRecipient' => strtr($template['recipientContent'], $recipientVariables),
+            'certificateContent' => $certificateContent,
             'certificateCode' => $record['certificateCode'],
             'certificateExpiryTime' => empty($record['expiryTime']) ? '长期有效' : date('Y-m-d', $record['expiryTime']),
             'certificateIssueTime' => date('Y-m-d', $record['issueTime']),
             'certificateStamp' => empty($template['stamp']) ? '' : $this->getFileService()->parseFileUri($template['stamp'])['fullpath'],
-            'certificateBasemap' => empty($template['basemap']) ? $this->getAssetUrl("static-dist/app/img/admin-v2/{$template['styleType']}_basemap.jpg") : $this->getFileService()->parseFileUri($template['basemap'])['fullpath'],
-        ]);
+            'certificateBasemap' => empty($template['basemap']) ? "../web/static-dist/app/img/admin-v2/{$template['styleType']}_basemap.jpg" : $this->getFileService()->parseFileUri($template['basemap'])['fullpath'],
+        ], $contentVariables);
 
         return $this->getImgBuilder($template['styleType'])->getCertificateImgByBase64($certificate, 0.5);
-    }
-
-    protected function getRecipientContent($userId, $recipientContent)
-    {
-        $user = $this->getUserService()->getUserAndProfile($userId);
-        if (strstr($recipientContent, '$name$')) {
-            $recipientContent = str_replace('$name$', $user['truename'], $recipientContent);
-        }
-
-        if (strstr($recipientContent, '$username$')) {
-            $recipientContent = str_replace('$username$', $user['nickname'], $recipientContent);
-        }
-
-        if (strstr($recipientContent, '$idcard$')) {
-            $recipientContent = str_replace('$idcard$', $user['idcard'], $recipientContent);
-        }
-
-        return $recipientContent;
     }
 
     protected function generateUrl($name, $parameters, $referenceType)

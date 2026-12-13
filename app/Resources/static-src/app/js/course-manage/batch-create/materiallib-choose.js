@@ -11,12 +11,29 @@ class MaterialLibChoose extends Chooser {
   }
 
   _init() {
-    this._initTagSelect();
+    this._ensureTagSelect();
     this._loadList();
   }
 
-  _initTagSelect(){
-    let $tags = $(this.container).find('#materialTags');
+  _ensureTagSelect() {
+    let $tags = this.container.find('#materialTags');
+    if (!$tags.length) {
+      return;
+    }
+
+    let select2 = $tags.data('select2');
+    if (select2) {
+      let $select2Container = $tags.select2('container');
+      if ($select2Container.length && $select2Container.width() > 0) {
+        return;
+      }
+      $tags.select2('destroy');
+    }
+
+    this._initTagSelect($tags);
+  }
+
+  _initTagSelect($tags) {
     $tags.select2({
       ajax: {
         url: $tags.data('url') + '#',
@@ -47,7 +64,7 @@ class MaterialLibChoose extends Chooser {
       formatResult: function(item) {
         return item.name;
       },
-      width: 'off',
+      width: '100%',
       multiple: false,
       locked: true,
       placeholder: Translator.trans('--选择标签--'),
@@ -61,10 +78,11 @@ class MaterialLibChoose extends Chooser {
     $(this.container).on('click', '.js-material-type', this._switchFileSource.bind(this));
     $(this.container).on('click', '.js-browser-search', this._filterByFileName.bind(this));
     $(this.container).on('click', '.pagination a', this._paginationList.bind(this));
+    $(document).on('shown.bs.tab', '#material a[href=\"#chooser-material-panel\"]', () => this._ensureTagSelect());
   }
 
   _loadList() {
-    let url = $('.js-browser-search').data('url');
+    let url = this.container.find('.js-browser-search').data('url');
     $.get(url, this._getParams(), html => {
       this.container.find('.js-material-list').html(html);
     });
@@ -72,7 +90,7 @@ class MaterialLibChoose extends Chooser {
 
   _getParams() {
     let params = {};
-    $('.js-material-lib-search-form input[type=hidden]').each(function(input) {
+    this.container.find('.js-material-lib-search-form input[type=hidden]').each(function() {
       params[$(this).attr('name')] = $(this).val();
     });
     return params;
@@ -83,33 +101,33 @@ class MaterialLibChoose extends Chooser {
     event.preventDefault();
 
     let page = this._getUrlParameter($(event.currentTarget).attr('href'), 'page');
-    $('input[name=page]').val(page);
+    this.container.find('input[name=page]').val(page);
     this._loadList();
   }
 
   _switchTags(event) {
     let that = event.currentTarget;
-    $('input[name=tagId]').val($(that).val());
+    this.container.find('input[name=tagId]').val($(that).val());
     this._loadList();
   }
 
   _switchFileSourceSelect(event) {
     let that = event.currentTarget;
-    $('input[name=sourceFrom]').val($(that).val());
-    $('input[name=page]').val(1);
+    this.container.find('input[name=sourceFrom]').val($(that).val());
+    this.container.find('input[name=page]').val(1);
     switch ($(that).val()) {
       case 'upload':
-        $('.js-file-name-group').removeClass('hidden');
-        $('.js-file-owner-group').addClass('hidden');
+        this.container.find('.js-file-name-group').removeClass('hidden');
+        this.container.find('.js-file-owner-group').addClass('hidden');
         break;
       case 'shared':
         this._loadSharingContacts.call(this, $(that).data('sharingContactsUrl'));
-        $('.js-file-name-group').removeClass('hidden');
-        $('.js-file-owner-group').addClass('hidden');
+        this.container.find('.js-file-name-group').removeClass('hidden');
+        this.container.find('.js-file-owner-group').addClass('hidden');
         break;
       default:
-        $('.js-file-name-group').removeClass('hidden');
-        $('.js-file-owner-group').addClass('hidden');
+        this.container.find('.js-file-name-group').removeClass('hidden');
+        this.container.find('.js-file-owner-group').addClass('hidden');
         break;
     }
     this._loadList();
@@ -119,21 +137,21 @@ class MaterialLibChoose extends Chooser {
     let that = event.currentTarget;
     var type = $(that).data('type');
     $(that).addClass('active').siblings().removeClass('active');
-    $('input[name=sourceFrom]').val(type);
-    $('input[name=page]').val(1);
+    this.container.find('input[name=sourceFrom]').val(type);
+    this.container.find('input[name=page]').val(1);
     switch (type) {
       case 'my':
-        $('.js-file-name-group').removeClass('hidden');
-        $('.js-file-owner-group').addClass('hidden');
+        this.container.find('.js-file-name-group').removeClass('hidden');
+        this.container.find('.js-file-owner-group').addClass('hidden');
         break;
       case 'sharing':
         this._loadSharingContacts.call(this, $(that).data('sharingContactsUrl'));
-        $('.js-file-name-group').removeClass('hidden');
-        $('.js-file-owner-group').addClass('hidden');
+        this.container.find('.js-file-name-group').removeClass('hidden');
+        this.container.find('.js-file-owner-group').addClass('hidden');
         break;
       default:
-        $('.js-file-name-group').removeClass('hidden');
-        $('.js-file-owner-group').addClass('hidden');
+        this.container.find('.js-file-name-group').removeClass('hidden');
+        this.container.find('.js-file-owner-group').addClass('hidden');
         break;
     }
     this._loadList();
@@ -151,14 +169,14 @@ class MaterialLibChoose extends Chooser {
           html += `<option value='${teacher.id}'>${teacher.nickname} </option>`;
         });
 
-        $('.js-file-owner', self.element).html(html);
+        this.container.find('.js-file-owner').html(html);
       }
-    }, 'json');
+    }.bind(this), 'json');
     this.loadShareingContacts = true;
   }
 
   _filterByFileName() {
-    $('input[name=keyword]').val($('.js-file-name').val());
+    this.container.find('input[name=keyword]').val(this.container.find('.js-file-name').val());
     this._loadList();
   }
 }

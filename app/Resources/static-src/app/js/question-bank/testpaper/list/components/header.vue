@@ -15,24 +15,24 @@
     </div>
     <div class="testpaper-title-right">
       <button class="testpaper-title-right-create" @click="showCreatePaperModal">
-        创建试卷
+        {{ $t('question.bank.paper.create') }}
       </button>
-      <button v-if="activeTab === 'all'" class="testpaper-title-right-import" @click="showImportPaperModal">导入固定卷</button>
+      <button v-if="activeTab === 'all'" class="testpaper-title-right-import" @click="showImportPaperModal">{{ $t('question.bank.paper.import.regular') }}</button>
     </div>
 
     <a-modal
       :width="492"
       class="create-test-paper-modal"
       v-model="modalVisible"
-      title="创建试卷"
-      cancelText="取消"
-      okText="进入编辑"
+      :title="$t('question.bank.paper.modal.title')"
+      :cancelText="$t('question.bank.paper.modal.cancel')"
+      :okText="$t('question.bank.paper.modal.ok')"
       @ok="handleOk"
     >
       <div v-if="activeTab === 'all'" class="create-test-paper-modal-body">
         <div class="create-test-paper-modal-body-label">
           <span class="create-test-paper-modal-body-label-placeholder"></span>
-          <span class="create-test-paper-modal-body-label-text">选择类型</span>
+          <span class="create-test-paper-modal-body-label-text">{{ $t('question.bank.paper.modal.select.type') }}</span>
         </div>
         <div class="create-test-paper-modal-body-list">
           <div
@@ -66,15 +66,15 @@
           <div class="test-paper-save-form-item">
             <div class="test-paper-save-form-item-label">
               <span class="test-paper-save-form-item-label-required">*</span>
-              <span class="test-paper-save-form-item-label-text">试卷名称</span>
+              <span class="test-paper-save-form-item-label-text">{{ $t('question.bank.paper.modal.name.label') }}</span>
             </div>
             <a-form-item>
               <a-input
-                placeholder="请输入试卷名称"
+                :placeholder="$t('question.bank.paper.modal.name.placeholder')"
                 @change="handleChangeName"
                 v-decorator="[
                   'testpaperName',
-                  { initialValue: testpaperName, rules: [{ required: true, message: '请输入试卷名称' }] },
+                  { initialValue: testpaperName, rules: [{ required: true, message: $t('question.bank.paper.modal.name.required') }] },
                 ]"
                 :maxLength="50"
               />
@@ -95,11 +95,11 @@ export default {
     return {
       tabList: [
         {
-          name: '试卷列表',
+          name: window.Translator.trans('question.bank.paper.list'),
           code: 'all'
         },
         {
-          name: '个性卷',
+          name: window.Translator.trans('question.bank.paper.personality'),
           code: 'aiPersonality',
           img: '/static-dist/app/img/question-bank/testpaperAi.png',
         },
@@ -111,31 +111,31 @@ export default {
           img: '/static-dist/app/img/question-bank/fixed-image.png',
           activeImg:
             '/static-dist/app/img/question-bank/active-fixed-image.png',
-          title: '固定卷-手动组卷',
-          description: '学员答题时拿到相同的试卷，适合无防作弊要求的课程考试和按固定题目答题的的题库模拟考试',
+          title: window.Translator.trans('question.bank.paper.type.fixed.manual'),
+          description: window.Translator.trans('question.bank.paper.type.fixed.manual.desc'),
         },
         {
           code: 'fixed-auto',
           img: '/static-dist/app/img/question-bank/fixed-image.png',
           activeImg:
             '/static-dist/app/img/question-bank/active-fixed-image.png',
-          title: '固定卷-智能组卷',
-          description: '可按题型分类抽题，学员答题时拿到相同的试卷',
+          title: window.Translator.trans('question.bank.paper.type.fixed.auto'),
+          description: window.Translator.trans('question.bank.paper.type.fixed.auto.desc'),
         },
         {
           code: 'random',
           img: '/static-dist/app/img/question-bank/random-image.png',
           activeImg:
             '/static-dist/app/img/question-bank/active-random-image.png',
-          title: '随机卷',
-          description: '学员答题时拿到不同的试卷，适合有防作弊要求的课程考试和随机答题的题库模拟考试',
+          title: window.Translator.trans('question.bank.paper.type.random.title'),
+          description: window.Translator.trans('question.bank.paper.type.random.desc'),
         },
         {
           code: 'personal',
           img: '/static-dist/app/img/question-bank/ai-image.png',
           activeImg: '/static-dist/app/img/question-bank/active-ai-image.png',
-          title: 'AI个性卷',
-          description: '不提前生成试卷，根据学员的答题情况AI判断生成，适合学员有一定刷题练习量后使用',
+          title: window.Translator.trans('question.bank.paper.type.personal.title'),
+          description: window.Translator.trans('question.bank.paper.type.personal.desc'),
         },
       ],
       chooseType: 'fixed-manual',
@@ -145,6 +145,9 @@ export default {
     };
   },
   methods: {
+    $t(key, params) {
+      return window.Translator ? window.Translator.trans(key, params) : key;
+    },
     showCreatePaperModal() {
       this.modalVisible = true;
     },

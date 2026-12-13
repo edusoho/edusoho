@@ -31,6 +31,7 @@ import copyUrl from '@/mixins/copyUrl';
 import { mapMutations, mapState } from 'vuex';
 import * as types from '@/store/mutation-types';
 import { Toast } from 'vant';
+import { getSourceGoodsQuery } from '@/utils/source-goods-course';
 export default {
   name: 'finish-dialog',
   mixins: [copyUrl],
@@ -74,6 +75,9 @@ export default {
     this.path = this.$route.path;
   },
   methods: {
+    sourceGoodsQuery() {
+      return getSourceGoodsQuery(this.$route);
+    },
     ...mapMutations('course', {
       setSourceType: types.SET_SOURCETYPE,
     }),
@@ -132,6 +136,7 @@ export default {
               taskId: task.id,
               type: task.type,
               backUrl: `/course/${this.courseId}`,
+              ...this.sourceGoodsQuery(),
             },
           });
           this.reload();
@@ -178,6 +183,7 @@ export default {
               type: task.type,
               title: task.title,
               replay,
+              ...this.sourceGoodsQuery(),
             },
           });
           break;
@@ -189,6 +195,7 @@ export default {
             query: {
               testId: testId,
               targetId: task.id,
+              ...this.sourceGoodsQuery(),
             },
           });
           break;
@@ -198,6 +205,7 @@ export default {
             query: {
               courseId: this.courseId,
               taskId: task.id,
+              ...this.sourceGoodsQuery(),
             },
           });
           break;
@@ -207,6 +215,7 @@ export default {
             query: {
               courseId: this.courseId,
               taskId: task.id,
+              ...this.sourceGoodsQuery(),
             },
           });
           break;
@@ -228,6 +237,7 @@ export default {
             query: {
               sourceType: 'video',
               taskId: task.id,
+              ...this.sourceGoodsQuery(),
             },
           });
         }
@@ -248,6 +258,7 @@ export default {
           query: {
             sourceType: 'audio',
             taskId: task.id,
+            ...this.sourceGoodsQuery(),
           },
         });
       }

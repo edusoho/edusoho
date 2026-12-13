@@ -1,0 +1,65 @@
+{% set goodsSetting = setting('goods_setting', {}) %}
+
+<div class="mt-content-container__classroom-body--classroom-item-container">
+  <div class="mt-content-container__classroom-body--classroom-item-bg">
+    <div class="mt-content-container__classroom-body--classroom-item-bg__top">
+      <div class="mt-content-container__classroom-body--classroom-item-bg__top--inner"></div>
+    </div>
+    <div class="mt-content-container__classroom-body--classroom-item-bg__bottom">
+      <div class="mt-content-container__classroom-body--classroom-item-bg__bottom--inner"></div>
+    </div>
+  </div>
+  <a href="{{ path('classroom_show', {id: classroom.id}) }}" class="mt-content-container__classroom-body--classroom-item"
+     target="_blank">
+    <div class="mt-tabs">
+      {% if classroom.hidePrice != '1' and is_plugin_installed('Vip') and setting('vip.enabled') and classroom.vipLevelId|default(0) > 0 %}
+        <div class="mt-tabs__vip">
+          <img src="{{ asset('themes/marketing/static-src/img/membership-free-icon.png') }}" alt="">
+          <div>会员免费</div>
+        </div>
+      {% endif %}
+    </div>
+    <img src="{{ filepath(classroom_cover(classroom, 'largePicture'), 'classroom.png') }}" class="mt-cover" alt=""/>
+    <div class="mt-info">
+      <div class="mt-info__title">
+        <div
+          class="{% if classroom.service %}mt-info__title--single-line-title{% else %}mt-info__title--double-line-title{% endif %}">{{ classroom.title }}</div>
+      </div>
+      {% if classroom.service %}
+        <div class="mt-info__services">
+          {% for service in classroom.service|default([])|slice(0, 2) %}
+            {% if service == 'homeworkReview' %}
+              <div class="mt-info__services--item">24小时作业批阅</div>
+            {% elseif service == 'testpaperReview' %}
+              <div class="mt-info__services--item">24小时阅卷点评</div>
+            {% elseif service == 'teacherAnswer' %}
+              <div class="mt-info__services--item">提问必答</div>
+            {% elseif service == 'liveAnswer' %}
+              <div class="mt-info__services--item">一对一在线答疑</div>
+            {% endif %}
+          {% endfor %}
+          <div class="mt-info__services--item">...</div>
+        </div>
+      {% endif %}
+      <div class="mt-info__course-num">共<span>{{ classroom.courseNum|default(0) }}</span> 门课程</div>
+      <div class="mt-info__divider"></div>
+      <div class="{% if classroom.hidePrice == '0' %}mt-info__price-num{% else %}mt-info__price-num--hide-price{% endif %}">
+        {% if classroom.hidePrice == '0' %}
+          <div class="mt-info__price">
+            {% if classroom.price == 0 %}
+              <span class="mt-info__price--free">免费</span>
+            {% else %}
+              <span class="mt-info__price--sign">¥</span>
+              <span class="mt-info__price--num">{{ classroom.price }}</span>
+            {% endif %}
+          </div>
+        {% endif %}
+        {% if goodsSetting.show_number_data == 'join' %}
+          <div class="mt-info__student-num">{{ classroom.studentNum }} 人加入</div>
+        {% elseif goodsSetting.show_number_data == 'visitor' %}
+          <div class="mt-info__student-num">{{ classroom.hitNum }} 人浏览</div>
+        {% endif %}
+      </div>
+    </div>
+  </a>
+</div>

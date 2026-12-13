@@ -1,0 +1,93 @@
+{% if not app.user.isLogin()|default(false) %}
+  <div class="registration-apply-state">
+    <h2>{{ 'registration.apply.title'|trans }}</h2>
+    <p>{{ 'registration.apply.login_description'|trans }}</p>
+    <a class="btn btn-primary btn-lg" href="{{ path('login', {goto: app.request.server.get('REQUEST_URI')}) }}">
+      {{ 'registration.apply.login'|trans }}
+    </a>
+  </div>
+{% elseif applyStatus == 'open' %}
+  <form
+    id="registration-apply-form"
+    class="registration-apply-form"
+    novalidate
+    data-record-url="/api/registration/{{ registration.id }}/record"
+    data-record-url-template="{{ path('my_registration_record_show', {recordNo: 'REG-000000-000000'}) }}"
+    data-schema-hash="{{ registration.schemaHash }}"
+    data-required-message="{{ 'registration.form.required'|trans }}"
+    data-file-required-message="{{ 'registration.form.file_required'|trans }}"
+    data-invalid-message="{{ 'registration.form.invalid'|trans }}"
+    data-email-invalid-message="{{ 'registration.form.email_invalid'|trans }}"
+    data-number-invalid-message="{{ 'registration.form.number_invalid'|trans }}"
+    data-consent-message="{{ 'registration.form.consent_required'|trans }}"
+    data-uploading-message="{{ 'registration.form.uploading'|trans }}"
+    data-upload-success="{{ 'registration.form.upload_success'|trans }}"
+    data-submit-error="{{ 'registration.form.submit_error'|trans }}"
+    data-submitting-text="{{ 'registration.form.submitting'|trans }}"
+    data-success-title="{{ 'registration.form.success'|trans }}"
+    data-success-description="{{ 'registration.form.success_description'|trans({'%recordNo%': '%recordNo%'}) }}"
+    data-view-record-text="{{ 'registration.form.view_record'|trans }}"
+  >
+    <div class="registration-apply-form__header">
+      <div class="registration-apply-form__heading">
+        <div>
+          <h2>{{ 'registration.apply.title'|trans }}</h2>
+          <p>{{ 'registration.apply.description'|trans }}</p>
+        </div>
+        <span class="registration-apply-form__security">
+          <i class="es-icon es-icon-lock"></i>{{ 'registration.apply.security'|trans }}
+        </span>
+      </div>
+    </div>
+
+    <div class="registration-form-alert alert alert-danger hidden" role="alert"></div>
+
+    {% set formSections = [
+      {key: 'base', title: 'registration.form.section.base', description: 'registration.form.section.base_description'},
+      {key: 'custom', title: 'registration.form.section.custom', description: 'registration.form.section.custom_description'},
+      {key: 'files', title: 'registration.form.section.files', description: 'registration.form.section.files_description'}
+    ] %}
+    {% for section in formSections %}
+      {% set fields = attribute(registration.formFieldGroups, section.key) %}
+      {% if fields %}
+        <section class="registration-form-section registration-form-section--{{ section.key }}">
+          <header class="registration-form-section__header">
+            <div>
+              <h3>{{ section.title|trans }}</h3>
+              <p>{{ section.description|trans }}</p>
+            </div>
+          </header>
+          <div class="registration-form-grid">
+            {% for field in fields %}
+              {% include 'registration/_field.html.twig' with {value: prefill[field.key]|default('')} %}
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+    {% endfor %}
+
+    <div class="registration-form-actions">
+      <div class="registration-consent">
+        <label>
+          <input type="checkbox" class="js-registration-consent">
+          <span>{{ 'registration.form.consent'|trans({'%privacyUrl%': path('privacy_policy')})|raw }}</span>
+        </label>
+        <div class="registration-consent-error registration-field-error help-block hidden" role="alert" aria-live="polite"></div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg btn-block js-registration-submit">
+        {{ 'registration.form.submit'|trans }}
+      </button>
+    </div>
+  </form>
+{% else %}
+  <div class="registration-apply-state registration-apply-state--{{ applyStatus }}">
+    <h2>{{ 'registration.apply.title'|trans }}</h2>
+    <p>{{ ('registration.status.' ~ applyStatus)|trans }}</p>
+    {% if applyStatus == 'already_registered' and record %}
+      <a class="btn btn-primary" href="{{ path('my_registration_record_show', {recordNo: record.recordNo}) }}">
+        {{ 'registration.view_record'|trans }}
+      </a>
+    {% endif %}
+  </div>
+{% endif %}

@@ -7,6 +7,7 @@
 {% block main %}
   <div class="panel panel-default panel-col">
     <div class="panel-heading">{{ 'my.learning.course'|trans }}
+      {% include 'my/learning/course/ai-learning-entry.html.twig' %}
       <div class="pull-right">
           <form class="search-form" style="margin-right: 54px;" method="get">
             <input class="search-input-content inline-block" type="text" name="title" value="{{ app.request.get("title") }}" placeholder="{{ 'course.placeholder.name'|trans }}" />

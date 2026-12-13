@@ -6,6 +6,7 @@ use AppBundle\Common\ArrayToolkit;
 use Biz\Classroom\Service\ClassroomService;
 use Biz\Course\Service\CourseService;
 use Biz\Course\Service\MemberService;
+use Biz\ItemBankExercise\ExpiryMode\ExpiryModeFactory;
 use Biz\ItemBankExercise\Service\ExerciseMemberService;
 use Biz\ItemBankExercise\Service\ExerciseService;
 use Codeages\Biz\Framework\Event\Event;
@@ -190,6 +191,7 @@ class ExerciseBindEventSubscriber extends EventSubscriber implements EventSubscr
                 $exerciseAutoJoinRecords = $this->buildExerciseAutoJoinRecords(array_column($exerciseUsers, 'userId'), $exerciseBind);
                 $savedAutoJoinRecords = $this->getExerciseService()->findExerciseAutoJoinRecordByUserIdsAndExerciseId(array_column($exerciseUsers, 'userId'), $exerciseBind['itemBankExerciseId']);
                 $this->updateMemberExpiredTime(array_merge($exerciseAutoJoinRecords, $savedAutoJoinRecords));
+                $this->refreshNonBindJoinStudentsDeadline($exercise, $exerciseUsers);
             }
             $exerciseAutoJoinRecords = $this->buildExerciseAutoJoinRecords($params['userIds'], $exerciseBind);
             $existingRecords = $this->getExerciseService()->findExerciseAutoJoinRecordByUserIdsAndExerciseId($params['userIds'], $exerciseBind['itemBankExerciseId']);
@@ -510,10 +512,37 @@ class ExerciseBindEventSubscriber extends EventSubscriber implements EventSubscr
         } else {
             $classroom = $this->getClassroomService()->getClassroom($bindId);
             $exercise['expiryMode'] = $classroom['expiryMode'];
-            $exercise['expiryDays'] = $classroom['expiryValue'];
+            if ('date' === $classroom['expiryMode']) {
+                $exercise['expiryEndDate'] = $classroom['expiryValue'];
+            } else {
+                $exercise['expiryDays'] = $classroom['expiryValue'];
+            }
         }
 
         return $exercise;
+    }
+
+    /**
+     * 用户已经是 exercise 的 student(buy_join/free_join,不是 bind_join),
+     * 加入绑定该 exercise 的班级时,把他们的 deadline 刷成班级 expiryValue。
+     *
+     * updateMemberExpiredTime 内部只更新 joinedChannel='bind_join' 的成员,
+     * 会漏掉比班级绑定更早就存在的 buy_join/free_join 学员。
+     */
+    protected function refreshNonBindJoinStudentsDeadline($exercise, $exerciseUsers)
+    {
+        $nonBindJoinUsers = array_filter($exerciseUsers, function ($member) {
+            return 'bind_join' !== ($member['joinedChannel'] ?? '');
+        });
+        if (empty($nonBindJoinUsers)) {
+            return;
+        }
+        $deadline = ExpiryModeFactory::create($exercise['expiryMode'])->getDeadline($exercise);
+        $updateFields = [];
+        foreach ($nonBindJoinUsers as $member) {
+            $updateFields[$member['id']] = ['deadline' => $deadline];
+        }
+        $this->getExerciseMemberService()->batchUpdateMembers($updateFields);
     }
 
     protected function filterExistAutoJoinRecords($exerciseAutoJoinRecords, $existingRecords)

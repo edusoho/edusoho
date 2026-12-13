@@ -18,10 +18,10 @@ const selectedTagIds = ref([]);
 
 watch(modalVisible, async (newVal) => {
   if (newVal) {
-    tagGroupTag.value = await Api.questionTag.getTagGroupTag();
+    tagGroupTag.value = await Api.questionTagGroupTag.search();
   }
   if (newVal && props.params.mode === 'set' && props.params.id) {
-    const relationTags = await Api.questionTag.getTagRelationTags(props.params.id)
+    const relationTags = await Api.questionTagRelation.searchTag(props.params.id)
     relationTags.forEach(item => {
       item.tags.forEach(tag => {
         relationTagIds.value.push(tag.id);
@@ -79,7 +79,7 @@ async function onOk() {
       itemIds: props.params.ids ? props.params.ids : [props.params.id],
       tagIds: selectedTagIds.value
     }
-    await Api.questionTag.setTagRelation(params)
+    await Api.questionTagRelation.add(params)
     window.emitter.emit('set-tag-success')
   }
   closeModal();

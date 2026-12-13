@@ -7,6 +7,7 @@ use Biz\Activity\ActivityException;
 use Biz\Activity\Service\ActivityService;
 use Biz\Common\CommonException;
 use Biz\Course\Service\CourseService;
+use Biz\File\Service\UploadFileService;
 use Symfony\Component\HttpFoundation\Request;
 
 class ActivityController extends BaseController
@@ -123,6 +124,23 @@ class ActivityController extends BaseController
         );
     }
 
+    public function batchTagAddAction(Request $request, $courseId)
+    {
+        $this->getCourseService()->tryManageCourse($courseId);
+
+        $data = $request->request->all();
+        $fileIds = empty($data['fileIds']) ? [] : explode(',', $data['fileIds']);
+        $tagIds = empty($data['tags']) ? [] : explode(',', $data['tags']);
+
+        if (empty($fileIds) || empty($tagIds)) {
+            return $this->createJsonResponse(false);
+        }
+
+        $this->getUploadFileService()->updateTagsByIds($fileIds, $tagIds);
+
+        return $this->createJsonResponse(true);
+    }
+
     public function customManageRouteAction($fromCourseId, $mediaType, $id, $routeName)
     {
         $course = $this->getCourseService()->tryManageCourse($fromCourseId);
@@ -214,5 +232,13 @@ class ActivityController extends BaseController
     protected function getCourseService()
     {
         return $this->createService('Course:CourseService');
+    }
+
+    /**
+     * @return UploadFileService
+     */
+    protected function getUploadFileService()
+    {
+        return $this->createService('File:UploadFileService');
     }
 }

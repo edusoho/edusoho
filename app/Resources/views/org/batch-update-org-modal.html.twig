@@ -4,8 +4,12 @@
 {% block title %}{{ 'site.org.setup'|trans }}{% endblock %}
 {% block body %}
   {#添加admin_v2#}
-  {% if setting('backstage.is_v2',0)  == 0 %}
+  {% if dataUrl|default(null) %}
+    {% set dataUrl = dataUrl %}
+  {% elseif setting('backstage.is_v2',0)  == 0 %}
     {% set dataUrl = path('admin_batch_update_org',{module:module}) %}
+  {% elseif module == 'user' %}
+    {% set dataUrl = path('admin_v2_user_batch_update_org') %}
   {% else %}
     {% set dataUrl=  path('admin_v2_batch_update_org',{module:module}) %}
   {% endif %}

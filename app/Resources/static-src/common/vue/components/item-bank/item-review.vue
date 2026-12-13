@@ -192,7 +192,7 @@ export default {
     },
 
     isPassed() {
-      return this.getCommentScore >= this.answerScene.pass_score;
+      return Number(this.getCommentScore) >= Number(this.answerScene.pass_score);
     }
   },
   props: {
@@ -408,8 +408,35 @@ export default {
       this.comment = value;
       this.form.setFieldsValue({ [`comment`]: this.comment });
     },
+    hasUploadingImage() {
+      // CKEditor 上传图片时会先插入 data:/blob: 占位图，上传完成后才替换成真实地址。
+      // 此时提交，后端 HTMLPurifier 会因 scheme 不合法丢弃整个 img 标签，导致评语丢图。
+      const instances = window.CKEDITOR && window.CKEDITOR.instances;
+
+      if (!instances) {
+        return false;
+      }
+
+      return Object.keys(instances).some(name => {
+        const editor = instances[name];
+
+        if (!editor || typeof editor.getData !== "function") {
+          return false;
+        }
+
+        return /<img[^>]+src\s*=\s*["']\s*(?:data:|blob:)/i.test(
+          editor.getData()
+        );
+      });
+    },
     showConfirm(value, e) {
       const that = this;
+
+      if (this.hasUploadingImage()) {
+        this.$message.error(this.t("itemReview.imageUploadingTips"));
+        return;
+      }
+
       this.$confirm({
         title: that.t("itemReview.ConfirmationPrompt"),
         okText: that.t("itemReview.Confirm"),

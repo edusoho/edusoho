@@ -4,7 +4,7 @@ namespace AppBundle;
 
 class System
 {
-    const VERSION = '25.4.2';
+    const VERSION = '26.4.5';
 
     const RELEASE_NOTES = 'http://www.edusoho.com/intro/13';
 

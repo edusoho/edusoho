@@ -2,6 +2,7 @@
 
 namespace AppBundle\Listener;
 
+use Biz\OrderFacade\AlipayBrowserPayment;
 use Biz\User\CurrentUser;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -35,7 +36,8 @@ class KernelControllerListener
         if ($request->isMethod('POST')) {
             return;
         }
-        if (in_array($request->getPathInfo(), $this->getRouteWhiteList())
+        if (in_array($request->attributes->get('_route'), ['cashier_alipay_browser_handoff', AlipayBrowserPayment::RESULT_ROUTE], true)
+            || in_array($request->getPathInfo(), $this->getRouteWhiteList())
             || strstr($request->getPathInfo(), '/mapi_v2')
             || strstr($request->getPathInfo(), '/api')
             || strstr($request->getPathInfo(), '/drag_captcha')

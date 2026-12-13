@@ -10,7 +10,7 @@
       ></i>
     </p>
     <div class="flex flex-row justify-between detail-info__price">
-      <div>
+      <div v-if="currentSku.displayPriceObj">
         <template v-if="currentSku.hidePrice !== '1' && goods.discount && currentSku.displayPrice != 0">
           <div>
             {{ $t('goods.preferentialPrice') }}

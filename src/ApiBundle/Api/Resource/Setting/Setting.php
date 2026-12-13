@@ -21,7 +21,7 @@ class Setting extends AbstractResource
         'login', 'face', 'miniprogram', 'hasPluginInstalled', 'classroom', 'wechat', 'developer',
         'user', 'cloud', 'coin', 'coupon', 'mobile', 'appIm', 'cloudVideo', 'goods', 'backstage',
         'signSecurity', 'mail', 'openCourse', 'article', 'group', 'ugc', 'ugc_review', 'ugc_note', 'ugc_thread',
-        'consult', 'wechat_message_subscribe', 'locale', 'task_learning_config', 'qualification', 'openStudentInfo', 'course_purchase_agreement', 'auth',
+        'consult', 'wechat_message_subscribe', 'locale', 'task_learning_config', 'qualification', 'qualifications', 'openStudentInfo', 'course_purchase_agreement', 'auth',
         'question_bank_attachment_setting', 'cloud_attachment', 'storage', 'enable_anti_brush_captcha', 'electronicContract',
     ];
 
@@ -108,6 +108,16 @@ class Setting extends AbstractResource
         return [
             'qualification' => intval($enable),
         ];
+    }
+
+    public function getQualifications()
+    {
+        $qualifications = $this->getSettingService()->get('qualifications', []);
+        if (!empty($qualifications['recordPicture'])) {
+            $qualifications['recordPicture'] = AssetHelper::getFurl($qualifications['recordPicture']);
+        }
+
+        return $qualifications;
     }
 
     public function getcoursePurchaseAgreement()
@@ -278,6 +288,7 @@ class Setting extends AbstractResource
         return [
             'watermarkSetting' => $watermarkSetting,
             'fingerPrintSetting' => $fingerPrintSetting,
+            'enablePlaybackRates' => strval($storageSetting['enable_playback_rates'] ?? 0),
         ];
     }
 
@@ -332,6 +343,7 @@ class Setting extends AbstractResource
         return [
             'cloudSdkCdn' => $cloudSdkCdn,
             'cloudPlayServer' => $cloudPlayServer,
+            'aiApiServer' => empty($developer['ai_api_server']) ? '' : $developer['ai_api_server'],
         ];
     }
 
@@ -407,9 +419,16 @@ class Setting extends AbstractResource
     public function getSite($request = null)
     {
         $siteSetting = $this->getSettingService()->get('site');
+        $magic = $this->getSettingService()->get('magic', []);
+        $lms = $this->getSettingService()->get('lms', []);
         $url = $request->getHttpRequest()->getSchemeAndHttpHost();
 
         return [
+            'lmsLearningEntryName' => \AppBundle\Common\LmsLearningEntryToolkit::resolveName($lms, $magic),
+            'lmsLearningEntryNameEn' => \AppBundle\Common\LmsLearningEntryToolkit::resolveName($lms, $magic, 'en'),
+            'lmsConsoleEntryName' => \AppBundle\Common\LmsLearningEntryToolkit::resolveConsoleName($lms),
+            'lmsConsoleEntryNameEn' => \AppBundle\Common\LmsLearningEntryToolkit::resolveConsoleName($lms, 'en'),
+            'lmsIntegrationEnabled' => $this->container->hasParameter('lms_integration_enabled') && (bool) $this->container->getParameter('lms_integration_enabled'),
             'name' => $siteSetting['name'],
             'slogan' => $siteSetting['slogan'],
             'analytics' => $siteSetting['analytics'],
@@ -426,6 +445,7 @@ class Setting extends AbstractResource
         return [
             'securityVideoPlayer' => (int) $this->getSettingService()->node('magic.security_video_player', 0),
             'isEncryptionPlus' => isset($storageSetting['enable_hls_encryption_plus']) && (bool) $storageSetting['enable_hls_encryption_plus'],
+            'enablePlaybackRates' => strval($storageSetting['enable_playback_rates'] ?? 0),
         ];
     }
 

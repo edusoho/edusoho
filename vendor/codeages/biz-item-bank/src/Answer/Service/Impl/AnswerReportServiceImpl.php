@@ -10,6 +10,7 @@ use Codeages\Biz\ItemBank\Answer\Service\AnswerQuestionReportService;
 use Codeages\Biz\ItemBank\Answer\Service\AnswerRandomSeqService;
 use Codeages\Biz\ItemBank\Answer\Service\AnswerReportService;
 use Codeages\Biz\ItemBank\Assessment\Exception\AssessmentException;
+use Codeages\Biz\ItemBank\Assessment\Util\AnswerReportSorter;
 use Codeages\Biz\ItemBank\BaseService;
 use Codeages\Biz\ItemBank\ErrorCode;
 use Codeages\Biz\ItemBank\Item\Service\AttachmentService;
@@ -86,7 +87,8 @@ class AnswerReportServiceImpl extends BaseService implements AnswerReportService
             ArrayToolkit::column($answerQuestionReports, 'id'),
             AttachmentService::ANSWER_TYPE
         );
-        $assessmentSections = ArrayToolkit::index($this->geAssessmentSectionService()->findSectionsByAssessmentId($simpleAnswerReport['assessment_id']), 'id');
+        $assessmentSections = $this->geAssessmentSectionService()->findSectionsByAssessmentId($simpleAnswerReport['assessment_id']);
+        $assessmentSectionsIndexed = ArrayToolkit::index($assessmentSections, 'id');
         $sectionReports = ArrayToolkit::group($answerQuestionReports, 'section_id');
         $attachments = ArrayToolkit::group($attachments, 'target_id');
         foreach ($sectionReports as $sectionId => &$sectionReport) {
@@ -117,7 +119,7 @@ class AnswerReportServiceImpl extends BaseService implements AnswerReportService
             $sectionReportScore = array_sum(ArrayToolkit::column($sectionReport, 'score'));
             $sectionReport = [
                 'section_id' => $sectionId,
-                'section_name' => empty($assessmentSections[$sectionId]['name']) ? '' : $assessmentSections[$sectionId]['name'],
+                'section_name' => empty($assessmentSectionsIndexed[$sectionId]['name']) ? '' : $assessmentSectionsIndexed[$sectionId]['name'],
                 'total_score' => array_sum(ArrayToolkit::column($sectionReport, 'total_score')),
                 'score' => intval($sectionReportScore) == $sectionReportScore? $sectionReportScore: number_format($sectionReportScore, 2, '.', ''),
                 'question_count' => count($sectionReport),
@@ -130,7 +132,11 @@ class AnswerReportServiceImpl extends BaseService implements AnswerReportService
             ];
         }
 
-        $answerReport['section_reports'] = array_values($sectionReports);
+        $answerReport['section_reports'] = empty($sectionReports) ? [] : AnswerReportSorter::sortByAssessment(
+            array_values($sectionReports),
+            $assessmentSections,
+            $this->getAssessmentSectionItemService()->findSectionItemsByAssessmentId($simpleAnswerReport['assessment_id'])
+        );
 
         return $answerReport;
     }
@@ -246,6 +252,14 @@ class AnswerReportServiceImpl extends BaseService implements AnswerReportService
         }
         $this->getAnswerReportDao()->batchUpdate(array_keys($updateAssessments), $updateAssessments, 'assessment_id');
         $this->getAnswerQuestionReportService()->replaceAssessmentsAndSectionsWithSnapshotAssessmentsAndSections($updateAssessments, $updateSections);
+    }
+
+    /**
+     * @return \Codeages\Biz\ItemBank\Assessment\Service\AssessmentSectionItemService
+     */
+    protected function getAssessmentSectionItemService()
+    {
+        return $this->biz->service('ItemBank:Assessment:AssessmentSectionItemService');
     }
 
     /**

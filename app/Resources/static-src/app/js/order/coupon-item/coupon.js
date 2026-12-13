@@ -141,6 +141,15 @@ class Coupon {
   }
 
   selectCoupon() {
+    const popover = this.$selectCouponBtn.data('bs.popover');
+    if (popover) {
+      // Only the coupon selector needs form controls; keep the global sanitizer unchanged.
+      popover.options.whiteList = $.extend(true, {}, popover.options.whiteList, {
+        label: ['for'],
+        input: ['type', 'data-code', 'data-deduct-amount']
+      });
+    }
+
     cd.radio({
       el: '.js-existing-coupon',
     }).on('change', (event) => {

@@ -23,5 +23,5 @@ if (isMobileDevice()) {
 Vue.config.productionTip = false;
 
 new Vue({
-  render: createElement => createElement(Tab)
+  render: createElement => createElement(Tab, { props: { lmsLearningEntryName: document.getElementById('app').dataset.lmsLearningEntryName || '', lmsIntegrationEnabled: document.getElementById('app').dataset.lmsIntegrationEnabled === '1' } })
 }).$mount('#app');

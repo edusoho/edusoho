@@ -86,9 +86,14 @@ abstract class BaseTrade
             $tradeFields['cash_amount'] = round(MathToolkit::simple($params['amount'], 100));
         }
 
-        $tradeFields = array_merge($tradeFields, $this->getCustomFields($params));
+        $tradeFields = $this->filterTradeFields(array_merge($tradeFields, $this->getCustomFields($params)));
 
         return $this->getPayService()->createTrade($tradeFields);
+    }
+
+    protected function filterTradeFields(array $tradeFields)
+    {
+        return $tradeFields;
     }
 
     public function getCustomFields($params)

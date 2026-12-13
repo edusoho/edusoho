@@ -1,0 +1,3 @@
+{% if parameter('lms_integration_enabled', false) %}
+  <a class="btn cd-btn cd-btn-info cd-btn-sm pull-right mls" href="/app/?authSource=session">{{ lms_learning_entry_name() ?: 'my.learning.ai_learning'|trans }}</a>
+{% endif %}

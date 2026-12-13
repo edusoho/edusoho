@@ -28,8 +28,9 @@ class ApiRequest
     private $method;
 
     private $httpRequest;
+    private $attributes;
 
-    public function __construct($pathInfo, $method, $query = array(), $request = array(), $headers = null, $httpRequest = null)
+    public function __construct($pathInfo, $method, $query = array(), $request = array(), $headers = null, $httpRequest = null, array $attributes = [])
     {
         $this->pathInfo = $pathInfo;
         $this->method = $method;
@@ -48,6 +49,7 @@ class ApiRequest
         }
 
         $this->httpRequest = $httpRequest;
+        $this->attributes = $attributes;
     }
 
     public function getPathInfo()
@@ -66,5 +68,10 @@ class ApiRequest
     public function getHttpRequest()
     {
         return $this->httpRequest;
+    }
+
+    public function getAttribute($key)
+    {
+        return $this->attributes[$key] ?? null;
     }
 }

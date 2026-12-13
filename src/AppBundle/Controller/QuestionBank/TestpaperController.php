@@ -361,14 +361,18 @@ class TestpaperController extends BaseController
 
     public function previewAction(Request $request, $id, $assessmentId)
     {
-        if (!$this->getQuestionBankService()->canManageBank($id)) {
-            throw $this->createAccessDeniedException();
+        $assessment = $this->getAssessmentService()->showAssessment($assessmentId);
+        $questionBank = $this->getQuestionBankService()->getQuestionBank($id);
+        if (!$assessment || empty($questionBank) || $assessment['bank_id'] != $questionBank['itemBankId']) {
+            $questionBank = $this->getQuestionBankService()->getQuestionBankByItemBankId($id);
         }
 
-        $questionBank = $this->getQuestionBankService()->getQuestionBank($id);
-        $assessment = $this->getAssessmentService()->showAssessment($assessmentId);
-        if (!$assessment || $assessment['bank_id'] != $questionBank['itemBankId']) {
+        if (!$assessment || empty($questionBank) || $assessment['bank_id'] != $questionBank['itemBankId']) {
             return $this->createMessageResponse('error', '试卷不存在');
+        }
+
+        if (!$this->getQuestionBankService()->canManageBank($questionBank['id'])) {
+            throw $this->createAccessDeniedException();
         }
 
         if ('closed' === $assessment['status']) {

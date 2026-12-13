@@ -29,14 +29,17 @@ class LearnStatisticsController extends BaseController
 
         $userConditions = ['destroyed' => 0, 'isStudent' => true];
         $keyword = trim($conditions['keyword'] ?? '');
+        $keywordType = $conditions['keywordType'] ?? 'nickname';
         if ($keyword) {
-            $userConditions['nickname'] = $keyword;
+            if ('mobile' == $keywordType) {
+                $userConditions['verifiedMobile'] = $keyword;
+            } elseif ('truename' == $keywordType) {
+                $userConditions['userIds'] = $this->getUserService()->findUserIdsByProfileTruename($keyword) ?: [-1];
+            } else {
+                $userConditions['nickname'] = $keyword;
+            }
         }
-
-        if (isset($conditions['keywordType']) && 'mobile' == $conditions['keywordType'] && $keyword) {
-            unset($userConditions['nickname']);
-            $userConditions['verifiedMobile'] = $keyword;
-        }
+        $userConditions = array_merge($userConditions, $this->getRequiredUserConditions($request));
         $paginator = new Paginator(
             $request,
             $this->getUserService()->countUsers($userConditions),
@@ -210,5 +213,10 @@ class LearnStatisticsController extends BaseController
     protected function getSchedulerService()
     {
         return $this->createService('Scheduler:SchedulerService');
+    }
+
+    protected function getRequiredUserConditions(Request $request)
+    {
+        return [];
     }
 }

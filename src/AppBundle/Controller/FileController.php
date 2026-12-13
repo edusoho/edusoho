@@ -32,7 +32,8 @@ class FileController extends BaseController
         }
 
         $record = $this->getFileService()->uploadFile($groupCode, $file);
-        $record['url'] = $this->get('web.twig.extension')->getFilePath($record['uri']);
+        // 获取文件的原始访问路径（不使用 CDN），用于上传模块返回的图片地址
+        $record['url'] = $this->get('web.twig.extension')->getFilePath($record['uri'],'', false, 'no');
         $request->getSession()->set('fileId', $record['id']);
 
         return $this->createJsonResponse($record);

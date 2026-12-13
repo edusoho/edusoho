@@ -21,6 +21,17 @@
   </tr>
 
   <tr>
+    <th>{{ 'admin.user.associated_staff'|trans }}</th>
+    <td>
+      {% for staff in associatedStaff|default([]) %}
+        {{ staff.nickname }}{% if not loop.last %}、{% endif %}
+      {% else %}
+        {{ 'admin.user.fields.empty'|trans }}
+      {% endfor %}
+    </td>
+  </tr>
+
+  <tr>
     <th>Email</th>
     <td>
       {% if not is_system_generated_email(user.email) %}

@@ -1,0 +1,585 @@
+.vip-body() {
+  &__vip {
+    &-gold-body {
+      border-radius: 12px;
+      padding: 46px 16px;
+      width: 100%;
+      height: fit-content;
+      background: linear-gradient(108deg, #FEE4B6 9.5%, #FDCD79 51.4%, #F8D48C 80.26%);
+      box-shadow: 16px 0 18px 0 rgba(255, 255, 255, 0.25) inset, -16px 0 18px 0 rgba(255, 255, 255, 0.25) inset, 0 -16px 18px 0 rgba(255, 255, 255, 0.25) inset, 0 16px 18px 0 rgba(255, 255, 255, 0.25) inset;
+      position: relative;
+
+      @media (min-width: 768px) {
+        height: 212px;
+        display: flex;
+        justify-content: space-between;
+        padding: 46px;
+      }
+
+      .mt-bg {
+        display: none;
+        position: absolute;
+        z-index: 0;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+
+        @media (min-width: 768px) {
+          display: block;
+        }
+      }
+
+      .mt-content {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        gap: 24px;
+        align-items: center;
+        flex-direction: column;
+
+        @media (min-width: 768px) {
+          flex-direction: row;
+          gap: 97px;
+        }
+
+        &__title {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 8px;
+
+          @media (min-width: 768px) {
+            align-items: stretch;
+          }
+
+          &--vip-center {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+
+            .mt-gold-icon {
+              width: 24px;
+              height: 24px;
+
+              @media (min-width: 768px) {
+                width: 40px;
+                height: 40px;
+              }
+            }
+
+            .mt-white-icon {
+              display: none;
+            }
+
+            .mt-text {
+              color: rgba(0, 0, 0, 0.88);
+              font-size: 20px;
+              font-style: normal;
+              font-weight: 500;
+              line-height: 28px;
+
+              @media (min-width: 768px) {
+                font-size: 28px;
+                font-weight: 700;
+                line-height: 36px;
+              }
+            }
+          }
+
+          &--join-vip {
+            color: rgba(0, 0, 0, 0.65);
+            font-size: 14px;
+            font-style: normal;
+            font-weight: 400;
+            line-height: 22px;
+          }
+        }
+
+        &__exclusive {
+          display: flex;
+          gap: 24px;
+          flex-direction: column;
+          width: 100%;
+
+          @media (min-width: 768px) {
+            flex-direction: row;
+            width: fit-content;
+          }
+
+          &--course {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 120px;
+            position: relative;
+            border-radius: 8px;
+            background-color: white;
+
+            @media (min-width: 768px) {
+              width: 292px;
+            }
+
+            .mt-tab {
+              position: absolute;
+              right: 0;
+              top: 0;
+              padding: 2px 6px;
+              background: #444143;;
+              border-radius: 0 8px 0 8px;
+              color: #FFF;
+              font-size: 12px;
+              font-style: normal;
+              font-weight: 500;
+              line-height: 20px;
+            }
+
+            .mt-content {
+              display: flex;
+              gap: 20px;
+              align-items: center;
+              width: 100%;
+              height: 100%;
+              flex-direction: row;
+              justify-content: center;
+
+              @media (min-width: 768px) {
+                width: fit-content;
+                height: fit-content;
+                justify-content: flex-start;
+              }
+
+              &__gold-icon {
+                width: 70px;
+                height: 70px;
+              }
+
+              &__red-icon {
+                display: none;
+              }
+
+              &__text {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+
+                &--more-course {
+                  color: rgba(0, 0, 0, 0.88);
+                  font-size: 18px;
+                  font-style: normal;
+                  font-weight: 500;
+                  line-height: 22px;
+                }
+
+                &--join-vip {
+                  color: rgba(0, 0, 0, 0.65);
+                  font-size: 14px;
+                  font-style: normal;
+                  font-weight: 400;
+                  line-height: 22px;
+                }
+              }
+            }
+          }
+
+          &--classroom {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 120px;
+            position: relative;
+            border-radius: 8px;
+            background-color: white;
+
+            @media (min-width: 768px) {
+              width: 292px;
+            }
+
+            .mt-tab {
+              position: absolute;
+              right: 0;
+              top: 0;
+              padding: 2px 6px;
+              background: #444143;;
+              border-radius: 0 8px 0 8px;
+              color: #FFF;
+              font-size: 12px;
+              font-style: normal;
+              font-weight: 500;
+              line-height: 20px;
+            }
+
+            .mt-content {
+              display: flex;
+              gap: 20px;
+              align-items: center;
+              width: 100%;
+              height: 100%;
+              flex-direction: row;
+              justify-content: center;
+
+              @media (min-width: 768px) {
+                width: fit-content;
+                height: fit-content;
+                justify-content: flex-start;
+              }
+
+              &__gold-icon {
+                width: 70px;
+                height: 70px;
+              }
+
+              &__red-icon {
+                display: none;
+              }
+
+              &__text {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+
+                &--more-classroom {
+                  color: rgba(0, 0, 0, 0.88);
+                  font-size: 18px;
+                  font-style: normal;
+                  font-weight: 500;
+                  line-height: 22px;
+                }
+
+                &--join-vip {
+                  color: rgba(0, 0, 0, 0.65);
+                  font-size: 14px;
+                  font-style: normal;
+                  font-weight: 400;
+                  line-height: 22px;
+                }
+              }
+            }
+          }
+        }
+
+        &__btn {
+          border-radius: 999px;
+          border: 1px solid #FFF;
+          background: linear-gradient(273deg, #444143 10.03%, rgba(68, 65, 67, 0.66) 98.96%);
+          display: flex;
+          padding: 10px 20px;
+          align-items: center;
+          gap: 4px;
+          height: fit-content;
+          cursor: pointer;
+
+          .mt-text {
+            color: #FFF;
+            font-size: 14px;
+            font-style: normal;
+            font-weight: 500;
+            line-height: 22px;
+          }
+
+          .mt-white-arrow {
+            width: 16px;
+            height: 16px;
+          }
+
+          .mt-red-arrow {
+            display: none;
+          }
+        }
+      }
+    }
+
+    &-red-body {
+      border-radius: 12px;
+      padding: 46px 16px;
+      width: 100%;
+      height: fit-content;
+      background: linear-gradient(108deg, #FA5555 9.5%, #FA7B7B 51.4%, #FF3B3B 80.26%);
+      box-shadow: 16px 0 18px 0 rgba(255, 255, 255, 0.25) inset, -16px 0 18px 0 rgba(255, 255, 255, 0.25) inset, 0 -16px 18px 0 rgba(255, 255, 255, 0.25) inset, 0 16px 18px 0 rgba(255, 255, 255, 0.25) inset;
+      position: relative;
+
+      @media (min-width: 768px) {
+        height: 212px;
+        display: flex;
+        justify-content: space-between;
+        padding: 46px;
+      }
+
+      .mt-bg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: none;
+
+        @media (min-width: 768px) {
+          display: block;
+        }
+      }
+
+      .mt-content {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        gap: 24px;
+        align-items: center;
+        flex-direction: column;
+
+        @media (min-width: 768px) {
+          flex-direction: row;
+          gap: 97px;
+        }
+
+        &__title {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          align-items: center;
+
+          @media (min-width: 768px) {
+            align-items: stretch;
+          }
+
+          &--vip-center {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+
+            .mt-gold-icon {
+              display: none;
+            }
+
+            .mt-white-icon {
+              width: 24px;
+              height: 24px;
+
+              @media (min-width: 768px) {
+                width: 40px;
+                height: 40px;
+              }
+            }
+
+            .mt-text {
+              color: white;
+              font-size: 20px;
+              font-style: normal;
+              font-weight: 500;
+              line-height: 28px;
+
+              @media (min-width: 768px) {
+                font-size: 28px;
+                font-weight: 700;
+                line-height: 36px;
+              }
+            }
+          }
+
+          &--join-vip {
+            color: white;
+            font-size: 14px;
+            font-style: normal;
+            font-weight: 400;
+            line-height: 22px;
+          }
+        }
+
+        &__exclusive {
+          display: flex;
+          gap: 24px;
+          flex-direction: column;
+          width: 100%;
+
+          @media (min-width: 768px) {
+            flex-direction: row;
+            width: fit-content;
+          }
+
+          &--course {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 120px;
+            position: relative;
+            border-radius: 8px;
+            background-color: white;
+
+            @media (min-width: 768px) {
+              width: 292px;
+            }
+
+            .mt-tab {
+              position: absolute;
+              right: 0;
+              top: 0;
+              padding: 2px 6px;
+              background: #A72729;;
+              border-radius: 0 8px 0 8px;
+              color: #FFF;
+              font-size: 12px;
+              font-style: normal;
+              font-weight: 500;
+              line-height: 20px;
+            }
+
+            .mt-content {
+              display: flex;
+              gap: 20px;
+              align-items: center;
+              width: 100%;
+              height: 100%;
+              flex-direction: row;
+              justify-content: center;
+
+              @media (min-width: 768px) {
+                width: fit-content;
+                height: fit-content;
+                justify-content: flex-start;
+              }
+
+              &__gold-icon {
+                display: none;
+              }
+
+              &__red-icon {
+                width: 70px;
+                height: 70px;
+              }
+
+              &__text {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+
+                &--more-course {
+                  color: #B41B1B;
+                  font-size: 18px;
+                  font-style: normal;
+                  font-weight: 500;
+                  line-height: 22px;
+                }
+
+                &--join-vip {
+                  color: rgba(123, 0, 0, 0.60);
+                  font-size: 14px;
+                  font-style: normal;
+                  font-weight: 400;
+                  line-height: 22px;
+                }
+              }
+            }
+          }
+
+          &--classroom {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 120px;
+            position: relative;
+            border-radius: 8px;
+            background-color: white;
+
+            @media (min-width: 768px) {
+              width: 292px;
+            }
+
+            .mt-tab {
+              position: absolute;
+              right: 0;
+              top: 0;
+              padding: 2px 6px;
+              background: #A72729;;
+              border-radius: 0 8px 0 8px;
+              color: #FFF;
+              font-size: 12px;
+              font-style: normal;
+              font-weight: 500;
+              line-height: 20px;
+            }
+
+            .mt-content {
+              display: flex;
+              gap: 20px;
+              align-items: center;
+              width: 100%;
+              height: 100%;
+              flex-direction: row;
+              justify-content: center;
+
+              @media (min-width: 768px) {
+                width: fit-content;
+                height: fit-content;
+                justify-content: flex-start;
+              }
+
+              &__gold-icon {
+                display: none;
+              }
+
+              &__red-icon {
+                width: 70px;
+                height: 70px;
+              }
+
+              &__text {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+
+                &--more-classroom {
+                  color: #B41B1B;
+                  font-size: 18px;
+                  font-style: normal;
+                  font-weight: 500;
+                  line-height: 22px;
+                }
+
+                &--join-vip {
+                  color: rgba(123, 0, 0, 0.60);
+                  font-size: 14px;
+                  font-style: normal;
+                  font-weight: 400;
+                  line-height: 22px;
+                }
+              }
+            }
+          }
+        }
+
+        &__btn {
+          border-radius: 999px;
+          border: 1px solid #FFF;
+          background: linear-gradient(273deg, #FFF 10.03%, rgba(255, 255, 255, 0.66) 98.96%);
+          display: flex;
+          padding: 10px 20px;
+          align-items: center;
+          gap: 4px;
+          height: fit-content;
+          cursor: pointer;
+
+          .mt-text {
+            color: #B41B1B;
+            font-size: 14px;
+            font-style: normal;
+            font-weight: 500;
+            line-height: 22px;
+          }
+
+          .mt-white-arrow {
+            display: none;
+          }
+
+          .mt-red-arrow {
+            width: 16px;
+            height: 16px;
+          }
+        }
+      }
+    }
+
+  }
+}

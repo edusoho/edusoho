@@ -371,7 +371,8 @@ class CourseManageController extends BaseController
         $course = $this->getCourseService()->tryManageCourse($courseId, $courseSetId);
         $courseSet = $this->getCourseSetService()->getCourseSet($courseSetId);
 
-        $summary = $this->getReportService()->summary($course['id']);
+        $memberStatus = 'all' === $request->query->get('memberStatus') ? 'all' : 'active';
+        $summary = $this->getReportService()->summary($course['id'], $memberStatus);
 
         return $this->render(
             'course-manage/overview/overview.html.twig',
@@ -379,6 +380,7 @@ class CourseManageController extends BaseController
                 'summary' => $summary,
                 'courseSet' => $courseSet,
                 'course' => $course,
+                'memberStatus' => $memberStatus,
             ]
         );
     }
@@ -1012,6 +1014,7 @@ class CourseManageController extends BaseController
     public function courseItemsSortAction(Request $request, $courseId)
     {
         $ids = $request->request->get('ids', []);
+        
         if (!$this->canSort($courseId, $ids)) {
             return $this->createJsonResponse(['refresh' => true]);
         }

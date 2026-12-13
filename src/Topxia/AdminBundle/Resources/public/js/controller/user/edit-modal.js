@@ -4,8 +4,10 @@ define(function(require, exports, module) {
     require('common/validator-rules').inject(Validator);
     var Notify = require('common/bootstrap-notify');
     require('es-ckeditor');
+    var AssociatedStaffSelect = require('./associated-staff-select');
 
     exports.run = function() {
+        AssociatedStaffSelect.init();
 
         // group: 'course'
         var editor = CKEDITOR.replace('about', {
@@ -23,11 +25,19 @@ define(function(require, exports, module) {
                 if (error) {
                     return false;
                 }
+                if (!AssociatedStaffSelect.confirmCurrentUserAssignment()) {
+                    return false;
+                }
                 $('#edit-user-btn').button('submiting').addClass('disabled');
 
-                $.post($form.attr('action'), $form.serialize(), function(html) {
+                $.post($form.attr('action'), $form.serialize(), function(response) {
                     $modal.modal('hide');
-                    Notify.success(Translator.trans('admin.user.edit_user_profile_success_hint'));
+                    if (response && response.currentUserAssigned === false) {
+                        Notify.warning(Translator.trans('admin.user.associated_staff.current_user_unassigned'));
+                        setTimeout(function() { window.location.reload(); }, 1500);
+                    } else {
+                        Notify.success(Translator.trans('admin.user.edit_user_profile_success_hint'));
+                    }
                 }).error(function(){
                     Notify.danger(Translator.trans('admin.user.edit_user_profile_error_hint'));
                 });
@@ -41,7 +51,7 @@ define(function(require, exports, module) {
 
         validator.addItem({
             element: '[name="truename"]',
-            rule: 'chinese_alphanumeric byte_minlength{min:4} byte_maxlength{max:36}'
+            rule: 'truename byte_minlength{min:4} byte_maxlength{max:36}'
         });
 
         validator.addItem({

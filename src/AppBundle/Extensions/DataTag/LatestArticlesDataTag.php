@@ -39,6 +39,7 @@ class LatestArticlesDataTag extends CourseBaseDataTag implements DataTag
         if (!empty($arguments['type']) && $arguments['type'] == 'sticky') {
             $conditions['sticky'] = 1;
         }
+        unset($conditions['type']);
 
         if (!empty($arguments['categoryId'])) {
             $conditions['categoryId'] = (int) $arguments['categoryId'];
@@ -46,7 +47,7 @@ class LatestArticlesDataTag extends CourseBaseDataTag implements DataTag
         }
 
         $conditions['status'] = 'published';
-        $articles = $this->getArticleService()->searchArticles($conditions, 'updated', 0, $arguments['count']);
+        $articles = $this->getArticleService()->searchArticles($conditions, 'published', 0, $arguments['count']);
 
         $categorise = $this->getCategoryService()->findCategoriesByIds(ArrayToolkit::column($articles, 'categoryId'));
 

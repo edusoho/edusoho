@@ -1,22 +1,25 @@
 {% import "macro.html.twig" as web_macro %}
 <div class="legend clearfix">
-    <div class="col-10">
+    <div class="col-15">
         {{ 'site.default.student'|trans }}
     </div>
     <div class="col-15">
       {{ 'site.default.mobile'|trans }}
     </div>
-    <div class="col-65">
+    <div class="col-60">
         {% include 'course-manage/overview/task-detail/chart-data-legend.html.twig' %}
     </div>
     <div class="col-10">{{ 'course.task.rate.finish'|trans }}</div>
 </div>
-{% for member in members if tasks %}
+{% for member in members %}
     {% set user = users[member.userId] %}
     {% set userTaskResults = taskResults[user.id]|default() %}
     <div class="chart-item clearfix">
-        <div class="col-10 color-gray text-overflow" data-toggle="popover" data-trigger="hover" data-placement="top" data-delay="100" data-content="{{ user.nickname }}">
-           {{ user.nickname }}
+        <div class="col-15">
+            <div class="color-gray text-overflow" data-toggle="popover" data-trigger="hover" data-placement="top" data-delay="100" data-content="{{ user.nickname }}">{{ user.nickname }}</div>
+            {% if member.memberStatus == 'exited' %}
+                <span class="cd-tag cd-tag-red mt5">{{ 'student.learning_status.exited'|trans }}</span>
+            {% endif %}
         </div>
         <div class="col-15">
           {% if user.verifiedMobile %}
@@ -27,14 +30,14 @@
               --
           {% endif %}
         </div>
-        <ul class="col-65 student-detail">
+        <ul class="col-60 student-detail">
             {% include 'course-manage/overview/task-detail/student-chart-item.html.twig' %}
         </ul>
         <div class="col-10">
             <span class="color-gray">
                 {{ percent(member.learnedCompulsoryTaskNum, course.compulsoryTaskNum) }}
             </span>
-            {% if taskCount > 20 %}
+            {% if taskCount > 20 or member.memberStatus == 'exited' %}
                 <a class="js-task-chart-detail more"
                    data-toggle="modal"
                    data-target="#modal"
@@ -44,13 +47,13 @@
         </div>
     </div>
 {% endfor %}
-{% if not members or not tasks %}
+{% if not members %}
     <div class="empty">
         {{ 'site.datagrid.empty'|trans }}
     </div>
 {% endif %}
 
-{% if tasks %}
+{% if members %}
     <div class="mtm">
       {{ web_macro.paginator(paginator) }}
     </div>

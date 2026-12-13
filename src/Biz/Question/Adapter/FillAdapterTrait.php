@@ -31,8 +31,18 @@ trait FillAdapterTrait
             $answer = empty($question['answers'][$key]) ? '' : $question['answers'][$key];
             ++$key;
 
-            return "[[$answer]]$match[1]";
+            return '[['.$this->escapeFillAnswer($answer).']]'.$match[1];
         }, $question['stem']);
+    }
+
+    /**
+     * 答案写回题干时必须转义，否则 <p>、<body> 这类文本会被当成 HTML 标签，把题干结构拆坏。
+     */
+    private function escapeFillAnswer($answer)
+    {
+        $text = html_entity_decode((string) $answer, ENT_QUOTES, 'UTF-8');
+
+        return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
     }
 
     private function adaptFillAnswer($question)

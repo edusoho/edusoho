@@ -1,8 +1,9 @@
 <script setup>
 import AntConfigProvider from '../../../components/AntConfigProvider.vue';
-import {nextTick, ref} from 'vue';
+import {computed, nextTick, ref} from 'vue';
 import TagSelectModal from '../../widgets/TagSelectModal.vue';
 import Selector from 'app/js/question-bank/common/selector';
+import {trans} from 'vue3/js/common';
 
 const element = $('.js-select-container');
 const table = $('.js-select-table');
@@ -15,21 +16,35 @@ const keyword = ref()
 const tagIds = ref([])
 
 const difficultyList = [
-  {label: '全部难度', value: 'default'},
-  {label: '简单', value: 'simple'},
-  {label: '一般', value: 'normal'},
-  {label: '困难', value: 'difficulty'},
+  {label: trans('question_bank.question_pick.search_form.all_difficulty'), value: 'default'},
+  {label: trans('question_bank.question_pick.search_form.difficulty_simple'), value: 'simple'},
+  {label: trans('question_bank.question_pick.search_form.difficulty_normal'), value: 'normal'},
+  {label: trans('question_bank.question_pick.search_form.difficulty_hard'), value: 'difficulty'},
 ]
 const typeList = [
-  {label: '全部题型', value: 'default'},
-  {label: '单选题', value: 'single_choice'},
-  {label: '多选题', value: 'choice'},
-  {label: '不定项选择题', value: 'uncertain_choice'},
-  {label: '问答题', value: 'essay'},
-  {label: '判断题', value: 'determine'},
-  {label: '填空题', value: 'fill'},
-  {label: '材料题', value: 'material'},
+  {label: trans('question_bank.question_pick.search_form.all_type'), value: 'default'},
+  {label: trans('question_bank.question_pick.search_form.type_single_choice'), value: 'single_choice'},
+  {label: trans('question_bank.question_pick.search_form.type_choice'), value: 'choice'},
+  {label: trans('question_bank.question_pick.search_form.type_uncertain_choice'), value: 'uncertain_choice'},
+  {label: trans('question_bank.question_pick.search_form.type_essay'), value: 'essay'},
+  {label: trans('question_bank.question_pick.search_form.type_determine'), value: 'determine'},
+  {label: trans('question_bank.question_pick.search_form.type_fill'), value: 'fill'},
+  {label: trans('question_bank.question_pick.search_form.type_material'), value: 'material'},
 ]
+
+// 定义翻译文本供模板使用
+const t = {
+  keywordPlaceholder: trans('question_bank.question_pick.search_form.keyword_placeholder'),
+  filterTag: trans('question_bank.question_pick.search_form.filter_tag'),
+  searchButton: trans('question_bank.question_pick.search_form.search_button'),
+}
+
+// 计算属性：筛选标签按钮文本
+const filterTagText = computed(() => {
+  return tagIds.value.length > 0 
+    ? trans('question_bank.question_pick.search_form.filter_tag_with_count', {count: tagIds.value.length})
+    : t.filterTag
+})
 
 const tagSelectModalVisible = ref(false)
 function openTagSelectModal() {
@@ -86,10 +101,10 @@ function onSearch() {
         >
           <a-select-option v-for="(item, index) in typeList" :value="item.value" :key="index">{{ item.label }}</a-select-option>
         </a-select>
-        <a-input v-model:value="keyword" class="w-200" placeholder="请输入关键字" />
-        <a-button type="primary" ghost @click="openTagSelectModal">{{ `筛选标签${tagIds.length > 0 ? ` (${tagIds.length}) ` : ''}` }}</a-button>
+        <a-input v-model:value="keyword" class="w-200" :placeholder="t.keywordPlaceholder" />
+        <a-button type="primary" ghost @click="openTagSelectModal">{{ filterTagText }}</a-button>
       </div>
-      <a-button type="primary" @click="onSearch">搜索</a-button>
+      <a-button type="primary" @click="onSearch">{{ t.searchButton }}</a-button>
     </div>
     <TagSelectModal
       v-model="tagSelectModalVisible"

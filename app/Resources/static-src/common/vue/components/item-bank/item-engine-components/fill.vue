@@ -101,7 +101,7 @@
               </span>
               <span v-if="reportAnswer.status !== 'right'" class="ibs-ml8">
                 {{ t("itemEngine.memberAnswer") }}
-                <span v-if="finalAnswer.length" :class="{'ibs-success-color': answerFill(item) === finalAnswer[index], 'ibs-danger-color': answerFill(item) !== finalAnswer[index]}">
+                <span v-if="finalAnswer.length" :class="{'ibs-success-color': isAnswerCorrect(item, finalAnswer[index]), 'ibs-danger-color': !isAnswerCorrect(item, finalAnswer[index])}">
                   <span v-if="isAnswerIncludeFormula(finalAnswer[index])" v-html="displayAsFormula(finalAnswer[index])"></span>
                   <span v-else>{{ finalAnswer[index] }}</span>
                 </span>
@@ -194,6 +194,7 @@ import answerModel from "./answer-model";
 import Locale from "common/vue/mixins/locale";
 import {renderKatex} from "app/common/katex-render";
 import {MathEditor} from "@codeages/math-editor";
+import { parseFillAnswers, formatFillStem } from "common/vue/components/item-bank/fill-answer";
 
 export default {
   name: "fill-type",
@@ -317,21 +318,9 @@ export default {
   },
   methods: {
     filterFillHtml(text) {
-      const reg =
-        (this.mode === "preview" || this.mode === "import") &&
-        this.previewType !== "item"
-          ? /\[\[.+?\]\]/g
-          : /\[\[\]\]/g;
-      if (text && !text.match(reg)) {
-        return text;
-      }
-      let index = 1;
-      return (
-        text &&
-        text.replace(reg, function() {
-          return `<span class="ibs-stem-fill-blank">(${index++})</span>`;
-        })
-      );
+      // 题干里的空一律展示成 (1)(2)：既覆盖 [[答案]]（答案内联在题干里，直接显示会泄题），
+      // 也覆盖导入数据里的空占位 [[]]
+      return formatFillStem(text);
     },
     reverseStr(value) {
       let newStr = "";
@@ -343,16 +332,8 @@ export default {
       return newStr;
     },
     getFillAnswer(value) {
-      const result = [];
-      const regex = /\[\[(?:[^[\]]+|\[[^[\]]+\])+\]\]/g;
-      let match;
-
-      while ((match = regex.exec(value)) !== null) {
-        let content = match[0];
-        result.push(content.substring(2, content.length - 2));
-      }
-
-      return result;
+      // 题干里截出来的可能是 HTML 片段（含格式标签/实体），统一还原成纯文本答案
+      return parseFillAnswers(value);
     },
     filterFillAnswer(data) {
       return data.map(item => {
@@ -385,6 +366,12 @@ export default {
     },
     displayAsFormula(str) {
       return str.replace(/\$\$([^$]+)\$\$/g, '<span data-tex="$1"></span>');
+    },
+
+    isAnswerCorrect(standardAnswer, userAnswer) {
+      // 将标准答案按竖线分割，检查用户答案是否匹配任何一个
+      const correctAnswers = standardAnswer.split('|');
+      return correctAnswers.includes(userAnswer);
     },
 
     initCorrectionAnwer() {

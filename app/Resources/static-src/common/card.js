@@ -1,4 +1,9 @@
 if (!navigator.userAgent.match(/(iPhone|iPod|Android|ios|iPad)/i)) {
+  // Keep Bootstrap's sanitization enabled; only this card needs these attributes.
+  const cardWhiteList = $.extend(true, {}, $.fn.tooltip.Constructor.DEFAULTS.whiteList);
+  cardWhiteList.div.push('data-user-id');
+  cardWhiteList.a.push('data-url', 'data-loggedin', 'data-toggle', 'data-target', 'data-backdrop');
+
   bindCardEvent('.js-card-content');
   $(document).on('mouseenter','.js-user-card', function () {
 
@@ -12,19 +17,16 @@ if (!navigator.userAgent.match(/(iPhone|iPod|Android|ios|iPad)/i)) {
         _this.popover('destroy');
 
         setTimeout(function () {
-          if ($('#user-card-' + userId).length == 0) {
-            if ($('body').find('#user-card-store').length > 0) {
-              $('#user-card-store').append(html);
-            } else {
-              $('body').append('<div id="user-card-store" class="hidden"></div>');
-              $('#user-card-store').append(html);
-            }
+          if (!$('#user-card-store').length) {
+            $('body').append('<div id="user-card-store" class="hidden"></div>');
           }
 
           _this.popover({
             trigger: 'manual',
             placement: 'auto top',
             html: 'true',
+            sanitize: true,
+            whiteList: cardWhiteList,
             content: function () {
               return html;
             },
@@ -34,6 +36,11 @@ if (!navigator.userAgent.match(/(iPhone|iPod|Android|ios|iPad)/i)) {
           });
           _this.popover('show');
 
+          // Cache the sanitized card, never insert the raw response into the document.
+          if (!$('#user-card-store').children('#user-card-' + userId).length) {
+            $('#user-card-store').append(_this.data('bs.popover').tip().find('.js-card-content').clone());
+          }
+
           _this.data('popover', true);
 
           $('.popover').on('mouseleave', function () {
@@ -42,7 +49,7 @@ if (!navigator.userAgent.match(/(iPhone|iPod|Android|ios|iPad)/i)) {
         }, 200);
       }
 
-      if ($('#user-card-' + userId).length == 0 || !_this.data('popover')) {
+      if (!$('#user-card-store').children('#user-card-' + userId).length || !_this.data('popover')) {
         $.ajax({
           type: 'GET',
           url: _this.data('cardUrl'),
@@ -52,6 +59,8 @@ if (!navigator.userAgent.match(/(iPhone|iPod|Android|ios|iPad)/i)) {
               trigger: 'manual',
               placement: 'auto top',
               html: 'true',
+              sanitize: true,
+              whiteList: cardWhiteList,
               content: function () {
                 return loadingHtml;
               },
@@ -72,7 +81,7 @@ if (!navigator.userAgent.match(/(iPhone|iPod|Android|ios|iPad)/i)) {
           }
         });
       } else {
-        var html = $('#user-card-' + userId).clone();
+        var html = $('#user-card-store').children('#user-card-' + userId).prop('outerHTML');
         callback(html);
         // _this.popover("show");
       }
@@ -125,18 +134,18 @@ function bindMsgBtn($card, self) {
 }
 
 function showFollowBtn($btn) {
-  $btn.hide();
-  $btn.siblings('.follow-btn').show();
-  let $actualCard = $('#user-card-' + $btn.closest('.js-card-content').data('userId'));
-  $actualCard.find('.unfollow-btn').hide();
-  $actualCard.find('.follow-btn').show();
+  $btn.addClass('hidden');
+  $btn.siblings('.follow-btn').removeClass('hidden');
+  let $actualCard = $('#user-card-store').children('#user-card-' + $btn.closest('.js-card-content').data('userId'));
+  $actualCard.find('.unfollow-btn').addClass('hidden');
+  $actualCard.find('.follow-btn').removeClass('hidden');
 }
 
 function showUnfollowBtn($btn) {
-  $btn.hide();
-  $btn.siblings('.unfollow-btn').show();
-  let $actualCard = $('#user-card-' + $btn.closest('.js-card-content').data('userId'));
-  $actualCard.find('.follow-btn').hide();
-  $actualCard.find('.unfollow-btn').show();
+  $btn.addClass('hidden');
+  $btn.siblings('.unfollow-btn').removeClass('hidden');
+  let $actualCard = $('#user-card-store').children('#user-card-' + $btn.closest('.js-card-content').data('userId'));
+  $actualCard.find('.follow-btn').addClass('hidden');
+  $actualCard.find('.unfollow-btn').removeClass('hidden');
 }
 

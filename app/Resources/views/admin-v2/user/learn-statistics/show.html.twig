@@ -1,7 +1,11 @@
 {% extends 'admin-v2/layout.html.twig' %}
 {% import 'admin-v2/macro.html.twig' as admin_macro %}
 
-{% set menu = 'admin_v2_learn_statistics' %}
+{% set isMyStudent = app.request.attributes.get('_route')|slice(0, 19) == 'admin_v2_my_student' %}
+{% set menu = isMyStudent ? 'admin_v2_my_student_learn_statistics' : 'admin_v2_learn_statistics' %}
+{% set learnStatisticsExport = isMyStudent ? 'my-user-learn-statistics' : 'user-learn-statistics' %}
+{% set courseStatisticsExport = isMyStudent ? 'my-user-course-statistics' : 'user-course-statistics' %}
+{% set lessonStatisticsExport = isMyStudent ? 'my-user-lesson-statistics' : 'user-lesson-statistics' %}
 
 {% set script_controller = 'user/user-learn-statistics' %}
 
@@ -25,7 +29,7 @@
       <a class="btn btn-primary" id="search">{{'user.learn.statistics.search'|trans}}</a>
       {% include 'export/export-btn.html.twig' with
       {
-        'exportFileName': 'user-learn-statistics',
+        'exportFileName': learnStatisticsExport,
         'targetFormId': 'user-search',
       }
       %}
@@ -37,7 +41,7 @@
           <li class="mbs">
             {% include 'export/export-btn.html.twig' with
               {
-                'exportFileName': 'user-learn-statistics',
+                'exportFileName': learnStatisticsExport,
                 'targetFormId': 'user-search',
                 'exportClass': 'mbs text-left',
                 'text': 'user.learn.statistics.student_learn_statistics.export'|trans
@@ -47,7 +51,7 @@
           <li class="mbs">
             {% include 'export/export-btn.html.twig' with
               {
-                'exportFileName': 'user-course-statistics',
+                'exportFileName': courseStatisticsExport,
                 'targetFormId': 'user-search',
                 'exportClass': 'mbs text-left',
                 'text': 'user.learn.statistics.student_course_statistics.export'|trans
@@ -57,7 +61,7 @@
           <li class="mbs">
             {% include 'export/export-btn.html.twig' with
               {
-                'exportFileName': 'user-lesson-statistics',
+                'exportFileName': lessonStatisticsExport,
                 'targetFormId': 'user-search',
                 'exportClass': 'mbs text-left',
                 'text': 'user.learn.statistics.student_lesson_statistics.export'|trans
@@ -67,10 +71,10 @@
           <li class="mbs">
             {% include 'export/export-btn.html.twig' with
               {
-                'exportFileName': 'user-learn-statistics',
+                'exportFileName': learnStatisticsExport,
                 'targetFormId': 'user-search',
                 'exportClass': 'mbs text-left',
-                'fileNames': ['user-course-statistics', 'user-lesson-statistics', 'user-learn-statistics'],
+                'fileNames': [courseStatisticsExport, lessonStatisticsExport, learnStatisticsExport],
                 'text': 'user.learn.statistics.all.export'|trans
               }
             %}
@@ -103,8 +107,8 @@
             {% set statistic = statistics[user.id]|default(null) %}
               <tr>
               <td>
-                {% if has_permission('admin_v2_user_manage') %}
-                  <a href="javascript:" class="" data-toggle="modal" data-target="#modal" data-url="{{ path('admin_v2_user_show', {id:user.uuid})  }}">{{ user.nickname|default('--') }}</a>
+                {% if isMyStudent or has_permission('admin_v2_user_manage') %}
+                  <a href="javascript:" class="" data-toggle="modal" data-target="#modal" data-url="{{ path(isMyStudent ? 'admin_v2_my_student_detail' : 'admin_v2_user_show', {id:user.uuid})  }}">{{ user.nickname|default('--') }}</a>
                 {% else %}
                   <span><a target="_blank" href="{{ user_show_path({id: user.id}) }}">
                   {{ user.nickname }}</a></span>
@@ -124,12 +128,12 @@
               <td>{{ statistic.finishedTaskNum|default(0) }}</td>
               <td>{{ (userLearnRecords[user.id].userSumTime|default(0)/60)|number_format(1) }}</td>
               <td>{{ statistic.actualAmount|default(0)|to_cash(0) }}</td>
-              <td><a href="{{ path('admin_v2_user_learn_detail', {userId:user.id}) }}">{{ 'site.btn.detail'|trans }}</a></td>
+              <td><a href="{{ path(isMyStudent ? 'admin_v2_my_student_learn_detail' : 'admin_v2_user_learn_detail', {userId:user.id}) }}">{{ 'site.btn.detail'|trans }}</a></td>
             </tr>
           {% endfor %}
           {% if users is empty %}
             <tr><td colspan="20"><div class="empty">{{'user.learn.statistics.empty'|trans}}</div></td></tr>
-          {% endif %}  
+          {% endif %}
       {% else %}
         <tr><td colspan="20"><div class="empty">{{'user.learn.statistics.init'|trans}}</div></td></tr>
       {% endif %}

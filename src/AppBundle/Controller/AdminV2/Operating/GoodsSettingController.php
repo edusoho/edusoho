@@ -2,6 +2,7 @@
 
 namespace AppBundle\Controller\AdminV2\Operating;
 
+use AppBundle\Common\FileToolkit;
 use AppBundle\Controller\AdminV2\BaseController;
 use Biz\System\Service\SettingService;
 use Symfony\Component\HttpFoundation\Request;
@@ -12,13 +13,14 @@ class GoodsSettingController extends BaseController
     {
         if ($request->isMethod('POST')) {
             $setting = $request->request->all();
+            $setting = FileToolkit::normalizePublicFilePaths($setting, ['qrcode']);
             $reviewEnabled = $this->getSettingService()->node('ugc_review.enable_review', '1');
             $setting['show_review'] = $reviewEnabled && ($this->getSettingService()->node('ugc_review.enable_course_review', '1')
                 || $this->getSettingService()->node('ugc_review.enable_classroom_review', '1')) ?
                 1 :
                 0;
             $this->updateCourseAndClassroomSettingSetting($setting);
-            $this->getSettingService()->set('goods_setting', $request->request->all());
+            $this->getSettingService()->set('goods_setting', $setting);
         }
 
         return $this->render('admin-v2/operating/goods-setting/index.html.twig', [

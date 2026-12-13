@@ -17,6 +17,20 @@ define(function(require, exports, module) {
 			$(this).hide().parent().find('.show-data').show().end().find('.data').hide();
 		});
 
+		// 日志列表中的用户名可点击查看用户详情
+		$("#log-table").on('click', '[role="show-user"]', function() {
+			var url = $(this).data('url');
+
+			if (!url) {
+				return;
+			}
+
+			var $modal = $('#modal');
+			$modal.load(url, function() {
+				$modal.modal('show');
+			});
+		});
+
 		$("#switch-operation").on('click', function() {
 			var $hasSystemOperation = $('#hasSystemOperation');
 			var hasSystemOperationValue = $hasSystemOperation.val();

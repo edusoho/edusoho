@@ -1,10 +1,12 @@
 <template>
   <div>
-    <div v-if="reviews === null">
-      <van-loading color="#1989fa" size="24px" vertical class="mt30"
-        >加载中...</van-loading
-      >
-    </div>
+    <e-loading-state
+      v-if="reviewsReadStatus !== 'ready'"
+      layout="list"
+      :status="reviewsReadStatus"
+      :empty-text="defaulValue"
+      :error-text="$t('loading.readFailed')"
+    />
     <e-panel
       v-else
       :title="title"
@@ -25,13 +27,16 @@
 </template>
 <script>
 import review from '&/components/e-review';
+import ELoadingState from '&/components/e-loading-state/e-loading-state.vue';
 import moreMask from '@/components/more-mask';
 import { mapState } from 'vuex';
+import { getItemBankReadStatus } from '@/store/modules/item-bank-exercise';
 export default {
   name: 'ReviewList',
   components: {
     review,
     moreMask,
+    ELoadingState,
   },
   props: ['title', 'defaulValue', 'type'],
   data() {
@@ -43,8 +48,12 @@ export default {
   computed: {
     ...mapState('ItemBank', {
       reviews: state => state.reviews,
+      reviewsRead: state => state.readStates.reviews,
       targetId: state => state.ItemBankExercise.id,
     }),
+    reviewsReadStatus() {
+      return getItemBankReadStatus(this.reviewsRead, this.$route.params.id);
+    },
     isBank() {
       return this.type === 'item_bank_exercise';
     },

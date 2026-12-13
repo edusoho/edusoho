@@ -1,8 +1,8 @@
 <template>
   <div class="user">
     <div class="flex items-center px-16 py-24">
-      <div class="flex items-center" style="flex-grow: 1;" @click="$router.push('/editInformation')" >
-        <div class="user-img" style="width: 68px; height: 68px">
+      <div class="flex items-center" style="flex-grow: 1; min-width: 0;" @click="$router.push('/editInformation')" >
+        <div class="user-img flex-shrink-0" style="width: 68px; height: 68px">
           <img v-if="user.avatar" :src="user.avatar.large" style="width: 68px; height: 68px"/>
           <img
             class="user-vip-icon"
@@ -11,7 +11,7 @@
             alt=""
           />
         </div>
-        <div class="pl-20 flex flex-col justify-between" style="flex-grow: 1;">
+        <div class="pl-20 flex flex-col justify-between" style="flex-grow: 1; min-width: 0;">
           <div class="font-bold text-text-5 text-20">{{ user.nickname }}</div>
           <div class="w-full mt-4 font-bold text-overflow text-text-3 text-14" style="line-height: 22px;height: 22px;" v-html="user.about || ''"></div>
         </div>

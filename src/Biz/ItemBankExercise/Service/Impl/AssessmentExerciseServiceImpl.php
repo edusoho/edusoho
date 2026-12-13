@@ -249,9 +249,42 @@ class AssessmentExerciseServiceImpl extends BaseService implements AssessmentExe
                 'displayable' => '0',
             ];
             $userId = empty($this->biz['user']['id']) ? 0 : $this->biz['user']['id'];
-            $assessmentIds = $this->getAssessmentService()->searchAssessments(['bank_id' => $assessment['bank_id']], [], 0, PHP_INT_MAX, ['id']);
-            $answerRecordIds = $this->getAnswerRecordService()->search(['assessment_ids' => array_column($assessmentIds, 'id'), 'userId' => $userId], ['created_time' => 'DESC'], 0, PHP_INT_MAX, ['id']);
-            $answerQuestionReports = $this->getAnswerQuestionReportService()->search(['answer_record_ids' => array_column($answerRecordIds, 'id'), 'status' => 'wrong'], [], 0, PHP_INT_MAX);
+
+            $userAnswerRecords = $this->getAnswerRecordService()->search(['user_id' => $userId], ['created_time' => 'DESC'], 0, PHP_INT_MAX, ['id', 'assessment_id']);
+            $answerRecordIds = [];
+            if (!empty($userAnswerRecords)) {
+                $bankAssessmentIdSet = array_flip(array_column(
+                    $this->getAssessmentService()->searchAssessments(
+                        [
+                            'bank_id' => $assessment['bank_id'],
+                            'ids' => array_values(array_unique(array_column($userAnswerRecords, 'assessment_id'))),
+                        ],
+                        [],
+                        0,
+                        PHP_INT_MAX,
+                        ['id']
+                    ),
+                    'id'
+                ));
+
+                foreach ($userAnswerRecords as $userAnswerRecord) {
+                    if (isset($bankAssessmentIdSet[$userAnswerRecord['assessment_id']])) {
+                        $answerRecordIds[] = $userAnswerRecord;
+                    }
+                }
+                unset($bankAssessmentIdSet);
+            }
+            unset($userAnswerRecords);
+
+            // 只取 item_id，并按 1000 个一批分段查询，避免超长 IN 列表以及 SELECT * 造成的查询与内存放大
+            $answerQuestionReports = [];
+            foreach (array_chunk(array_column($answerRecordIds, 'id'), 1000) as $answerRecordIdChunk) {
+                $answerQuestionReports = array_merge(
+                    $answerQuestionReports,
+                    $this->getAnswerQuestionReportService()->search(['answer_record_ids' => $answerRecordIdChunk, 'status' => 'wrong'], [], 0, PHP_INT_MAX, ['item_id'])
+                );
+            }
+
             $questionBank = $this->getQuestionBankService()->getQuestionBankByItemBankId($assessment['bank_id']);
             $exerciseIds = $this->getExerciseService()->search(['questionBankId' => $questionBank['id']], [], PHP_INT_MAX, ['id']);
             $itemBankExerciseQuestionRecords = $this->getItemBankExerciseQuestionRecordService()->search(['exerciseIds' => $exerciseIds, 'userId' => $userId, 'status' => 'wrong'], ['createdTime' => 'DESC'], 0, 400);

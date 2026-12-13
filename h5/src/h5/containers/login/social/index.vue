@@ -1,26 +1,36 @@
 <template>
-  <div />
+  <e-loading-state
+    :status="oauthFeedbackState"
+    :rows="0"
+    :label="$t(loginTransitionState === 'pending' ? 'loading.returning' : oauthFeedbackLabel)"
+    :error-text="$t('loading.readFailed')"
+  />
 </template>
 
 <script>
 import activityMixin from '@/mixins/activity';
-import redirectMixin from '@/mixins/saveRedirect';
+import redirectMixin, { observeLoginNavigation } from '@/mixins/saveRedirect';
 import * as types from '@/store/mutation-types';
 import Api from '@/api';
 import { Toast } from 'vant';
 import { mapMutations, mapState } from 'vuex';
+import ELoadingState from '&/components/e-loading-state/e-loading-state.vue';
 
 export default {
   name: 'SocialWx',
+  components: { ELoadingState },
   mixins: [activityMixin, redirectMixin],
+  data() {
+    return { oauthFeedbackLabel: 'loading.authorizing' };
+  },
   async created() {
     if (this.$store.state.token) {
       // 判断非首次登陆后的跳转
       const firstDirect = localStorage.getItem('first_direct');
       if (firstDirect == 1) {
-        this.$router.replace({
-          path: this.$route.query.redirect || '/',
-        });
+        this.oauthFeedbackLabel = '';
+        this.loginTransitionState = 'pending';
+        this.jumpAction();
         return;
       }
 
@@ -28,6 +38,7 @@ export default {
       Toast.loading({
         message: '请稍后',
       });
+      this.oauthFeedbackLabel = '';
       this.afterLogin();
       localStorage.setItem('first_direct', 1);
       return;
@@ -49,6 +60,7 @@ export default {
     Toast.loading({
       message: '正在登录',
     });
+    this.oauthFeedbackLabel = 'loading.signingIn';
     code = code[0].slice(6, -1);
     await Api.login({
       params: {
@@ -63,14 +75,21 @@ export default {
           duration: 2000,
           message: '登录成功',
         });
+        if (this.$route.query.alipayOrder) {
+          this.oauthFeedbackLabel = '';
+          this.afterLogin();
+          return;
+        }
         let routerDepth = this.socialBinded.wx ? -2 : -7;
         if (this.$route.query.callbackType) {
           routerDepth = routerDepth + 1;
         }
         localStorage.setItem('socialBinded_wx', true);
+        this.oauthFeedbackLabel = 'loading.returning';
         this.$router.go(routerDepth);
       })
       .catch(err => {
+        this.oauthFeedbackLabel = 'loading.returning';
         if (err.code === 4030115) {
           Toast.fail({ duration: 2000, message: err.message });
           this.redirectLogin();
@@ -87,6 +106,10 @@ export default {
   },
   computed: {
     ...mapState(['socialBinded']),
+    oauthFeedbackState() {
+      if (this.loginTransitionState !== 'idle') return this.loginTransitionState;
+      return this.oauthFeedbackLabel ? 'pending' : 'ready';
+    },
   },
   methods: {
     ...mapMutations({
@@ -108,13 +131,16 @@ export default {
         '&response_type=code&scope=snsapi_base&state=123&connect_redirect=1#wechat_redirect';
     },
     redirectLogin() {
+      this.oauthFeedbackLabel = '';
+      this.loginTransitionState = 'pending';
       setTimeout(() => {
-        this.$router.replace({
+        observeLoginNavigation(this, this.$router.replace({
           name: 'login',
           query: {
+            ...this.$route.query,
             forbidWxLogin: true,
           },
-        });
+        }));
       }, 2000);
     },
   },

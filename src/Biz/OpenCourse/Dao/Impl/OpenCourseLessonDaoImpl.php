@@ -53,6 +53,12 @@ class OpenCourseLessonDaoImpl extends GeneralDaoImpl implements OpenCourseLesson
         return $this->db()->fetchAll($sql, [$courseId]);
     }
 
+    public function findByCourseIds($courseIds)
+    {
+        return $this->findInField('courseId', $courseIds);
+    }
+
+
     public function deleteByCourseId($id)
     {
         return $this->db()->delete($this->table, ['courseId' => $id]);
@@ -111,6 +117,11 @@ class OpenCourseLessonDaoImpl extends GeneralDaoImpl implements OpenCourseLesson
 
         if (isset($conditions['notLearnedIds'])) {
             $builder->andWhere('id NOT IN ( :notLearnedIds)');
+        }
+
+        if (isset($conditions['courseIds']) && !empty($conditions['courseIds'])) {
+            $builder->andWhere('courseId IN (:courseIds)')
+                ->setParameter('courseIds', $conditions['courseIds'], \Doctrine\DBAL\Connection::PARAM_INT_ARRAY);
         }
 
         return $builder;

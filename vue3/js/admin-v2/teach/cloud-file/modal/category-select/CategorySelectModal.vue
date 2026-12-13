@@ -33,7 +33,7 @@ watch(modalVisible, (newVal) => {
 })
 
 async function getCategories() {
-  const res = await Api.category.getCategories('course')
+  const res = await Api.category.get('course')
   categoryTreeData.value = transformCategory(res);
 }
 
@@ -47,7 +47,7 @@ async function confirmCategory() {
     ids: props.ids,
     categoryId: selectedCategoryId.value,
   }
-  await Api.uploadFile.setCategory(params);
+  await Api.uploadFileCategory.add(params);
   closeCategoryModal();
   window.emitter.emit('set-category-success');
 }

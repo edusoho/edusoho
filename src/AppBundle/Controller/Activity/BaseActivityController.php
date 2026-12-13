@@ -11,21 +11,22 @@ class BaseActivityController extends BaseController
 {
     public function learnDataDetailAction(Request $request, $task)
     {
-        $conditions = [
-            'courseTaskId' => $task['id'],
-        ];
+        $memberStatus = $request->query->get('memberStatus', 'all');
+        $rosterOnly = $request->query->has('memberStatus');
+        $studentData = $this->createService('Course:StudentLearningDataService');
 
         $paginator = new Paginator(
             $request,
-            $this->getTaskResultService()->countTaskResults($conditions),
+            $studentData->countTaskResults($task, $memberStatus, $rosterOnly),
             20
         );
 
-        $taskResults = $this->getTaskResultService()->searchTaskResults(
-            $conditions,
-            ['createdTime' => 'ASC'],
+        $taskResults = $studentData->searchTaskResults(
+            $task,
+            $memberStatus,
             $paginator->getOffsetCount(),
-            $paginator->getPerPageCount()
+            $paginator->getPerPageCount(),
+            $rosterOnly
         );
 
         $userIds = ArrayToolkit::column($taskResults, 'userId');
@@ -34,6 +35,7 @@ class BaseActivityController extends BaseController
         return $this->render('activity/other-learn-data-detail-modal.html.twig', [
             'task' => $task,
             'taskResults' => $taskResults,
+            'memberStatus' => $memberStatus,
             'users' => $users,
             'paginator' => $paginator,
         ]);

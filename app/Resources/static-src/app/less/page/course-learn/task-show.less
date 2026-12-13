@@ -75,11 +75,21 @@
 
       .task-content-iframe.fullscreen {
         position: fixed;
-        top: 0;
-        right: 0;
-        bottom: 0;
-        left: 0;
+        top: 50%;
+        left: 50%;
+        width: 100vh !important;
+        height: 100vw !important;
+        background: #000;
+        transform: translate(-50%, -50%) rotate(90deg);
         z-index: 9999;
+
+        @media (orientation: landscape) {
+          top: 0;
+          left: 0;
+          width: 100vw !important;
+          height: 100vh !important;
+          transform: none;
+        }
       }
     }
     .play-continue-switch {
@@ -325,6 +335,11 @@
     margin-top: 16px;
     padding: 8px 14px;
   }
+}
+
+html.pseudo-fullscreen-lock,
+body.pseudo-fullscreen-lock {
+  overflow: hidden;
 }
 .screen-full {
   position: fixed;

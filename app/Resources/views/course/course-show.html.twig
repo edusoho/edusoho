@@ -35,7 +35,7 @@
         {{ slot('course.show.content.section', {'course':course}) }}
 
         <section class="es-section">
-          <div class="nav-btn-tab mbs">
+          <div class="nav-btn-tab course-nav-tabs mbs">
             {% set showReviewTab = course.parentId > 0 %}
 	          {% if member|default(null) %}
 		          {% include 'course/header/nav-tab-for-member.html.twig' %}

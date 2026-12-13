@@ -38,6 +38,11 @@ class UserApprovalController extends BaseController
             $approvals = $this->getUserService()->searchApprovals($conditions, array('createdTime' => 'ASC'), 0, $userCount);
             $approvals = ArrayToolkit::index($approvals, 'userId');
             $conditions['userIds'] = empty($approvals) ? array(-1) : ArrayToolkit::column($approvals, 'userId');
+
+            if (in_array($fields['keywordType'], array('truename', 'idcard'))) {
+                // 真实姓名和身份证号来自认证记录，避免再次按尚未更新的用户资料过滤
+                unset($conditions['keywordType'], $conditions['keyword']);
+            }
         }
 
         $userCount = $this->getUserService()->countUsers($conditions);
@@ -133,12 +138,42 @@ class UserApprovalController extends BaseController
         $userApprovalInfo = $this->getUserService()->getLastestApprovalByUserIdAndStatus($user['id'], $status);
 
         $idcardPath = 'back' === $type ? $userApprovalInfo['backImg'] : $userApprovalInfo['faceImg'];
+        $idcardPath = $this->resolveApprovalImagePath($idcardPath);
         $imgConverToData = new ImgConverToData();
         $imgConverToData->getImgDir($idcardPath);
         $imgConverToData->img2Data();
         $imgData = $imgConverToData->data2Img();
         echo $imgData;
         exit;
+    }
+
+    /**
+     * Resolve both the new app-relative path and old absolute paths. The latter
+     * may still contain the old installation directory after a site migration.
+     */
+    protected function resolveApprovalImagePath($path)
+    {
+        $rootDir = rtrim($this->getParameter('kernel.root_dir'), DIRECTORY_SEPARATOR);
+
+        if (empty($path)) {
+            return $path;
+        }
+
+        if (0 === strpos($path, $rootDir.DIRECTORY_SEPARATOR) && file_exists($path)) {
+            return $path;
+        }
+
+        $marker = DIRECTORY_SEPARATOR.'app'.DIRECTORY_SEPARATOR.'data'.DIRECTORY_SEPARATOR.'private_files'.DIRECTORY_SEPARATOR.'approval'.DIRECTORY_SEPARATOR;
+        $markerPosition = strpos($path, $marker);
+        if (false !== $markerPosition) {
+            return $rootDir.DIRECTORY_SEPARATOR.substr($path, $markerPosition + strlen(DIRECTORY_SEPARATOR.'app'.DIRECTORY_SEPARATOR));
+        }
+
+        if (0 !== strpos($path, DIRECTORY_SEPARATOR)) {
+            return $rootDir.DIRECTORY_SEPARATOR.ltrim($path, DIRECTORY_SEPARATOR);
+        }
+
+        return $path;
     }
 
     public function cancelAction(Request $request, $id)

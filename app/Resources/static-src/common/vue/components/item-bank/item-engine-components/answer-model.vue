@@ -3,8 +3,8 @@
     <a-popover placement="bottomRight" overlayClassName="ai-agent-custom-popover" :trigger="showTeacherQuestion() ? 'hover' : 'manual'">
       <template slot="content">
         <div class="ai-agent-popover-content">
-          <button class="ai-agent-button" @click="showAgentSdk"><span>{{ t("itemEngine.seekSolution") }}</span></button>
-          <img src="/static-dist/app/img/ai-agent/icon.png" alt="头像">
+          <button class="ai-agent-button" @click="showAgentSdk"><span>{{ t("itemEngine.seekSolution", { assistantName }) }}</span></button>
+          <img :src="assistantAvatar" @error="useDefaultAssistantAvatar" alt="头像">
         </div>
       </template>
       <div class="ibs-engine-item">
@@ -197,6 +197,21 @@ export default {
   },
   mixins: [Emitter, Locale],
   computed: {
+    assistantIdentity() {
+      const element = window.parent.document.getElementById('chatMetaData');
+      if (!element) return {};
+      try {
+        return JSON.parse(element.value);
+      } catch (e) {
+        return {};
+      }
+    },
+    assistantName() {
+      return this.assistantIdentity.assistantName || '小知老师';
+    },
+    assistantAvatar() {
+      return this.assistantIdentity.assistantAvatar || `${window.location.origin}/static-dist/app/img/ai-agent/default-avatar.png`;
+    },
     tagText() {
       return this.isTag ? this.t("cancel") : this.t("itemEngine.remark");
     },
@@ -390,6 +405,9 @@ export default {
     }
   },
   methods: {
+    useDefaultAssistantAvatar(event) {
+      event.target.src = `${window.location.origin}/static-dist/app/img/ai-agent/default-avatar.png`;
+    },
     async showAgentSdk() {
       $.ajax({
         url: `/api/answer_record/${this.answerRecord.id}/question_text/${this.question.id}`,

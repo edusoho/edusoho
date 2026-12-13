@@ -165,7 +165,11 @@ class ExerciseBindJob extends AbstractJob
         } else {
             $classroom = $this->getClassroomService()->getClassroom($bindId);
             $exercise['expiryMode'] = $classroom['expiryMode'];
-            $exercise['expiryDays'] = $classroom['expiryValue'];
+            if ('date' == $classroom['expiryMode']) {
+                $exercise['expiryEndDate'] = $classroom['expiryValue'];
+            } else {
+                $exercise['expiryDays'] = $classroom['expiryValue'];
+            }
         }
 
         return $exercise;

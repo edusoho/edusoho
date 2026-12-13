@@ -34,6 +34,7 @@
         <textarea id="certificateContent" name="certificateContent" class="form-control" rows="4">{{ template.certificateContent|default(('admin.operation_certificate.template.certificate.content.default.'~template.targetType)|trans) }}</textarea>
         <p class="help-block">{{ 'admin.operation_certificate.template.certificate.content_hint'|trans|raw }}
           <br> {{ ('admin.operation_certificate.template.certificate.content_hint.'~template.targetType)|trans|raw }}
+          <br> {{ 'admin.operation_certificate.template.certificate.format_hint'|trans }}
         </p>
       </div>
     </div>

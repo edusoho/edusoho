@@ -143,6 +143,57 @@ class ThemeServiceImpl extends BaseService implements ThemeService
         ]);
     }
 
+    public function saveConfigDirect($name, $config)
+    {
+        $row = $this->getThemeConfigDao()->getThemeConfigByName($name);
+        if (empty($row)) {
+            return $this->getThemeConfigDao()->create([
+                'name' => $name,
+                'config' => $config,
+                'updatedTime' => time(),
+                'createdTime' => time(),
+                'updatedUserId' => $this->getCurrentUser()->id,
+            ]);
+        } else {
+            return $this->getThemeConfigDao()->updateThemeConfigByName($name, [
+                'config' => $config,
+                'updatedTime' => time(),
+                'updatedUserId' => $this->getCurrentUser()->id,
+            ]);
+        }
+    }
+
+
+    public function saveConfirmConfigDirect($name, $config)
+    {
+        $row = $this->getThemeConfigDao()->getThemeConfigByName($name);
+        if (empty($row)) {
+            return $this->getThemeConfigDao()->create([
+                'name' => $name,
+                'config' => $config,
+                'confirmConfig' => $config,
+                'updatedTime' => time(),
+                'createdTime' => time(),
+                'updatedUserId' => $this->getCurrentUser()->id,
+            ]);
+        } else {
+            return $this->getThemeConfigDao()->updateThemeConfigByName($name, [
+                'config' => $config,
+                'confirmConfig' => $config,
+                'updatedTime' => time(),
+                'updatedUserId' => $this->getCurrentUser()->id,
+            ]);
+        }
+    }
+
+    public function getConfirmConfigDirect($name) {
+        $row = $this->getThemeConfigDao()->getThemeConfigByName($name);
+        if (empty($row)) {
+            return null;
+        }
+        return $row['confirmConfig'];
+    }
+
     public function resetConfig()
     {
         return $this->saveCurrentThemeConfig($this->defaultConfig);

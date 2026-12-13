@@ -97,6 +97,32 @@ class ContinueAnswer extends AbstractResource
         }
     }
 
+    private function filterAssessment(&$assessment)
+    {
+        $itemIds = [];
+        foreach ($assessment['sections'] as $section) {
+            foreach ($section['items'] as $item) {
+                $itemIds[] = $item['id'];
+            }
+        }
+
+        if (empty($itemIds)) {
+            return;
+        }
+
+        $items = $this->getItemService()->findItemsByIds($itemIds);
+        $items = array_column($items, null, 'id');
+
+        foreach ($assessment['sections'] as &$section) {
+            foreach ($section['items'] as $key => $item) {
+                if (!isset($items[$item['id']])) {
+                    unset($section['items'][$key]);
+                }
+            }
+            $section['items'] = array_values($section['items']);
+        }
+    }
+
     /**
      * @return AnswerService
      */
@@ -166,5 +192,13 @@ class ContinueAnswer extends AbstractResource
     protected function getExerciseMemberService()
     {
         return $this->service('ItemBankExercise:ExerciseMemberService');
+    }
+
+    /**
+     * @return \Codeages\Biz\ItemBank\Item\Service\ItemService
+     */
+    protected function getItemService()
+    {
+        return $this->service('ItemBank:Item:ItemService');
     }
 }

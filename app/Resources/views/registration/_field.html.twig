@@ -1,0 +1,113 @@
+<div
+  class="form-group registration-form-field registration-form-field--{{ field.type }}"
+  data-field-key="{{ field.key }}"
+  data-field-type="{{ field.type }}"
+  data-required="{{ field.required ? 1 : 0 }}"
+>
+  <label class="control-label" {% if field.type not in ['radio', 'checkbox', 'file'] %}for="registration-field-{{ field.key }}"{% endif %}>
+    {{ field.displayLabel }}{% if field.required %}<span class="registration-required">*</span>{% endif %}
+  </label>
+
+  {% if field.type in ['text', 'email', 'date'] %}
+    <input
+      id="registration-field-{{ field.key }}"
+      class="form-control"
+      type="{{ field.type }}"
+      name="{{ field.key }}"
+      value="{{ value }}"
+      {% if field.required %}required{% endif %}
+      {% if field.config.maxLength|default(0) %}maxlength="{{ field.config.maxLength }}"{% endif %}
+    >
+  {% elseif field.type == 'datetime' %}
+    <input
+      id="registration-field-{{ field.key }}"
+      class="form-control"
+      type="datetime-local"
+      name="{{ field.key }}"
+      value="{{ value }}"
+      {% if field.required %}required{% endif %}
+    >
+  {% elseif field.type == 'number' %}
+    <input
+      id="registration-field-{{ field.key }}"
+      class="form-control"
+      type="number"
+      name="{{ field.key }}"
+      value="{{ value }}"
+      step="{{ field.config.integerOnly|default(false) ? 1 : 'any' }}"
+      {% if field.required %}required{% endif %}
+      {% if field.config.min is defined %}min="{{ field.config.min }}"{% endif %}
+      {% if field.config.max is defined %}max="{{ field.config.max }}"{% endif %}
+    >
+  {% elseif field.type == 'textarea' %}
+    <textarea
+      id="registration-field-{{ field.key }}"
+      class="form-control"
+      name="{{ field.key }}"
+      rows="5"
+      maxlength="{{ field.config.maxLength|default(5000) }}"
+      {% if field.required %}required{% endif %}
+    >{{ value }}</textarea>
+  {% elseif field.type == 'select' %}
+    <select id="registration-field-{{ field.key }}" class="form-control" name="{{ field.key }}" {% if field.required %}required{% endif %}>
+      <option value="">{{ 'registration.form.select_placeholder'|trans }}</option>
+      {% for option in field.config.options %}
+        <option value="{{ option.value }}" {% if value == option.value %}selected{% endif %}>{{ option.displayLabel }}</option>
+      {% endfor %}
+    </select>
+  {% elseif field.type in ['radio', 'checkbox'] %}
+    <div class="registration-choice-list">
+      {% for option in field.config.options %}
+        <label class="registration-choice">
+          <input
+            type="{{ field.type }}"
+            name="{{ field.key }}{% if field.type == 'checkbox' %}[]{% endif %}"
+            value="{{ option.value }}"
+            {% if (field.type == 'checkbox' and option.value in value|default([])) or (field.type == 'radio' and value == option.value) %}checked{% endif %}
+          >
+          <span>{{ option.displayLabel }}</span>
+        </label>
+      {% endfor %}
+    </div>
+  {% elseif field.type == 'file' %}
+    {% set uploadToken = uploader_token('registration.record.temp', app.user.id, 'private') %}
+    {% set extensionSeparator = 'registration.form.file_extension_separator'|trans %}
+    <div class="js-registration-uploader-wrap">
+      <div
+        id="registration-uploader-{{ field.key }}"
+        class="registration-uploader js-registration-uploader"
+        data-init-url="{{ url('uploader_init_v2', {uploaderToken: uploadToken}, true) }}"
+        data-finish-url="{{ url('uploader_finished_v2', {uploaderToken: uploadToken}, true) }}"
+        data-claim-url="/api/registration/{{ registration.id }}/file_finish"
+        data-field-key="{{ field.key }}"
+        data-schema-hash="{{ registration.schemaHash }}"
+        data-extensions="{{ field.config.accept|join(',') }}"
+        data-size-limit="{{ field.uploadMaxBytes }}"
+        data-document-size-limit="{{ field.documentLimitMb }}"
+        data-video-size-limit="{{ field.videoLimitMb }}"
+        data-file-size-message="{{ 'registration.form.file_size_exceeded'|trans({'%size%': '%size%'}) }}"
+        data-file-type-message="{{ 'registration.form.file_type_invalid'|trans }}"
+      ></div>
+      <div class="registration-uploader__help">
+        {% if field.documentLimitMb and field.videoLimitMb %}
+          {{ 'registration.form.file_help_mixed'|trans({'%extensions%': field.displayExtensions|join(extensionSeparator)|upper, '%documentSize%': field.documentLimitMb, '%videoSize%': field.videoLimitMb}) }}
+        {% elseif field.videoLimitMb %}
+          {{ 'registration.form.file_help'|trans({'%extensions%': field.displayExtensions|join(extensionSeparator)|upper, '%size%': field.videoLimitMb}) }}
+        {% else %}
+          {{ 'registration.form.file_help'|trans({'%extensions%': field.displayExtensions|join(extensionSeparator)|upper, '%size%': field.documentLimitMb}) }}
+        {% endif %}
+      </div>
+    </div>
+    <div class="registration-uploader__result js-upload-result hidden" aria-live="polite">
+      <i class="es-icon es-icon-description"></i>
+      <span class="registration-uploader__filename js-upload-result-name"></span>
+      <button
+        type="button"
+        class="registration-uploader__remove js-registration-upload-remove"
+        title="{{ 'registration.form.remove_file'|trans }}"
+        aria-label="{{ 'registration.form.remove_file'|trans }}"
+      ><i class="es-icon es-icon-close01"></i></button>
+    </div>
+  {% endif %}
+  <div class="registration-field-error help-block hidden" role="alert" aria-live="polite"></div>
+</div>

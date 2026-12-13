@@ -22,22 +22,26 @@
         </div>
       </van-list>
     </template>
-    <van-loading v-if="isLoading" color="#1989fa" size="24px" vertical
-      >加载中...</van-loading
-    >
-    <empty v-if="noData" text="暂无试卷" class="empty__exam" />
+    <e-loading-state
+      v-if="displayState !== 'ready'"
+      :layout="exercise.length ? 'text' : 'list'"
+      :rows="exercise.length ? 1 : 3"
+      :status="displayState"
+      :empty-text="$t('questionBank.noAssessments')"
+      :error-text="$t('loading.readFailed')"
+    />
   </div>
 </template>
 
 <script>
-import empty from '&/components/e-empty/e-empty.vue';
+import ELoadingState from '&/components/e-loading-state/e-loading-state.vue';
 import { getBtnText } from '@/utils/itemBank-status.js';
 import { mapState } from 'vuex';
 import { closedToast } from '@/utils/on-status.js';
 
 export default {
   components: {
-    empty,
+    ELoadingState,
   },
   data() {
     return {
@@ -55,15 +59,16 @@ export default {
       type: Boolean,
       default: true,
     },
+    displayState: {
+      type: String,
+      default: 'pending',
+    },
     finished: {
       type: Boolean,
       default: false,
     },
   },
   computed: {
-    noData: function() {
-      return !this.isLoading && !this.exercise.length;
-    },
     ...mapState('ItemBank', {
       isMember: state => state.ItemBankExercise.isMember,
       ItemBankExercise: state => state.ItemBankExercise,

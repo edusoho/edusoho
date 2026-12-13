@@ -12,6 +12,8 @@ services:
     topxia.logout.success_handler:
         class: AppBundle\Handler\LogoutSuccessHandler
         parent: security.logout.success_handler
+        calls:
+            - [setIntegrationOptions, ['%lms_integration_enabled%', '%secret%']]
     user.login_listener:
         class: AppBundle\Handler\LoginSuccessHandler
         arguments:

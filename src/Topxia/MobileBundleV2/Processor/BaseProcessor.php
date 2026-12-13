@@ -106,10 +106,12 @@ class BaseProcessor
                 }
             }
 
+            // Keep the legacy field without exposing a teacher's real address.
+            $user['email'] = '';
             $user['smallAvatar'] = $container->get('web.twig.extension')->getFurl($user['smallAvatar'], 'avatar.png');
             $user['mediumAvatar'] = $container->get('web.twig.extension')->getFurl($user['mediumAvatar'], 'avatar.png');
             $user['largeAvatar'] = $container->get('web.twig.extension')->getFurl($user['largeAvatar'], 'avatar-large.png');
-            $user['nickname'] = (1 == $user['destroyed']) ? '帐号已注销' : $user['nickname'];
+            $user['nickname'] = (1 == $user['destroyed']) ? '账号已注销' : $user['nickname'];
 
             return $user;
         }, $users);

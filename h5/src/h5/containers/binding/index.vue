@@ -1,6 +1,6 @@
 <template>
   <div class="register mobile-binding">
-    <e-loading v-if="isLoading" />
+    <e-loading v-if="isLoading" :transparent="submitLoading || sendSmsLoading || loginTransitionState === 'pending'" />
     <span class="register-title">绑定手机</span>
 
     <van-field
@@ -33,7 +33,7 @@
         slot="button"
         :disabled="count.codeBtnDisable || !validated.mobile"
         :loading="sendSmsLoading"
-        loading-text="发送验证码中..."
+        :loading-text="$t('loading.sendingCode')"
         size="small"
         type="primary"
         @click="clickSmsBtn"
@@ -49,15 +49,21 @@
       type="primary"
       class="primary-btn mb32 w-full"
       :loading="submitLoading"
-      loading-text="绑定中..."
+      :loading-text="$t('loading.bindingMobile')"
       @click="handleSubmit"
       >确认绑定</van-button
     >
     </div>
+    <e-loading-state
+      :status="loginTransitionState === 'idle' ? 'ready' : loginTransitionState"
+      :rows="0"
+      :label="$t('loading.returning')"
+      :error-text="$t('loading.readFailed')"
+    />
     
 
     <div
-      v-if="mobileBind.mobile_bind_mode === 'option'"
+      v-if="mobileBind.mobile_bind_mode === 'option' && !$route.query.alipayOrder"
       class="mobile-bindding__skipping"
     >
       <span @click="mobileBindSkip">跳过</span>
@@ -73,7 +79,7 @@
         2、第三方登录出现故障是，仍能用手机号顺利登录，课程学习不受影响。
       </div>
       <div class="binding-reasons__item">
-        3、即使您忘记了第三方帐号的密码，仍能使用绑定的手机号和密码登录。
+        3、即使您忘记了第三方账号的密码，仍能使用绑定的手机号和密码登录。
       </div>
     </div>
   </div>
@@ -83,6 +89,7 @@ import activityMixin from '@/mixins/activity';
 import redirectMixin from '@/mixins/saveRedirect';
 import { mapActions, mapState, mapMutations } from 'vuex';
 import EDrag from '&/components/e-drag';
+import ELoadingState from '&/components/e-loading-state/e-loading-state.vue';
 import * as types from '@/store/mutation-types';
 // eslint-disable-next-line no-unused-vars
 import '@/utils/xxtea.js';
@@ -92,7 +99,8 @@ import rulesConfig from '@/utils/rule-config.js';
 export default {
   mixins: [activityMixin, redirectMixin],
   components: {
-    EDrag
+    EDrag,
+    ELoadingState,
   },
   data() {
     return {
@@ -100,7 +108,7 @@ export default {
         mobile: '',
         smsToken: '',
         dragCaptchaToken: undefined,
-        type: 'register',
+        type: this.$route.query.alipayOrder ? 'smsBind' : 'register',
       },
       dragEnable: false,
       dragKey: 0,
@@ -263,11 +271,9 @@ export default {
       }, 1000);
     },
     mobileBindSkip() {
-      let redirect = this.$route.query.redirect;
-
-      redirect = redirect || '/';
       window.localStorage.setItem('mobile_bind_skip', '1');
-      this.$router.replace({ path: redirect });
+      this.loginTransitionState = 'pending';
+      this.jumpAction();
     },
   },
 };

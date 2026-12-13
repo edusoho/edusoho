@@ -2,6 +2,7 @@
 
 namespace AppBundle\Extensions\DataTag;
 
+use AgentBundle\Biz\AgentConfig\Service\AgentConfigService;
 use AppBundle\Common\ArrayToolkit;
 use Biz\Course\Service\CourseService;
 use Biz\Course\Service\CourseSetService;
@@ -78,6 +79,14 @@ abstract class CourseBaseDataTag extends BaseDataTag implements DataTag
     protected function getTeacherQualification()
     {
         return $this->getServiceKernel()->createService('TeacherQualification:TeacherQualificationService');
+    }
+
+    /**
+     * @return AgentConfigService
+     */
+    private function getAgentConfigService()
+    {
+        return $this->getServiceKernel()->createService('AgentBundle:AgentConfig:AgentConfigService');
     }
 
     protected function checkUserId(array $arguments)
@@ -322,6 +331,14 @@ abstract class CourseBaseDataTag extends BaseDataTag implements DataTag
         });
         $courses = ArrayToolkit::index($courses, 'courseSetId');
         $tryLookVideoCourses = ArrayToolkit::index($tryLookVideoCourses, 'courseSetId');
+
+        $courseIds = array_column($courses, 'id');
+        $agentConfigs = $this->getAgentConfigService()->findAgentConfigsByCourseIds($courseIds);
+        $agentConfigsMap = ArrayToolkit::index($agentConfigs, 'courseId');
+        foreach ($courses as &$course) {
+            $course['agentEnable'] = isset($agentConfigsMap[$course['id']]) ? $agentConfigsMap[$course['id']]['isActive'] : 0;
+        }
+        unset($course);
 
         array_walk($courseSets, function (&$courseSet) use ($courses, $tryLookVideoCourses) {
             if (isset($tryLookVideoCourses[$courseSet['id']])) {

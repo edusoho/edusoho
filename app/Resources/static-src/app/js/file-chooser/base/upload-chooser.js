@@ -7,8 +7,114 @@ export default class UploaderChooser extends Chooser {
     super();
     this.element = $(element);
     this._sdk = undefined;
+    console.info('[file-chooser][upload] constructor', {
+      panelLength: this.element.length,
+      tagsLength: this.element.find('[name="tags"]').length,
+      hasSelect2: Boolean($.fn && $.fn.select2),
+    });
+    this._initTagSelect2();
     this._initSdk()
       ._bindEvent();
+  }
+
+  _initTagSelect2() {
+    let $tags = this.element.find('[name="tags"]');
+    if (!$tags.length) {
+      console.info('[file-chooser][upload] tags input not found');
+      return this;
+    }
+
+    if (!$.fn || !$.fn.select2) {
+      console.error('[file-chooser][upload] select2 plugin missing');
+      return this;
+    }
+
+    if (!$tags.data('url')) {
+      console.warn('[file-chooser][upload] tags input missing data-url');
+      return this;
+    }
+
+    if ($tags.data('select2')) {
+      console.info('[file-chooser][upload] tags select2 already initialized');
+      return this;
+    }
+
+    console.info('[file-chooser][upload] init tags select2', {
+      visible: $tags.is(':visible'),
+      value: $tags.val(),
+      dataUrl: $tags.data('url'),
+    });
+
+    try {
+      $tags.select2({
+        ajax: {
+          url: $tags.data('url'),
+          dataType: 'json',
+          quietMillis: 100,
+          data: function (term) {
+            return {
+              q: term,
+              page_limit: 10
+            };
+          },
+          results: function (data) {
+            return {results: data};
+          }
+        },
+        initSelection: function (element, callback) {
+          var id = $(element).val();
+          if (id !== "") {
+            $.ajax($tags.data('url'), {
+              data: {
+                id: id
+              },
+              dataType: "json"
+            }).done(function (data) {
+              callback(data);
+            });
+          }
+        },
+        formatResult: function (item) {
+          return item.name;
+        },
+        formatSelection: function (item) {
+          return item.name;
+        },
+        dropdownCssClass: "bigdrop",
+        escapeMarkup: function (m) {
+          return m;
+        },
+        multiple: true,
+        width: '90%',
+        createSearchChoice: function(term, data) {
+          if ($(data).filter(function() {
+            return this.name.localeCompare(term) === 0;
+          }).length === 0) {
+            return {
+              id: term,
+              name: term
+            };
+          }
+        },
+        maximumSelectionSize: 20
+      });
+    } catch (error) {
+      console.error('[file-chooser][upload] init tags select2 failed', error);
+      return this;
+    }
+
+    let $container = $tags.select2('container');
+    console.info('[file-chooser][upload] init tags select2 done', {
+      containerLength: $container.length,
+      containerWidth: $container.width(),
+      classes: $container.attr('class'),
+    });
+
+    $tags.on('change', () => {
+      console.info('[file-chooser][upload] tags changed', $tags.val());
+    });
+
+    return this;
   }
 
   _initSdk() {
@@ -25,6 +131,13 @@ export default class UploaderChooser extends Chooser {
       uploaderAccpet.mimeTypes.push(extraMime);
     }
 
+    const process = this._getUploadProcess();
+    console.info('[file-chooser][upload] init sdk', {
+      uploaderLength: $uploader.length,
+      currentType,
+      process,
+    });
+
     this._sdk = new UploaderSDK({
       id: $uploader.attr('id'),
       sdkBaseUri: app.cloudSdkBaseUri,
@@ -33,7 +146,7 @@ export default class UploaderChooser extends Chooser {
       initUrl: $uploader.data('initUrl'),
       finishUrl: $uploader.data('finishUrl'),
       accept: uploaderAccpet,
-      process: this._getUploadProcess(),
+      process,
       ui: 'single',
       locale: document.documentElement.lang
     });
@@ -43,6 +156,10 @@ export default class UploaderChooser extends Chooser {
 
   _bindEvent() {
     this.element.on('change', '.js-upload-params', (event) => {
+      console.info('[file-chooser][upload] upload params changed', {
+        name: $(event.currentTarget).attr('name'),
+        value: $(event.currentTarget).val(),
+      });
       this._sdk.setProcess(this._getUploadProcess());
     });
 
@@ -60,7 +177,12 @@ export default class UploaderChooser extends Chooser {
   _getUploadProcess() {
 
     let video = this.element.find('.js-upload-params').get().reduce((prams, dom) => {
-      prams[$(dom).attr('name')] = $(dom).find('option:selected').val();
+      let $dom = $(dom);
+      if ($dom.is('select')) {
+        prams[$dom.attr('name')] = $dom.find('option:selected').val();
+      } else {
+        prams[$dom.attr('name')] = $dom.val();
+      }
       return prams;
     }, {});
 
@@ -76,8 +198,43 @@ export default class UploaderChooser extends Chooser {
         supportMobile: $supportMobileDom.val(),
       };
     }
-    console.log(uploadProcess);
+    console.info('[file-chooser][upload] upload process', uploadProcess);
     return uploadProcess;
+  }
+
+  _saveTags(fileId) {
+    const tagSaveUrl = this.element.find('.js-upload-tag-save-url').val();
+    const $tags = this.element.find('[name="tags"]');
+    const tags = $tags.val();
+
+    if (!tagSaveUrl || !fileId || !tags || !tags.length) {
+      console.info('[file-chooser][upload] skip save tags', {
+        tagSaveUrl,
+        fileId,
+        tags,
+      });
+      return $.Deferred().resolve().promise();
+    }
+
+    const data = {
+      fileIds: String(fileId),
+      tags: Array.isArray(tags) ? tags.join(',') : tags,
+    };
+
+    console.info('[file-chooser][upload] save tags', {
+      tagSaveUrl,
+      ...data,
+    });
+
+    return $.ajax({
+      type: 'POST',
+      url: tagSaveUrl,
+      data,
+    }).done((response) => {
+      console.info('[file-chooser][upload] save tags done', response);
+    }).fail((error) => {
+      console.error('[file-chooser][upload] save tags failed', error);
+    });
   }
 
   _onFileUploadFinish(uploadFile) {
@@ -95,8 +252,6 @@ export default class UploaderChooser extends Chooser {
       $('[data-role="placeholder"]').html(name);
     };
 
-    this.emit('select', file);
-
     let placeMediaAttr = (file) => {
       if (file.length !== 0 && file.length !== undefined) {
         let $minute = $('#minute');
@@ -113,7 +268,10 @@ export default class UploaderChooser extends Chooser {
       $('[name="media"]').val(JSON.stringify(file));
     };
 
-    placeFileName(file.name);
-    placeMediaAttr(file);
+    this._saveTags(file.id).always(() => {
+      this.emit('select', file);
+      placeFileName(file.name);
+      placeMediaAttr(file);
+    });
   }
 }

@@ -58,7 +58,7 @@ const classroomTitleValidator = (rule, value) => {
 
 const tabOptions = ref();
 const getTabs = async () => {
-  const tabs = await Api.tag.getTags('');
+  const tabs = await Api.tag.searchMatchJsonp('');
   tabOptions.value = tabs.map(item => ({
     label: item.name,
     value: item.name
@@ -67,7 +67,7 @@ const getTabs = async () => {
 
 const categoryTree = ref();
 const getCategory = async () => {
-  const category = await Api.category.getCategory('classroom');
+  const category = await Api.category.getChoices('classroom');
   categoryTree.value = transformCategoryData(category);
   categoryTree.value.unshift({value: '0', label: '分类'});
 };
@@ -158,7 +158,7 @@ const saveCropperCover = async () => {
   const formData = new FormData();
   formData.append('file', fileData.value.blob, fileData.value.name);
   formData.append('group', 'course');
-  const file = await Api.file.upload(formData);
+  const file = await Api.file.add(formData);
 
   const cropper = cropperInstance.value.cropper;
   const imageData = cropper.getImageData();
@@ -185,7 +185,7 @@ const saveCropperCover = async () => {
   params.append('group', 'course');
   params.append('post', false);
   params.append('fileId', file.id);
-  formState.covers = await Api.crop.crop(params);
+  formState.covers = await Api.file.addCrop(params);
 };
 
 let editor = null;
@@ -333,7 +333,7 @@ onMounted(() => {
       v-model:open="cropperModalVisible"
       @cancel="cropperModalVisible = false"
     >
-      <vue-cropper ref="cropperInstance" :src="coverUrl" :aspectRatio="16/9"></vue-cropper>
+      <vue-cropper ref="cropperInstance" :src="coverUrl" :aspectRatio="16/9" :width="400" :height="400"></vue-cropper>
       <template #title>裁剪图片</template>
       <template #footer>
         <div class="flex justify-between">

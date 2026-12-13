@@ -34,13 +34,13 @@ const rules = {
           const params = {
             name: value,
           }
-          res = await Api.questionTag.isGroupNameExists(params);
+          res = await Api.questionTagGroupNameCheck.add(params);
         } else {
           const params = {
             groupId: props.groupId,
             name: value,
           }
-          res = await Api.questionTag.isNameExists(params);
+          res = await Api.questionTagNameCheck.add(params);
         }
 
         if (!res.ok && props.isGroup) {

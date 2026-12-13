@@ -7,7 +7,7 @@ const i18n = createI18n({
   messages: {
     zh_CN: {
       title: {
-        chapterExercises: '章节练习',
+        chapterExercises: '题库练习',
         testPaperPractice: '试卷练习',
       },
       btn: {
@@ -26,7 +26,7 @@ const i18n = createI18n({
         havePublished: '已发布',
         closed: '已关闭',
         students: '学员',
-        chapterExercises: '章节练习',
+        chapterExercises: '题库练习',
         testPaperPractice: '试卷练习',
         periodOfValidity: '有效期：',
         longTermEffective: '长期有效',

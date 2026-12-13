@@ -1466,6 +1466,27 @@ admin_v2_announcement:
     path: '/announcement'
     defaults:
         _controller: 'AppBundle:AdminV2/Operating/Announcement:index'
+admin_v2_registration:
+    path: '/registration'
+    defaults:
+        _controller: 'AppBundle:AdminV2/Operating/Registration:index'
+    methods: [GET]
+    permissions:
+        - admin_v2_registration
+admin_v2_registration_records:
+    path: '/registration/records'
+    defaults:
+        _controller: 'AppBundle:AdminV2/Operating/Registration:records'
+    methods: [GET]
+    permissions:
+        - admin_v2_registration_record
+admin_v2_registration_record_export_download:
+    path: '/registration/records/export/{token}/download'
+    defaults:
+        _controller: 'AppBundle:AdminV2/Operating/Registration:recordExportDownload'
+    methods: [GET]
+    permissions:
+        - admin_v2_registration_record_export
 admin_v2_announcement_create:
     path: '/announcement/create'
     defaults:
@@ -1824,6 +1845,162 @@ admin_v2_keyword_banlogs:
     path: '/keyword/banlogs'
     defaults:
         _controller: 'AppBundle:AdminV2/System/Sensitive:banlogs'
+admin_v2_my_student:
+    path: '/my/student'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudent:index'
+    permissions:
+        - admin_v2_my_student_manage
+admin_v2_my_student_create:
+    path: '/my/student/create'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudent:create'
+    permissions:
+        - admin_v2_my_student_manage
+admin_v2_my_student_create_email_check:
+    path: '/my/student/create/email/check'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudent:emailCheck'
+    permissions:
+        - admin_v2_my_student_manage
+admin_v2_my_student_create_mobile_check:
+    path: '/my/student/create/mobile/check'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudent:mobileCheck'
+    permissions:
+        - admin_v2_my_student_manage
+admin_v2_my_student_create_email_or_mobile_check:
+    path: '/my/student/create/email_or_mobile/check'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudent:emailOrMobileCheck'
+    permissions:
+        - admin_v2_my_student_manage
+admin_v2_my_student_create_nickname_check:
+    path: '/my/student/create/nickname/check'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudent:nicknameCheck'
+    permissions:
+        - admin_v2_my_student_manage
+admin_v2_my_student_update_nickname_check:
+    path: '/my/student/{userId}/nickname/check'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudent:updateNicknameCheck'
+    permissions:
+        - admin_v2_my_student_manage
+admin_v2_my_student_detail:
+    path: '/my/student/{id}'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudent:show'
+    permissions:
+        - admin_v2_my_student_manage
+admin_v2_my_student_edit:
+    path: '/my/student/{id}/edit'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudent:edit'
+    permissions:
+        - admin_v2_my_student_manage
+admin_v2_my_student_org_update:
+    path: '/my/student/{id}/org/update'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudent:orgUpdate'
+    permissions:
+        - admin_v2_my_student_manage
+admin_v2_my_student_lock:
+    path: '/my/student/{id}/lock'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudent:lock'
+    methods: [POST]
+    permissions:
+        - admin_v2_my_student_manage
+admin_v2_my_student_unlock:
+    path: '/my/student/{id}/unlock'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudent:unlock'
+    methods: [POST]
+    permissions:
+        - admin_v2_my_student_manage
+admin_v2_my_student_delete:
+    path: '/my/student/{id}/delete'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudent:delete'
+    methods: [POST]
+    permissions:
+        - admin_v2_my_student_manage
+admin_v2_my_student_roles:
+    path: '/my/student/{id}/roles'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudent:roles'
+    permissions:
+        - admin_v2_my_student_manage
+admin_v2_my_student_avatar:
+    path: '/my/student/{id}/avatar'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudent:avatar'
+    permissions:
+        - admin_v2_my_student_manage
+admin_v2_my_student_avatar_crop:
+    path: '/my/student/{id}/avatar/crop'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudent:avatarCrop'
+    permissions:
+        - admin_v2_my_student_manage
+admin_v2_my_student_change_nickname:
+    path: '/my/student/{userId}/change/nickname'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudent:changeNickname'
+    permissions:
+        - admin_v2_my_student_manage
+admin_v2_my_student_change_password:
+    path: '/my/student/{userId}/change/password'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudent:changePassword'
+    permissions:
+        - admin_v2_my_student_manage
+admin_v2_my_student_send_passwordreset_email:
+    path: '/my/student/{id}/send_passwordreset_email'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudent:sendPasswordResetEmail'
+    methods: [POST]
+    permissions:
+        - admin_v2_my_student_manage
+admin_v2_my_student_send_emailverify_email:
+    path: '/my/student/{id}/send_emailverify_email'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudent:sendEmailVerifyEmail'
+    methods: [POST]
+    permissions:
+        - admin_v2_my_student_manage
+admin_v2_my_student_batch_update_org:
+    path: '/my/student/batch/update/org'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudent:batchOrgUpdate'
+    permissions:
+        - admin_v2_my_student_manage
+admin_v2_student_associated_staff_match:
+    path: '/student/associated-staff/match'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudent:associatedStaffMatch'
+    permissions:
+        - admin_v2_user_manage
+        - admin_v2_my_student_manage
+admin_v2_my_student_learn_statistics:
+    path: '/my/student/learn/statistics'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudentLearnStatistics:index'
+    permissions:
+        - admin_v2_my_student_learn_statistics
+admin_v2_my_student_learn_detail:
+    path: '/my/student/learn/{userId}/detail'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudentLearnStatistics:detail'
+    permissions:
+        - admin_v2_my_student_learn_statistics
+admin_v2_my_student_learn_chart:
+    path: '/my/student/learn/{userId}/chart'
+    defaults:
+        _controller: 'AppBundle:AdminV2/User/MyStudentLearnStatistics:learnChart'
+    permissions:
+        - admin_v2_my_student_learn_statistics
 admin_v2_user:
     path: '/user'
     defaults:
@@ -1834,6 +2011,8 @@ admin_v2_user_create:
     path: '/user/create'
     defaults:
         _controller: 'AppBundle:AdminV2/User/UserManage:create'
+    permissions:
+        - admin_v2_user_create
 admin_v2_user_create_email_check:
     path: '/user/create/email/check'
     defaults:
@@ -1869,7 +2048,16 @@ admin_v2_user_show:
     defaults:
         _controller: 'AppBundle:AdminV2/User/UserManage:show'
     permissions:
-        - admin_v2
+        - admin_v2_user_show
+        - admin_v2_staff_show
+        - admin_v2_approval_manage
+        - admin_v2_login_record_menu
+        - admin_v2_teach
+        - admin_v2_marketing
+        - admin_v2_trade
+        - admin_v2_statistics
+        - admin_v2_system
+        - admin_v2_cloud_center
 admin_v2_user_edit:
     path: '/user/{id}/edit'
     defaults:
@@ -1881,28 +2069,39 @@ admin_v2_user_org_update:
     path: '/user/{id}/org/update'
     defaults:
         _controller: 'AppBundle:AdminV2/User/UserManage:orgUpdate'
+    permissions:
+        - admin_v2_user_manage
+        - admin_v2_assistant
 admin_v2_user_lock:
     path: '/user/{id}/lock'
     defaults:
         _controller: 'AppBundle:AdminV2/User/UserManage:lock'
     methods:
         - POST
+    permissions:
+        - admin_v2_user_lock
 admin_v2_user_unlock:
     path: '/user/{id}/unlock'
     defaults:
         _controller: 'AppBundle:AdminV2/User/UserManage:unlock'
     methods:
         - POST
+    permissions:
+        - admin_v2_user_unlock
 admin_v2_user_delete:
     path: '/user/{id}/delete'
     defaults:
         _controller: 'AppBundle:AdminV2/User/UserManage:delete'
     methods:
         - POST
+    permissions:
+        - admin_v2_user_delete
 admin_v2_user_roles:
     path: '/user/{id}/roles'
     defaults:
         _controller: 'AppBundle:AdminV2/User/UserManage:roles'
+    permissions:
+        - admin_v2_user_roles
 admin_v2_user_avatar:
     path: '/user/{id}/avatar'
     defaults:
@@ -1935,22 +2134,30 @@ admin_v2_user_change_nickname:
     path: '/user/{userId}/change/nickname'
     defaults:
         _controller: 'AppBundle:AdminV2/User/UserManage:changeNickname'
+    permissions:
+        - admin_v2_user_change_nickname
 admin_v2_user_change_password:
     path: '/user/{userId}/change/password'
     defaults:
         _controller: 'AppBundle:AdminV2/User/UserManage:changePassword'
+    permissions:
+        - admin_v2_user_change_password
 admin_v2_user_send_passwordreset_email:
     path: '/user/{id}/send_passwordreset_email'
     defaults:
         _controller: 'AppBundle:AdminV2/User/UserManage:sendPasswordResetEmail'
     methods:
         - POST
+    permissions:
+        - admin_v2_user_send_passwordreset_email
 admin_v2_user_send_emailverify_email:
     path: '/user/{id}/send_emailverify_email'
     defaults:
         _controller: 'AppBundle:AdminV2/User/UserManage:sendEmailVerifyEmail'
     methods:
         - POST
+    permissions:
+        - admin_v2_user_send_emailverify_email
 admin_v2_fans_list:
     path: '/user/fans/list'
     defaults:
@@ -1963,18 +2170,26 @@ admin_v2_user_learn_statistics:
     path: '/user/learn/statistics'
     defaults:
         _controller: 'AppBundle:AdminV2/User/LearnStatistics:index'
+    permissions:
+        - admin_v2_learn_statistics
 admin_v2_user_learn_detail:
     path: '/user/learn/{userId}/detail'
     defaults:
         _controller: 'AppBundle:AdminV2/User/LearnStatistics:detail'
+    permissions:
+        - admin_v2_learn_statistics
 admin_v2_user_learn_chart:
     path: '/user/learn/{userId}/chart'
     defaults:
         _controller: 'AppBundle:AdminV2/User/LearnStatistics:learnChart'
+    permissions:
+        - admin_v2_learn_statistics
 admin_v2_user_learn_statistics_info:
     path: '/user/learn/statistics/info'
     defaults:
         _controller: 'AppBundle:AdminV2/User/LearnStatistics:syncInfo'
+    permissions:
+        - admin_v2_learn_statistics
 admin_v2_login_record:
     path: '/login_record'
     defaults:
@@ -2236,6 +2451,13 @@ admin_v2_data_statistics_index:
     defaults:
         _controller: 'AppBundle:AdminV2\DataStatistics\Statistics:index'
         tab: trend
+admin_v2_user_batch_update_org:
+    path: 'batch/update/user/org'
+    defaults:
+        _controller: 'AppBundle:AdminV2/System/OrgManage:batchUpdate'
+        module: user
+    permissions:
+        - admin_v2_user_manage
 admin_v2_batch_update_org:
     path: 'batch/update/{module}/org'
     defaults:
@@ -2274,6 +2496,30 @@ admin_v2_school_information_save:
         - admin_v2_school_information
     methods:
         - POST
+admin_v2_ai_companion_assistant:
+    path: '/setting/ai-companion-assistant'
+    defaults:
+        _controller: 'AppBundle:AdminV2/System/AICompanionAssistant:index'
+    permissions:
+        - admin_v2_school_information
+admin_v2_ai_companion_assistant_save:
+    path: '/setting/ai-companion-assistant/save'
+    defaults:
+        _controller: 'AppBundle:AdminV2/System/AICompanionAssistant:save'
+    methods: [POST]
+    permissions: [admin_v2_school_information]
+admin_v2_ai_companion_assistant_avatar_upload:
+    path: '/setting/ai-companion-assistant/avatar/upload'
+    defaults:
+        _controller: 'AppBundle:AdminV2/System/AICompanionAssistant:uploadAvatar'
+    methods: [POST]
+    permissions: [admin_v2_school_information]
+admin_v2_ai_companion_assistant_avatar_remove:
+    path: '/setting/ai-companion-assistant/avatar/remove'
+    defaults:
+        _controller: 'AppBundle:AdminV2/System/AICompanionAssistant:removeAvatar'
+    methods: [POST]
+    permissions: [admin_v2_school_information]
 admin_v2_setting_license_picture_upload:
     path: '/setting/license_picture/upload'
     defaults:
@@ -3328,6 +3574,13 @@ admin_v2_setting_developer_version:
     path: '/setting/developer/version'
     defaults:
         _controller: 'AppBundle:AdminV2/Developer/DeveloperSetting:version'
+admin_v2_setting_developer_lms:
+    path: '/setting/developer/lms'
+    defaults:
+        _controller: 'AppBundle:AdminV2/Developer/DeveloperSetting:lms'
+    methods: [GET, POST]
+    permissions:
+        - admin_v2_setting_developer_lms
 admin_v2_setting_developer_magic:
     path: '/setting/developer/magic'
     defaults:
@@ -3336,6 +3589,13 @@ admin_v2_setting_alias_developer_magic:
     path: '/setting_alias/developer/magic'
     defaults:
         _controller: 'AppBundle:AdminV2/Developer/DeveloperSetting:magic'
+admin_v2_setting_alias_developer_registration:
+    path: '/setting_alias/developer/registration'
+    defaults:
+        _controller: 'AppBundle:AdminV2/Developer/DeveloperSetting:registration'
+    methods: [GET]
+    permissions:
+        - admin_v2_setting_alias_developer_registration
 admin_v2_setting_cdn:
     path: '/setting/cdn'
     defaults:
@@ -3581,19 +3841,13 @@ admin_v2_api_swagger_ui_api:
     path: '/setting/developer/swagger-ui/api'
     defaults:
         _controller: 'AppBundle:AdminV2/Developer/DeveloperSetting:swaggerApi'
-admin_v2_sms_request_log_list:
+admin_v2_sms_defence_request_log_list:
   path: '/setting/sms/request/list'
   defaults:
     _controller: 'AppBundle:AdminV2/System/SmsDefence:smsRequestLogList'
   permissions:
     - admin_v2_sms_request
-admin_v2_sms_request_log_detail:
-  path: '/setting/sms/request/{id}/detail'
-  defaults:
-    _controller: 'AppBundle:AdminV2/System/SmsDefence:smsRequestLogDetail'
-  permissions:
-    - admin_v2_sms_request
-admin_v2_sms_black_ip_list:
+admin_v2_sms_defence_black_ip_list:
   path: '/setting/sms/blackIp'
   defaults:
     _controller: 'AppBundle:AdminV2/System/SmsDefence:smsBlackList'
@@ -3601,6 +3855,12 @@ admin_v2_sms_black_ip_unlock:
   path: '/setting/sms/blackIp/{id}/unlock'
   defaults:
     _controller: 'AppBundle:AdminV2/System/SmsDefence:unlock'
+  permissions:
+    - admin_v2_sms_request
+admin_v2_defence_sms_settings:
+  path: '/setting/sms'
+  defaults:
+    _controller: 'AppBundle:AdminV2/System/SmsDefence:settings'
   permissions:
     - admin_v2_sms_request
 admin_v2_api_setting:
@@ -3623,3 +3883,17 @@ admin_v2_question_tag_manage:
     path: '/question/tag/manage'
     defaults:
         _controller: 'AppBundle:AdminV2/Teach/QuestionTag:index'
+admin_v2_cloud_file_batch_tag_add:
+  path: "/cloud_file/batch_tag/add"
+  defaults:
+    _controller: "AppBundle:AdminV2/Teach/CloudFile:batchTagAdd"
+  methods:
+    - POST
+  permissions:
+    - admin_v2_cloud_resource
+
+admin_v2_real_name_agreement:
+    path: '/setting/real-name-agreement'
+    defaults:
+        _controller: 'AppBundle:AdminV2/System/CourseSetting:realNameAgreement'
+    methods: [GET]

@@ -268,7 +268,7 @@ class RoleServiceImpl extends BaseService implements RoleService
                 $this->initCreateRole($key, [], array_values($value));
             } else {
                 if ($key == 'ROLE_ADMIN') {
-                    $value = array_values(array_diff($userRole['data_v2'], ['custom_export_permission']));
+                    $value = array_values(array_diff(array_values($value), ['custom_export_permission']));
                 }
                 $this->getRoleDao()->update($userRole['id'], ['data' => [], 'data_v2' => array_values($value)]);
             }

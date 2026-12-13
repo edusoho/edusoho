@@ -17,14 +17,14 @@ const lessons = reactive({
 
 async function fetchLessons() {
   lessons.loading = true;
-  lessons.data = await Api.openCourse.fetchLessons(props.course.id);
+  lessons.data = await Api.openCourse.searchLesson(props.course.id);
   lessons.loading = false;
 }
 fetchLessons();
 
 const openCourse = ref();
 async function getOpenCourse() {
-  openCourse.value = await Api.openCourse.getOpenCourse(props.course.id);
+  openCourse.value = await Api.openCourse.get(props.course.id);
 }
 getOpenCourse();
 

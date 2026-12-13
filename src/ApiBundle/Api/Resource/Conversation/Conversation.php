@@ -4,8 +4,8 @@ namespace ApiBundle\Api\Resource\Conversation;
 
 use ApiBundle\Api\Annotation\ApiConf;
 use ApiBundle\Api\ApiRequest;
-use AppBundle\Common\ArrayToolkit;
 use ApiBundle\Api\Resource\AbstractResource;
+use AppBundle\Common\ArrayToolkit;
 
 class Conversation extends AbstractResource
 {
@@ -24,12 +24,25 @@ class Conversation extends AbstractResource
             0,
             $newMessageNum
         );
-        $users = $this->getUserService()->findUsersByIds(ArrayToolkit::column($conversations, 'fromId'));
 
-        return $this->renderView('ApiBundle:message:user-inform-message.html.twig', array(
+        $users = $this->getUserService()->findUsersByIds(ArrayToolkit::column($conversations, 'fromId'));
+        // 兼容营销新主题
+        $theme = $request->query->get('theme', '');
+        if ('marketing' === $theme) {
+            foreach ($conversations as &$conversation) {
+                if (isset($users[$conversation['fromId']])) {
+                    $conversation['user'] = $users[$conversation['fromId']];
+                }
+            }
+            unset($conversation);
+
+            return $conversations;
+        }
+
+        return $this->renderView('ApiBundle:message:user-inform-message.html.twig', [
             'conversations' => $conversations,
             'users' => $users,
-        ));
+        ]);
     }
 
     protected function getMessageService()

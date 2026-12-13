@@ -47,7 +47,7 @@ class ContractSign extends AbstractResource
             'name' => $contract['name'],
             'code' => $this->getContractService()->generateContractCode(),
             'content' => $contract['content'],
-            'seal' => AssetHelper::getFurl($contract['seal']),
+            'seal' => $this->getFileUrl($contract['seal'], '', 'default', 'no'), // 合同印章不使用CDN加速
             'signFields' => $signFields,
             'signDate' => date('Y年m月d日'),
         ];

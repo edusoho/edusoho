@@ -1,27 +1,32 @@
 declare interface AgentOptions {
-    code: string;
+    code?: string;
     token: string;
     apiBaseUrl?: string;
-    user: {
+    user?: {
         id: string;
         name: string;
         avatar?: string;
     };
-    variables: Record<string, any>;
+    variables?: Record<string, any>;
     uiIframeSrc: string;
     signalServerUrl?: string;
+    assistantName?: string;
+    assistantAvatar?: string;
     bottom?: number;
     right?: number;
     draggable?: boolean;
 }
 
 declare class AgentSDK {
-    options: AgentOptions;
+    options: AgentOptions & {
+        variables: Record<string, any>;
+    };
     private bellhop;
     private signalClient;
     private signalServerUrl;
     private shortcutList;
     private events;
+    private readonly assistantIdentity;
     constructor(options: AgentOptions);
     getDeviceType(): "H5" | "PC";
     private filterReadMessage;

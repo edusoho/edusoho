@@ -127,11 +127,46 @@ class DeveloperSettingController extends BaseController
         }
 
         $setting = $this->getSettingService()->get('magic', []);
-        $setting = JsonToolkit::prettyPrint(json_encode($setting));
+        $setting = JsonToolkit::prettyPrint(json_encode($setting, JSON_UNESCAPED_UNICODE));
 
         return $this->render('admin-v2/developer/developer-setting/magic.html.twig', [
             'setting' => $setting,
         ]);
+    }
+
+    public function lmsAction(Request $request)
+    {
+        $service = $this->getSettingService();
+        $lms = $service->get('lms', []);
+        $magic = $service->get('magic', []);
+        if ($request->isMethod('POST')) {
+            // KernelRequestListener validates and consumes the site CSRF token.
+            foreach (['learning_entry_name', 'learning_entry_name_en', 'console_entry_name', 'console_entry_name_en'] as $key) {
+                $lms[$key] = \AppBundle\Common\LmsLearningEntryToolkit::normalizeName($request->request->get($key, ''));
+            }
+            $service->set('lms', $lms);
+            // Remove only the migrated legacy field; preserve all other magic settings.
+            if (array_key_exists('lms_learning_entry_name', $magic)) {
+                unset($magic['lms_learning_entry_name']);
+                $service->set('magic', $magic);
+            }
+            $this->getLogService()->info('system', 'update_settings', '更新LMS设置', $lms);
+            $this->setFlashMessage('success', 'site.save.success');
+
+            return $this->redirectToRoute('admin_v2_setting_developer_lms');
+        }
+
+        return $this->render('admin-v2/developer/developer-setting/lms.html.twig', [
+            'entryName' => \AppBundle\Common\LmsLearningEntryToolkit::resolveName($lms, $magic),
+            'entryNameEn' => \AppBundle\Common\LmsLearningEntryToolkit::resolveName($lms, $magic, 'en'),
+            'consoleEntryName' => \AppBundle\Common\LmsLearningEntryToolkit::resolveConsoleName($lms),
+            'consoleEntryNameEn' => \AppBundle\Common\LmsLearningEntryToolkit::resolveConsoleName($lms, 'en'),
+        ]);
+    }
+
+    public function registrationAction()
+    {
+        return $this->render('admin-v2/developer/developer-setting/registration.html.twig');
     }
 
     private function openDevModeIfDebugEnable($developerSetting)

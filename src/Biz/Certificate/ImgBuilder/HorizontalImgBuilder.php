@@ -55,25 +55,12 @@ class HorizontalImgBuilder extends ImgBuilder
 
     protected function setCertificateContent(Certificate $certificate)
     {
-        $contents = $this->processContentSegmentation(
-            $certificate->getCertificateContent(),
-            $length = 60,
-            $hans_length = 2
+        $this->drawCertificateContent(
+            $certificate,
+            542 * $this->imageXRatio,
+            1113 * $this->imageYRatio,
+            60
         );
-
-        foreach ($contents as $key => $content) {
-            $this->imageTtfText(
-                [
-                    'x' => 542 * $this->imageXRatio,
-                    'y' => 1113 * $this->imageYRatio + $key * 112,
-                    'fontSize' => $this->defaultFontSize * 0.5,
-                    'color' => 51,
-                    'fontWeight' => 1,
-                    'bottomPicUrl' => $certificate->getCertificateBasemap(),
-                    'txt' => $content,
-                ]
-            );
-        }
     }
 
     protected function setCertificateCode(Certificate $certificate)

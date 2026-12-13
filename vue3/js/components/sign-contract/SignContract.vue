@@ -90,9 +90,10 @@ const showSignModal = async () => {
   signContractVisible.value = false;
   await nextTick();
   const canvas = document.getElementById('canvas');
+  const canvasContainer = canvas.parentElement;
   signature.value = new SmoothSignature(canvas, {
-    width: 524,
-    height: 256,
+    width: canvasContainer.clientWidth,
+    height: canvasContainer.clientHeight,
   });
 };
 
@@ -184,17 +185,16 @@ const bgClass = computed(() => {
 
     <!--  签署合同页面-->
     <a-modal v-model:open="signContractVisible" :centered="true" :maskClosable="false" :closable=false width="900px"
-             wrapClassName="sign-contract-modal">
+             wrapClassName="sign-contract-modal sign-contract-form-modal">
       <template #title>
-        <div class="flex justify-between items-center px-24 py-16 border border-solid border-x-0 border-t-0 border-[#DCDEE0]">
+        <div class="sign-contract-modal-title flex justify-between items-center px-24 py-16 border border-solid border-x-0 border-t-0 border-[#DCDEE0]">
           <div class="text-16 text-[#1E2226] font-medium">{{ t('modal.signContract') }}</div>
           <CloseOutlined class="h-16 w-16" @click="toCoursePage"/>
         </div>
       </template>
-      <div class="p-24 flex">
-        <div class="flex flex-1 border border-solid border-[#DCDEE0] rounded-8 relative min-h-380 max-h-414">
-          <div class="flex flex-col overflow-auto overscroll-auto pt-20 w-425 rounded-8 px-32"
-               style="height: calc(100% - 53px);">
+      <div class="sign-contract-layout p-24 flex">
+        <div class="contract-preview flex flex-1 border border-solid border-[#DCDEE0] rounded-8 relative min-h-380 max-h-414">
+          <div class="contract-preview-scroll flex flex-col overflow-auto overscroll-auto pt-20 w-425 rounded-8 px-32">
             <div v-html="contractTemplate.content" class="text-12 text-[#626973] font-normal leading-20 mb-32 contract-content"></div>
           </div>
           <div
@@ -204,7 +204,7 @@ const bgClass = computed(() => {
             <div class="text-[#3DCD7F] text-14 font-normal">{{ t('modal.viewContractDetails') }}</div>
           </div>
         </div>
-        <div class="flex flex-1">
+        <div class="contract-sign-form flex flex-1">
           <a-form
             ref="form"
             :model="formState"
@@ -265,7 +265,7 @@ const bgClass = computed(() => {
             ]"
             >
               <div
-                class="border-[#DCDEE0] border-dashed border h-200 rounded-4 flex justify-center items-center mb-6 hover:cursor-pointer"
+                class="hand-signature-field border-[#DCDEE0] border-dashed border h-200 rounded-4 flex justify-center items-center mb-6 hover:cursor-pointer"
                 @click="showSignModal">
                 <div class="flex items-center" v-if="!formState.handSignature">
                   <EditOutlined class="h-16 mr-8"/>
@@ -273,7 +273,7 @@ const bgClass = computed(() => {
                 </div>
                 <img v-if="formState.handSignature" class="w-160" :src="formState.handSignature" alt="">
                 <div
-                  class="absolute bg-black/40 rounded-4 justify-center items-center h-200 w-full flex opacity-0 hover:opacity-100"
+                  class="hand-signature-mask absolute bg-black/40 rounded-4 justify-center items-center h-200 w-full flex opacity-0 hover:opacity-100"
                   v-if="formState.handSignature">
                   <div class="bg-white px-15 py-6 flex border h-fit border-solid border-[#DCDEE0] rounded-6">
                     <EditOutlined class="h-16 mr-8"/>
@@ -312,25 +312,25 @@ const bgClass = computed(() => {
         </div>
       </template>
       <div class="flex w-full justify-center">
-        <div v-html="contractTemplate.content" class="text-12 mt-24 text-[#626973] font-normal w-900 leading-20 contract-content"></div>
+        <div v-html="contractTemplate.content" class="contract-detail-content text-12 mt-24 text-[#626973] font-normal w-900 leading-20 contract-content"></div>
       </div>
     </a-modal>
 
     <!--合同签字-->
     <a-modal v-model:open="signVisible" :centered="true" :maskClosable="false" :closable=false
              :cancelText="t('btn.close')" :okText="t('btn.confirmationSignature')" width="572px"
-             wrapClassName="sign-contract-modal">
+             wrapClassName="sign-contract-modal sign-contract-signature-modal">
       <template #title>
-        <div class="flex justify-between items-center px-24 py-16 border border-solid border-x-0 border-t-0 border-[#DCDEE0]">
-          <div class="text-16 text-[#1E2226] font-medium">
+        <div class="sign-contract-modal-title flex justify-between items-center px-24 py-16 border border-solid border-x-0 border-t-0 border-[#DCDEE0]">
+          <div class="sign-contract-modal-title-text text-16 text-[#1E2226] font-medium">
             {{ `${targetTitle}-${nickname}-${t('modal.title.electronicContractSigning')}` }}
           </div>
           <CloseOutlined class="h-16 w-16" @click="closeSignModal"/>
         </div>
       </template>
-      <div class="p-24 flex flex-col">
+      <div class="signature-modal-body p-24 flex flex-col">
         <div class="text-center text-14 text-[#37393D] font-normal mb-32">{{ t('tip.makeSure') }}</div>
-        <div class="relative flex items-center justify-center border-[#DCDEE0] border bg-center bg-no-repeat border-dashed rounded-8 h-256 w-full mb-8" :class="bgClass">
+        <div class="signature-canvas-container relative flex items-center justify-center border-[#DCDEE0] border bg-center bg-no-repeat border-dashed rounded-8 h-256 w-full mb-8" :class="bgClass">
           <canvas id="canvas" class="rounded-8"></canvas>
         </div>
       </div>
@@ -414,8 +414,193 @@ const bgClass = computed(() => {
 }
 
 .contract-content {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+
   img {
     max-width: 100% !important;
+  }
+}
+
+.contract-preview {
+  overflow: hidden;
+}
+
+.contract-preview-scroll {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 53px;
+  left: 0;
+  width: 100%;
+  min-height: 0;
+}
+
+@media (max-width: 991px) {
+  .to-sign-contract-modal {
+    .ant-modal {
+      max-width: calc(100vw - 32px);
+      margin: 0 auto;
+    }
+
+    .ant-modal-content {
+      padding: 24px 20px 20px;
+    }
+  }
+
+  .sign-contract-modal {
+    .ant-modal {
+      top: 0;
+      margin: 8px auto;
+      padding-bottom: 0;
+    }
+
+    .ant-modal-content {
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 16px);
+      max-height: calc(100dvh - 16px);
+      overflow: hidden;
+    }
+
+    .ant-modal-header,
+    .ant-modal-footer {
+      flex: none;
+    }
+
+    .ant-modal-body {
+      flex: 1;
+      min-height: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    .sign-contract-modal-title {
+      padding: 16px;
+      gap: 16px;
+
+      .sign-contract-modal-title-text {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .anticon-close {
+        flex: none;
+      }
+    }
+
+    .ant-modal-footer > div {
+      padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    }
+  }
+
+  .sign-contract-form-modal {
+    .ant-modal {
+      width: calc(100vw - 16px) !important;
+      max-width: 900px;
+    }
+
+    .sign-contract-layout {
+      flex-direction: column;
+      gap: 20px;
+      padding: 16px;
+    }
+
+    .contract-preview {
+      flex: none;
+      width: 100%;
+      min-height: 320px;
+      max-height: 320px;
+    }
+
+    .contract-preview-scroll {
+      width: 100%;
+      padding-right: 16px;
+      padding-left: 16px;
+    }
+
+    .contract-sign-form {
+      flex: none;
+      width: 100%;
+      padding-top: 4px;
+    }
+
+    .ant-form-item {
+      margin-bottom: 24px;
+    }
+
+    .ant-form-item-with-help {
+      margin-bottom: 0;
+      padding-bottom: 16px;
+    }
+
+    .ant-form-item-row {
+      display: block;
+    }
+
+    .ant-form-item-label,
+    .ant-form-item-control {
+      flex: 0 0 100%;
+      max-width: 100%;
+    }
+
+    .ant-form-item-label {
+      padding: 0 0 8px;
+      line-height: 22px;
+      text-align: left;
+    }
+
+    .ant-form-item-label > label {
+      height: auto;
+      min-height: 22px;
+      line-height: 22px;
+    }
+
+    .ant-form-item-explain {
+      padding-top: 6px;
+      line-height: 20px;
+    }
+
+    .hand-signature-field {
+      height: 160px;
+    }
+
+    .hand-signature-mask {
+      height: 100%;
+    }
+  }
+
+  .sign-contract-signature-modal {
+    .ant-modal {
+      width: calc(100vw - 16px) !important;
+      max-width: 572px;
+    }
+
+    .signature-modal-body {
+      padding: 20px 16px;
+    }
+
+    .signature-canvas-container {
+      height: 200px;
+    }
+  }
+
+  .contract-detail-modal {
+    .ant-modal-body {
+      flex: 1;
+      min-height: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      padding-bottom: 32px !important;
+    }
+
+    .contract-detail-content {
+      width: 100%;
+      padding-right: 16px;
+      padding-left: 16px;
+    }
   }
 }
 </style>
