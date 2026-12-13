@@ -157,16 +157,23 @@ $('#jumpPage').on('blur', function () {
 
 const aiAgentToken = document.getElementById('aiAgentToken');
 if (aiAgentToken) {
+  const {
+    assistantName = '小知老师',
+    assistantAvatar = `${window.location.origin}/static-dist/app/img/ai-agent/default-avatar.png`,
+    ...chatMetadata
+  } = JSON.parse(document.getElementById('chatMetaData')?.value);
   const sdk = new AgentSDK({
     token: aiAgentToken.value,
-    uiIframeSrc: '/static-dist/libs/agent-web-sdk/ui/index.html',
+    uiIframeSrc: '/static-dist/libs/agent-web-sdk/1.2.7/ui/index.html',
     apiBaseUrl: app.aiApiServer,
-    signalServerUrl: app.aiSignalServer
+    signalServerUrl: app.aiSignalServer,
+    assistantName,
+    assistantAvatar
   });
   if (document.getElementById('studyPlanGenerated')?.value) {
     sdk.setVariable('studyPlanGenerated', document.getElementById('studyPlanGenerated')?.value == '1')
   }
-  sdk.setChatMetadata(JSON.parse(document.getElementById('chatMetaData')?.value));
+  sdk.setChatMetadata(chatMetadata);
   sdk.on('clickLink', (data) => {
     const regex = /\/course\/(\d+)\/task\/(\d+)/;
     const matches = data.match(regex);

@@ -1,0 +1,63 @@
+{% extends 'my/layout.html.twig' %}
+
+{% block title %}{{ record.recordNo }} - {{ 'registration.my_records'|trans }} - {{ parent() }}{% endblock %}
+
+{% block main %}
+  <div class="registration-record-detail">
+    <div class="registration-record-detail__header">
+      <div>
+        <a class="registration-record-detail__back" href="{{ path('my_registration_records') }}">
+          <i class="es-icon es-icon-chevronleft"></i>{{ 'registration.record.back'|trans }}
+        </a>
+        <h1>{{ projectTitle }}</h1>
+        <p>{{ typeName }}</p>
+      </div>
+      <div class="registration-record-detail__number">
+        <span>{{ 'registration.record.no'|trans }}</span>
+        <strong>{{ record.recordNo }}</strong>
+        <small>{{ record.createdTime|date('Y-m-d H:i') }}</small>
+      </div>
+    </div>
+
+    {% if baseRows %}
+      <section class="registration-record-section">
+        <h2>{{ 'registration.record.base_information'|trans }}</h2>
+        <dl class="registration-record-fields">
+          {% for row in baseRows %}<div><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div>{% endfor %}
+        </dl>
+      </section>
+    {% endif %}
+
+    {% if customRows %}
+      <section class="registration-record-section">
+        <h2>{{ 'registration.record.registration_information'|trans }}</h2>
+        <dl class="registration-record-fields">
+          {% for row in customRows %}<div><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div>{% endfor %}
+        </dl>
+      </section>
+    {% endif %}
+
+    {% if attachments %}
+      <section class="registration-record-section">
+        <h2>{{ 'registration.record.attachments'|trans }}</h2>
+        <div class="registration-record-attachments">
+          {% for attachment in attachments %}
+            <div>
+              <span class="registration-record-attachments__icon"><i class="es-icon es-icon-description"></i></span>
+              <span>
+                <strong>{{ attachment.label }}</strong>
+                {% if attachment.file %}
+                  <a href="{{ attachment.downloadUrl }}">
+                    <small>{{ attachment.file.filename }} · {{ attachment.file.fileSize|file_size }}</small>
+                  </a>
+                {% else %}
+                  <small>{{ 'registration.record.attachment_unavailable'|trans }}</small>
+                {% endif %}
+              </span>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+  </div>
+{% endblock %}

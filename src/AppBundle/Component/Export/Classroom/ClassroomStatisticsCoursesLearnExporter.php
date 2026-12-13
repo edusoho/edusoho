@@ -52,6 +52,7 @@ class ClassroomStatisticsCoursesLearnExporter extends Exporter
 
     public function buildCondition($conditions)
     {
+        $conditions['memberStatus'] = 'all' === ($conditions['memberStatus'] ?? null) ? 'all' : 'active';
         if (!empty($conditions['titleLike'])) {
             $conditions['nameLike'] = $conditions['titleLike'];
         }

@@ -1,4 +1,7 @@
 export default {
+  questionBank: {
+    exercises: '题库练习',
+  },
   footer: {
     discover: '发现',
     learn: '学习',

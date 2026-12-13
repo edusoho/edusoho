@@ -18,6 +18,7 @@
 !/web/themes/default
 !/web/themes/default-b
 !/web/themes/jianmo
+!/web/themes/marketing
 !/web/themes/block.json
 /web/bundles/*
 !/web/bundles/translations/
@@ -58,10 +59,12 @@ chunk-manifest.json
 !/web/static-dist/defaulttheme
 !/web/static-dist/defaultbtheme
 !/web/static-dist/autumntheme
+!/web/static-dist/marketingtheme
 !/web/static-dist/custombundle
 !/web/static-dist/marketingmallbundle
 !/web/static-dist/*activity
 !/web/static-dist/vue3
+!/web/static-dist/chunks/
 /web/static-dist/**/css/*.js
 deployment-config.json
 .webpack-watch.log
@@ -82,3 +85,6 @@ docker/
 .cursor
 TMP.md
 scripts/
+openspec/changes/*
+outputs/
+tmp/

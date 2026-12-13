@@ -36,7 +36,7 @@ class OAuthClientFactory
     {
         $clients = [
             'weibo' => [
-                'name' => '微博帐号',
+                'name' => '微博账号',
                 'admin_name' => '微博登录接口',
                 'class' => 'AppBundle\Component\OAuthClient\WeiboOAuthClient',
                 'icon_class' => 'weibo',
@@ -47,7 +47,7 @@ class OAuthClientFactory
                 'apply_url' => 'http://open.weibo.com/authentication/',
             ],
             'qq' => [
-                'name' => 'QQ帐号',
+                'name' => 'QQ账号',
                 'admin_name' => 'QQ登录接口',
                 'class' => 'AppBundle\Component\OAuthClient\QqOAuthClient',
                 'icon_class' => 'qq',

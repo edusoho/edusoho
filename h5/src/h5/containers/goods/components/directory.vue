@@ -180,6 +180,7 @@ import { Toast } from 'vant';
 import { formatCompleteTime } from '@/utils/date-toolkit';
 import * as types from '@/store/mutation-types';
 import redirectMixin from '@/mixins/saveRedirect';
+import { getSourceGoodsQuery } from '@/utils/source-goods-course';
 
 export default {
   mixins: [redirectMixin],
@@ -274,6 +275,15 @@ export default {
     },
   },
   methods: {
+    sourceGoodsQuery() {
+      const sourceGoodsQuery = getSourceGoodsQuery(this.$route);
+      if (sourceGoodsQuery.fromGoodsId) {
+        return sourceGoodsQuery;
+      }
+
+      const goodsId = Number(this.$route.params.id);
+      return goodsId > 0 ? { fromGoodsId: goodsId } : {};
+    },
     ...mapMutations('course', {
       setSourceType: types.SET_SOURCETYPE,
     }),
@@ -350,7 +360,8 @@ export default {
       if (
         Number(this.details.tryLookable) &&
         task.type === 'video' &&
-        task.activity.mediaStorage
+        task.activity &&
+        task.activity.mediaStorage === 'cloud'
       ) {
         return 'is-tryLook';
       }
@@ -373,53 +384,56 @@ export default {
       }
 
       const details = this.details;
+      const isLoggedIn = !!this.$store.state.token;
 
-      !details.allowAnonymousPreview &&
-        this.$router.push({
-          name: 'login',
-          query: {
-            redirect: this.redirect,
-          },
-        });
+      if (this.joinStatus) {
+        return this.showTypeDetail(task);
+      }
+
       if (
-        !this.joinStatus &&
         ['is-tryLook', 'is-free'].includes(task.tagStatus)
       ) {
+        if (!isLoggedIn && !Number(details.allowAnonymousPreview)) {
+          return this.$router.push({
+            name: 'login',
+            query: {
+              redirect: this.redirect,
+            },
+          });
+        }
+
         // trylook and free video click
         switch (task.type) {
           case 'video':
           case 'audio':
-            this.$router.push({
+          case 'ppt':
+            return this.$router.push({
               name: 'course_try',
+              query: {
+                courseId: this.selectedPlanId,
+                taskId: task.id,
+                sourceType: task.type,
+                ...this.sourceGoodsQuery(),
+              },
             });
-
-            this.setSourceType({
-              sourceType: task.type,
-              taskId: task.id,
-            });
-            break;
           case 'doc':
           case 'text':
-          case 'ppt':
-            this.$router.push({
+            return this.$router.push({
               name: 'course_web',
               query: {
                 courseId: this.selectedPlanId,
                 taskId: task.id,
                 type: task.type,
                 preview: 1,
+                ...this.sourceGoodsQuery(),
               },
             });
-            break;
           default:
             return Toast(`${this.$t('goods.pleaseJoinFirst')}${this.currentCourseType}`);
         }
-      } else {
-        this.joinStatus
-          ? this.showTypeDetail(task)
-          : Toast(`${this.$t('goods.pleaseJoinFirst')}${this.currentCourseType}`);
       }
-      // join after click
+
+      return Toast(`${this.$t('goods.pleaseJoinFirst')}${this.currentCourseType}`);
     },
     showTypeDetail(task) {
       if (task.status !== 'published') {
@@ -452,6 +466,7 @@ export default {
               courseId: this.selectedPlanId,
               taskId: task.id,
               type: task.type,
+              ...this.sourceGoodsQuery(),
             },
           });
           break;

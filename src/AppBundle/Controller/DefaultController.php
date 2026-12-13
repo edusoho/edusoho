@@ -28,14 +28,20 @@ class DefaultController extends BaseController
     {
         $user = $this->getCurrentUser();
 
+        $balance = 0;
         if (!empty($user['id'])) {
             $this->getBatchNotificationService()->checkoutBatchNotification($user['id']);
+            $account = $this->getAccountService()->getAccountByUserId($user['id']);
+            if (!empty($account)) {
+                $balance = $account['balance'];
+            }
         }
 
         $custom = $this->isCustom();
         $friendlyLinks = $this->getNavigationService()->getOpenedNavigationsTreeByType('friendlyLink');
+        $level = $this->getLevel();
 
-        return $this->render('default/index.html.twig', ['friendlyLinks' => $friendlyLinks, 'custom' => $custom]);
+        return $this->render('default/index.html.twig', ['friendlyLinks' => $friendlyLinks, 'custom' => $custom, 'level' => $level, 'balance' => $balance]);
     }
 
     public function appDownloadAction()
@@ -196,6 +202,16 @@ class DefaultController extends BaseController
             $locale = $this->getParameter('locale');
         }
 
+        // 验证 language 参数：只允许字母、数字、下划线和连字符
+        if (!empty($locale) && !preg_match('/^[a-zA-Z0-9_-]+$/', $locale)) {
+            $locale = 'zh_CN'; // 默认语言
+        }
+
+        // 如果 locale 为空，使用默认值
+        if (empty($locale)) {
+            $locale = $request->getSession()->get('_locale', 'zh_CN');
+        }
+
         $request->getSession()->set('_locale', $locale);
 
         $currentUser = $this->getCurrentUser();
@@ -267,6 +283,20 @@ class DefaultController extends BaseController
         $storage = $this->getSettingService()->get('storage', []);
 
         return JWT::encode($payload, $storage['cloud_secret_key'], 'HS256', $storage['cloud_access_key']);
+    }
+
+    protected function getLevel()
+    {
+        $level = '';
+        if ($this->isPluginInstalled('Vip')) {
+            if ($this->getCurrentUser()->isLogin()) {
+                $user = $this->getCurrentUser();
+                $member = $this->get('biz')->service('VipPlugin:Vip:VipService')->getMemberByUserId($user['id']);
+                $level = $this->container->get('biz')->service('VipPlugin:Vip:LevelService')->getLevel($member['levelId'])['name'];
+            }
+        }
+
+        return $level;
     }
 
     /**
@@ -376,5 +406,13 @@ class DefaultController extends BaseController
     protected function getTaskService()
     {
         return $this->getBiz()->service('Task:TaskService');
+    }
+
+    /**
+     * @return \Biz\RewardPoint\Service\AccountService
+     */
+    protected function getAccountService()
+    {
+        return $this->createService('RewardPoint:AccountService');
     }
 }

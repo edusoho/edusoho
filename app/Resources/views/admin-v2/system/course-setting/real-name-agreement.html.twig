@@ -1,0 +1,13 @@
+{% extends 'admin-v2/layout.html.twig' %}
+{% set menu = 'admin_v2_real_name_agreement' %}
+{% do script(['app/vue/views/system/real_name_agreement/index.js']) %}
+{% do css(['app/css/admin-ant.css']) %}
+
+{% block content %}
+  {% include 'admin-v2/widget/side-bar.html.twig' %}
+  <div class="cd-layout-aside">
+    <div id="app">
+      {% include 'vue-components/loading.html.twig' %}
+    </div>
+  </div>
+{% endblock %}

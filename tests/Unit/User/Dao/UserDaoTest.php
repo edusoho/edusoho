@@ -128,6 +128,37 @@ class UserDaoTest extends BaseDaoTestCase
         $this->assertCount(2, $users);
     }
 
+    public function testSearchByAssociatedStaffIdKeepsOtherConditions()
+    {
+        $studentA = $this->getUserService()->register([
+            'nickname' => 'associated_student_a',
+            'email' => 'associated_student_a@example.com',
+            'password' => 'Password123!',
+        ]);
+        $studentB = $this->getUserService()->register([
+            'nickname' => 'associated_student_b',
+            'email' => 'associated_student_b@example.com',
+            'password' => 'Password123!',
+        ]);
+        $staffId = $this->getCurrentUser()->getId();
+        $this->createDao('User:StudentAssociationDao')->create([
+            'studentId' => $studentA['id'],
+            'staffId' => $staffId,
+            'createdUserId' => $staffId,
+        ]);
+
+        $conditions = [
+            'associatedStaffId' => $staffId,
+            'isStudent' => 1,
+            'destroyed' => 0,
+        ];
+        $users = $this->getUserDao()->search($conditions, ['id' => 'ASC'], 0, 10);
+
+        $this->assertEquals([$studentA['id']], array_column($users, 'id'));
+        $this->assertEquals(1, $this->getUserDao()->count($conditions));
+        $this->assertNotContains($studentB['id'], array_column($users, 'id'));
+    }
+
     public function testGetByInviteCode()
     {
         $defaultUser = $this->getDefaultMockFields();

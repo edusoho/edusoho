@@ -54,6 +54,6 @@ class AssistantFilter extends Filter
 
     protected function destroyedNicknameFilter(&$data)
     {
-        $data['nickname'] = (1 == $data['destroyed']) ? '帐号已注销' : $data['nickname'];
+        $data['nickname'] = (1 == $data['destroyed']) ? '账号已注销' : $data['nickname'];
     }
 }

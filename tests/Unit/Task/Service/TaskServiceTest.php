@@ -91,6 +91,17 @@ class TaskServiceTest extends BaseTestCase
         $this->assertNull($savedTask);
     }
 
+    public function testDeleteTasksDeletesActivitySynchronously()
+    {
+        $savedTask = $this->getTaskService()->createTask($this->mockTask());
+
+        $this->getTaskService()->deleteTasks([$savedTask['id']]);
+
+        $this->assertNull($this->getTaskService()->getTask($savedTask['id']));
+        $this->assertNull($this->createService('Activity:ActivityService')->getActivity($savedTask['activityId']));
+        $this->assertNull($this->createDao('Scheduler:JobDao')->getByName('activity_delete_job_'.$savedTask['activityId']));
+    }
+
     public function testFindTasksByCategoryIds()
     {
         $task = $this->mockTask();

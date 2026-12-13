@@ -234,10 +234,12 @@ export default {
         if (res.aiTeacherDomain) {
           this.aiAgentSdk = this.initAIAgentSdk(this.$store.state.user.aiAgentToken, {
             domainId: res.aiTeacherDomain,
+            assistantName: res.assistantName,
+            assistantAvatar: res.assistantAvatar,
           }, 80, 20);
           this.aiAgentSdk.boot();
           this.aiAgentSdk.showReminder({
-            title: "Hi，我是小知老师～",
+            title: `Hi，我是${res.assistantName || '小知老师'}～`,
             content: "我将在你答题过程中随时为你答疑解惑",
             duration: 5000,
           });
@@ -248,7 +250,7 @@ export default {
             await this.getQuestion();
             this.aiAgentSdk.showReminder({
               title: "遇到问题啦？",
-              content: "小知老师来为你理清解题思路～",
+              content: `${res.assistantName || '小知老师'}来为你理清解题思路～`,
               buttonContent: 'teacher.question',
               duration: 5000,
               workflow: {

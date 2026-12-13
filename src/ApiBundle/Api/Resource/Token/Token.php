@@ -4,7 +4,11 @@ namespace ApiBundle\Api\Resource\Token;
 
 use ApiBundle\Api\ApiRequest;
 use ApiBundle\Api\Resource\AbstractResource;
+use ApiBundle\Api\Util\AssetHelper;
+use AppBundle\Common\AppVersionLimitToolkit;
+use Biz\AI\Constant\AICompanionAssistantConfig;
 use Biz\AI\Util\AgentToken;
+use Biz\Common\CommonException;
 use Biz\System\Service\LogService;
 use Biz\User\Service\UserService;
 use Codeages\Biz\Pay\Service\AccountService;
@@ -21,6 +25,8 @@ class Token extends AbstractResource
         $client = $request->request->get('client', '');
         $user = $this->getCurrentUser()->toArray();
 
+        $this->checkAppVersionLimit($request);
+
         $expiredTime = time() + 3600 * 24 * 30;
         $token = $this->getUserService()->makeToken(self::TOKEN_TYPE, $user['id'], $expiredTime, ['client' => $client]);
         $refreshToken = $this->getUserService()->makeToken('refreshToken', $user['id'], time() + 3600 * 24 * 180, ['client' => $client]);
@@ -35,6 +41,7 @@ class Token extends AbstractResource
         $agentToken = (new AgentToken())->make();
         if (!empty($agentToken)) {
             $user['aiAgentToken'] = $agentToken;
+            $user = array_merge($user, $this->getAssistantIdentity());
         }
 
         return [
@@ -93,6 +100,24 @@ class Token extends AbstractResource
         return $user;
     }
 
+    private function getAssistantIdentity()
+    {
+        $setting = $this->getSettingService()->get(AICompanionAssistantConfig::SETTING_NAME, []);
+        $path = AICompanionAssistantConfig::DEFAULT_AVATAR_PATH;
+        if (!empty($setting['assistantAvatar'])) {
+            global $kernel;
+            $webRoot = realpath($kernel->getRootDir().'/../web');
+            if ($webRoot && is_file($webRoot.'/'.$setting['assistantAvatar'])) {
+                $path = $setting['assistantAvatar'];
+            }
+        }
+
+        return [
+            'assistantName' => AICompanionAssistantConfig::getName($setting),
+            'assistantAvatar' => AssetHelper::uriForPath('/'.ltrim($path, '/')),
+        ];
+    }
+
     protected function deleteInvalidToken($userId, $token, $refreshToken)
     {
         $delTokens = $this->getTokenService()->findTokensByUserIdAndType($userId, self::TOKEN_TYPE);
@@ -102,6 +127,14 @@ class Token extends AbstractResource
             if ($delToken['token'] != $token && $delToken['token'] != $refreshToken) {
                 $this->getTokenService()->destoryToken($delToken['token']);
             }
+        }
+    }
+
+    private function checkAppVersionLimit(ApiRequest $request)
+    {
+        $userAgent = empty($request->headers) ? '' : $request->headers->get('User-Agent');
+        if (AppVersionLimitToolkit::shouldLimit($userAgent)) {
+            throw CommonException::APP_VERSION_TOO_LOW();
         }
     }
 

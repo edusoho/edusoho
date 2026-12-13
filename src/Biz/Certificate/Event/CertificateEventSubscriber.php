@@ -22,12 +22,12 @@ class CertificateEventSubscriber extends EventSubscriber implements EventSubscri
     public static function getSubscribedEvents()
     {
         return [
-            'course.task.finish' => 'onCourseTaskFinish',
+            'course.task.finish' => ['onCourseTaskFinish', -100],
             'certificate.publish' => 'onCertificatePublish',
             'classroom.course.delete' => 'onClassroomCourseDelete',
             'classroom.courses.delete' => 'onClassroomCourseDelete',
             'course.task.delete' => 'onCourseTaskDelete',
-            'course.lesson.setOptional' => 'onLessonSetOptional',
+            'course.lesson.setOptional' => ['onLessonSetOptional', -100],
             'course.task.update.sync' => 'onCourseTaskUpdateSync',
             'course.publish' => 'onCoursePublish',
             'course.close' => 'onCourseClose',

@@ -24,7 +24,9 @@ class CertificateController extends BaseController
             return $this->createJsonResponse('');
         }
 
-        $img = $this->getCertificateStrategy($record['targetType'])->getCertificateImg($record);
+        $user = $this->getCurrentUser();
+        $showUnissuedCompany = $user->isLogin() && ($user->isSuperAdmin() || $user->hasPermission('admin_v2_certificate_record_list'));
+        $img = $this->getCertificateStrategy($record['targetType'])->getCertificateImg($record, $showUnissuedCompany);
 
         return $this->createJsonResponse($img);
     }

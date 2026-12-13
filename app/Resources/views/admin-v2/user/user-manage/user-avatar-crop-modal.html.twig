@@ -1,11 +1,12 @@
 {% extends 'old-bootstrap-modal-layout.html.twig' %}
 
 {% set modal_class = 'modal-lg' %}
+{% set isMyStudent = app.request.attributes.get('_route')|slice(0, 19) == 'admin_v2_my_student' %}
 
 {% block title %}{{'admin.user.manage.avatar_crop.heading_title'|trans}}{% endblock %}
 {% block body %}
 
-      <form id="avatar-crop-form" method="post" action="{{ path('admin_v2_user_avatar_crop', {id:user.id}) }}" >
+      <form id="avatar-crop-form" method="post" action="{{ path(isMyStudent ? 'admin_v2_my_student_avatar_crop' : 'admin_v2_user_avatar_crop', {id:user.id}) }}" >
        
         <div class="form-group clearfix">
           <div class="col-md-offset-2 col-md-8 controls">
@@ -24,8 +25,8 @@
             data-medium-height="120"
             data-small-width="48"
             data-small-height="48"
-            data-url="{{path('admin_v2_user_avatar_crop', {id: user.id})}}"
-            data-goto-url="{{path('admin_v2_user_avatar', {id: user.id})}}"
+            data-url="{{path(isMyStudent ? 'admin_v2_my_student_avatar_crop' : 'admin_v2_user_avatar_crop', {id: user.id})}}"
+            data-goto-url="{{path(isMyStudent ? 'admin_v2_my_student_avatar' : 'admin_v2_user_avatar', {id: user.id})}}"
             >{{'form.btn.save'|trans}}</a>
           </div>
         </div>

@@ -55,7 +55,7 @@
             <textarea class="form-control" id="richeditor-body-field" rows="16" name="richeditor-body"
               data-image-upload-url="{{ path('editor_upload', {token:upload_token('default')}) }}"
               data-flash-upload-url="{{ path('editor_upload', {token:upload_token('default', 'flash')}) }}"
-            >{{ field_value(content, 'body') }}</textarea>
+            >{{ content.body|default('') }}</textarea>
           </div>
         </div>
 
@@ -66,7 +66,7 @@
                style="display:none"
               {% endif %}>
           <div class="controls">
-            <textarea class="form-control" id="noneeditor-body-field" rows="16" name="noneeditor-body">{{ field_value(content, 'body') }}</textarea>
+            <textarea class="form-control" id="noneeditor-body-field" rows="16" name="noneeditor-body">{{ content.body|default('') }}</textarea>
           </div>
         </div> 
       {% endif %}

@@ -3,9 +3,8 @@
 namespace Tests\Unit\AppBundle\Common;
 
 use AppBundle\Common\DeviceToolkit;
-use Biz\BaseTestCase;
 
-class DeviceToolkitTest extends BaseTestCase
+class DeviceToolkitTest extends \PHPUnit_Framework_TestCase
 {
     public function testisMobileClient()
     {
@@ -50,6 +49,43 @@ class DeviceToolkitTest extends BaseTestCase
         $this->assertEquals('android', DeviceToolkit::getMobileDeviceType('Android'));
 
         $this->assertEquals('unknown', DeviceToolkit::getMobileDeviceType('test'));
+    }
+
+    public function testParseAppUserAgentWithAndroid()
+    {
+        $result = DeviceToolkit::parseAppUserAgent('ZhiXiang-App/4.15.14 (Android 36; 23116PN5BC)');
+
+        $this->assertEquals('android', $result['client']);
+        $this->assertEquals('4.15.14', $result['version']);
+    }
+
+    public function testParseAppUserAgentWithIos()
+    {
+        $result = DeviceToolkit::parseAppUserAgent('EduSoho/4.15.7 (iPhone; iOS 26.5; Scale/3.00)');
+
+        $this->assertEquals('ios', $result['client']);
+        $this->assertEquals('4.15.7', $result['version']);
+    }
+
+    public function testParseAppUserAgentWithNonApp()
+    {
+        $result = DeviceToolkit::parseAppUserAgent('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)');
+
+        $this->assertEquals('unknown', $result['client']);
+        $this->assertNull($result['version']);
+    }
+
+    public function testParseAppUserAgentWithMissingVersion()
+    {
+        $result = DeviceToolkit::parseAppUserAgent('EduSoho (iPhone; iOS 26.5; Scale/3.00)');
+
+        $this->assertEquals('ios', $result['client']);
+        $this->assertNull($result['version']);
+    }
+
+    public function testGetClientWithNewAndroidAppUserAgent()
+    {
+        $this->assertEquals('android', DeviceToolkit::getClient('ZhiXiang-App/4.15.14 (Android 36; 23116PN5BC)'));
     }
 
     public function testGetBrowse()

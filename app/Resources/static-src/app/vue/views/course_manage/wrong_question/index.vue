@@ -77,23 +77,30 @@ export default {
     async fetchWrongQuestion(params = {}) {
       this.loading = true;
 
-      const apiParams = {
-        query: {
-          targetId: this.targetId,
-          targetType: this.targetType
-        },
-        params: Object.assign({
-          courseId: this.courseId,
-          offset: (this.pagination.current - 1) * 10,
-          limit: 10
-        }, params),
-      };
+      try {
+        const apiParams = {
+          query: {
+            targetId: this.targetId,
+            targetType: this.targetType
+          },
+          params: Object.assign({
+            courseId: this.courseId,
+            offset: (this.pagination.current - 1) * 10,
+            limit: 10
+          }, params),
+        };
 
-      const { data, paging } = await WrongBookStudentWrongQuestion.get(apiParams);
-
-      this.loading = false;
-      this.wrongQuestionList = data;
-      this.pagination.total = paging.total;
+        const response = await WrongBookStudentWrongQuestion.get(apiParams);
+        
+        this.wrongQuestionList = response.data || [];
+        this.pagination.total = response.paging ? response.paging.total : 0;
+      } catch (error) {
+        console.error('Failed to fetch wrong questions:', error);
+        this.wrongQuestionList = [];
+        this.pagination.total = 0;
+      } finally {
+        this.loading = false;
+      }
     },
 
     handleClickViewDetails(data) {

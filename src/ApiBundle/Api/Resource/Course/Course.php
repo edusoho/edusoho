@@ -2,6 +2,7 @@
 
 namespace ApiBundle\Api\Resource\Course;
 
+use AgentBundle\Biz\AgentConfig\Service\AgentConfigService;
 use ApiBundle\Api\Annotation\ApiConf;
 use ApiBundle\Api\ApiRequest;
 use ApiBundle\Api\Resource\AbstractResource;
@@ -224,6 +225,22 @@ class Course extends AbstractResource
         }
 
         $courses = $this->getCourseService()->searchBySort($conditions, $sort, $offset, $limit);
+        // 按ids顺序排序
+        if (!empty($conditions['ids']) && !empty($courses)) {
+            $idIndex = array_flip($conditions['ids']);
+            usort($courses, function ($a, $b) use ($idIndex) {
+                return $idIndex[$a['id']] <=> $idIndex[$b['id']];
+            });
+        }
+        if (!empty($courses)) {
+            $courseIds = array_column($courses, 'id');
+            $AgentConfigs = $this->getAgentConfigService()->findAgentConfigsByCourseIds($courseIds);
+            $AgentConfigsMap = ArrayToolkit::index($AgentConfigs, 'courseId');
+            foreach ($courses as &$course) {
+                $course['agentEnable'] = isset($AgentConfigsMap[$course['id']]) ? $AgentConfigsMap[$course['id']]['isActive'] : 0;
+            }
+            unset($course);
+        }
         $total = $this->getCourseService()->countWithJoinCourseSet($conditions);
 
         $this->getOCUtil()->multiple($courses, ['creator', 'teacherIds']);
@@ -340,5 +357,13 @@ class Course extends AbstractResource
     private function getContractService()
     {
         return $this->service('Contract:ContractService');
+    }
+
+    /**
+     * @return AgentConfigService
+     */
+    private function getAgentConfigService()
+    {
+        return $this->service('AgentBundle:AgentConfig:AgentConfigService');
     }
 }

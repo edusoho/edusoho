@@ -15,6 +15,7 @@ class UserLearnStatisticsExporterTest extends BaseTestCase
 
         $result = [
             'user.learn.statistics.student_nickname',
+            'user.learn.statistics.truename',
             'user.learn.statistics.mobile',
             'user.learn.statistics.join.classroom.num',
             'user.learn.statistics.exit.classroom.num',
@@ -52,6 +53,24 @@ class UserLearnStatisticsExporterTest extends BaseTestCase
         $result = $expoter->buildCondition($contisions);
         $this->assertEquals(1, $result['userIds'][0]);
         $this->assertNotTrue(isset($result['nickname']));
+    }
+
+    public function testBuildConditionByTruename()
+    {
+        self::$appKernel->getContainer()->set('biz', $this->getBiz());
+        $this->mockBiz('User:UserService', [
+            [
+                'functionName' => 'findUserIdsByProfileTruename',
+                'returnValue' => [2, 3],
+            ],
+        ]);
+        $exporter = new UserLearnStatisticsExporter(self::$appKernel->getContainer(), []);
+
+        $result = $exporter->buildCondition(['keywordType' => 'truename', 'keyword' => '同名学员']);
+
+        $this->assertEquals([2, 3], $result['userIds']);
+        $this->assertArrayNotHasKey('keywordType', $result);
+        $this->assertArrayNotHasKey('keyword', $result);
     }
 
     public function testCanExport()
@@ -120,10 +139,12 @@ class UserLearnStatisticsExporterTest extends BaseTestCase
                 'actualAmount' => 100,
             ],
         ];
-        $data = ReflectionUtils::invokeMethod($exporter, 'handlerStatistics', [$statistics, $users]);
+        $profiles = [['id' => 1, 'truename' => '真实姓名']];
+        $data = ReflectionUtils::invokeMethod($exporter, 'handlerStatistics', [$statistics, $users, $profiles]);
 
         $this->assertArrayEquals([
             'lalal',
+            '真实姓名',
             '33333'."\t",
             '3',
             '4',
@@ -144,6 +165,7 @@ class UserLearnStatisticsExporterTest extends BaseTestCase
         $data = $expoter->getContent(0, 10);
         $this->assertArrayEquals([
             'admin',
+            '--',
             '--',
             '0',
             '0',

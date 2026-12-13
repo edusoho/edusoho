@@ -81,6 +81,7 @@
 
 <script>
 import loadScripts from "load-scripts";
+import { mapState, mapActions } from "vuex";
 
 const icons = {
   audio:
@@ -167,6 +168,7 @@ export default {
     };
   },
   computed: {
+    ...mapState(["cloudSdkCdn", "cloudPlayServer"]),
     isMedia() {
       return ["video", "audio"].indexOf(this.attachment.file_type) > -1;
     },
@@ -195,6 +197,7 @@ export default {
     }
   },
   methods: {
+    ...mapActions(["setCloudAddress"]),
     isWechat() {
       const ua = navigator.userAgent.toLowerCase();
       if (ua.match(/MicroMessenger/i) == "micromessenger") {
@@ -206,9 +209,13 @@ export default {
     async loadPlayer() {
       if (!this.getResourceToken || this.isLoaded) return;
 
+      if (!this.cloudSdkCdn) {
+        await this.setCloudAddress();
+      }
+
       if (!window.QiQiuYun) {
         await loadScripts(
-          `https://service-cdn.qiqiuyun.net/js-sdk-v2/sdk-v1.js?${Date.now()}`
+          `https://${this.cloudSdkCdn}/js-sdk-v2/sdk-v1.js?${Date.now()}`
         );
       }
 
@@ -221,6 +228,7 @@ export default {
 
       res.data.id = this.playerId;
       res.data.language = this.language === "en" ? "en" : "zh-CN";
+      res.data.playServer = this.cloudPlayServer;
       initPlayer(res.data);
     },
     previewFile() {

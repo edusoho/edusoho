@@ -153,6 +153,21 @@
 			border-radius: vw(4);
 		}
 
+		&__status {
+			position: absolute;
+			right: 0;
+			bottom: 100%;
+			left: 0;
+			margin: 0;
+			padding: vw(8) vw(16);
+			background: #fff;
+			color: #646566;
+			text-align: center;
+			line-height: 1.4;
+			overflow-wrap: break-word;
+			pointer-events: none;
+		}
+
 		&__text {
 			padding-left: vw(8);
 			font-size: vw(18);

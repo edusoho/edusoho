@@ -96,7 +96,7 @@ const uploadDrainageImage = async (info) => {
     const formData = new FormData();
     formData.append('file', info.file.originFileObj);
     formData.append('group', 'system');
-    fileData.value = await Api.file.upload(formData);
+    fileData.value = await Api.file.add(formData);
     drainageLoading.value = false;
     formState.drainageImage = fileData.value.uri;
     formRef.value.validateFields(['drainageImage']);

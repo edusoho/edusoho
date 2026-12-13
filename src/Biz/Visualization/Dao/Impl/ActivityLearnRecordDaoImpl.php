@@ -22,9 +22,13 @@ class ActivityLearnRecordDaoImpl extends AdvancedDaoImpl implements ActivityLear
                 'endTime < :endTime_LT',
                 'courseId in (:courseIds)',
                 'userId in (:userIds)',
+                'userId = :userId',
                 'courseId = :courseId',
+                'taskId = :taskId',
+                'activityId = :activityId',
+                'flowSign = :flowSign',
             ],
-            'orderbys' => ['id', 'createdTime'],
+            'orderbys' => ['id', 'createdTime', 'startTime', 'endTime'],
         ];
     }
 

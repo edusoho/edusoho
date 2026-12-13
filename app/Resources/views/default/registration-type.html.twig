@@ -1,0 +1,67 @@
+{% set type = registrationData.type %}
+{% set projects = registrationData.projects %}
+<section
+  class="registration-home-section{% if registrationBlockIndex is even %} registration-home-section--gray{% endif %} registration-home-section--{{ type.typeCode }}"
+>
+  <div class="container">
+    <div class="registration-home-header">
+      <div class="registration-home-heading">
+        <span class="registration-home-icon" aria-hidden="true"><i class="es-icon es-icon-event"></i></span>
+        <div>
+          <h2>{{ type.displayName }}</h2>
+          {% if type.displayDescription %}<p>{{ type.displayDescription }}</p>{% endif %}
+        </div>
+      </div>
+      <a class="registration-home-more" href="{{ path('registration_type', {typeCode: type.typeCode}) }}">
+        {{ 'registration.view_all'|trans }}<i class="es-icon es-icon-chevronright" aria-hidden="true"></i>
+      </a>
+    </div>
+
+    <div class="registration-home-grid">
+      {% for project in projects %}
+        <a
+          class="registration-home-card"
+          href="{{ path('registration_show', {typeCode: project.typeCode, slug: project.slug}) }}"
+        >
+          <span class="registration-home-card__cover">
+            {% if project.cover %}
+              <img src="{{ filepath(project.cover.uri) }}" alt="{{ project.displayTitle }}">
+            {% else %}
+              <span>{{ 'registration.cover.placeholder'|trans }}</span>
+            {% endif %}
+          </span>
+          <span class="registration-home-card__body">
+            {% if project.displaySubtitle %}
+              <span class="registration-home-card__subtitle">{{ project.displaySubtitle }}</span>
+            {% endif %}
+            <strong class="registration-home-card__title">{{ project.displayTitle }}</strong>
+            <span class="registration-home-card__summary">{{ project.displaySummary }}</span>
+            <span class="registration-home-card__meta">
+              <span class="registration-home-card__location">
+                <i class="es-icon es-icon-locationon" aria-hidden="true"></i>
+                {{ project.displayLocation|default('registration.location.unspecified'|trans) }}
+              </span>
+              <span class="registration-home-card__deadline">
+                {% if project.applyStatus == 'deadline_reached' %}
+                  {{ 'registration.status.deadline_reached'|trans }}
+                {% elseif project.applyStatus == 'full' %}
+                  {{ 'registration.status.full'|trans }}
+                {% elseif project.applyStatus == 'disabled' %}
+                  {{ 'registration.status.disabled'|trans }}
+                {% else %}
+                  {{ 'registration.deadline'|trans }} {{ project.deadline|date('Y.m.d') }}
+                {% endif %}
+              </span>
+            </span>
+            <span class="registration-home-card__details">
+              {{ 'registration.view_details'|trans }}<i class="es-icon es-icon-chevronright" aria-hidden="true"></i>
+            </span>
+          </span>
+        </a>
+      {% endfor %}
+    </div>
+    {% if not projects %}
+      <div class="registration-empty">{{ 'registration.empty'|trans }}</div>
+    {% endif %}
+  </div>
+</section>

@@ -61,6 +61,42 @@ class LiveActivityServiceTest extends BaseTestCase
         $this->assertEquals(array_merge($savedActivity, $updatedData), $updatedData);
     }
 
+    public function testUpdateLiveAfterReplayGenerated()
+    {
+        $live = [
+            'title' => 'old live title',
+            'remark' => 'old remark',
+            'mediaType' => 'live',
+            'fromCourseId' => 1,
+            'fromCourseSetId' => 1,
+            'fromUserId' => '1',
+            'startTime' => time() + 1000,
+            'endTime' => time() + 4000,
+            'length' => 50,
+            'roomType' => 'small',
+            'fileIds' => [],
+        ];
+        $service = $this->createService('Activity:LiveActivityService');
+        $client = new MockEdusohoLiveClient();
+        ReflectionUtils::setProperty($service, 'client', $client);
+        $savedLiveActivity = $service->createLiveActivity($live);
+        $activity = array_merge($savedLiveActivity, $live, [
+            'startTime' => time() - 4000,
+            'endTime' => time() - 1000,
+        ]);
+
+        $service->updateLiveActivity($savedLiveActivity['id'], [
+            'title' => 'new live title',
+            'replayStatus' => 'generated',
+        ], $activity);
+
+        $this->assertEquals([
+            'liveId' => $savedLiveActivity['liveId'],
+            'summary' => 'old remark',
+            'title' => 'new live title',
+        ], $client->updatedLives[0]);
+    }
+
     public function testDelete()
     {
         $live = [
@@ -212,6 +248,8 @@ Mock of Topxia\Service\Util\EdusohoLiveClient
  */
 class MockEdusohoLiveClient
 {
+    public $updatedLives = [];
+
     public function __contruct()
     {
     }
@@ -233,6 +271,8 @@ class MockEdusohoLiveClient
 
     public function updateLive($live)
     {
+        $this->updatedLives[] = $live;
+
         return $live;
     }
 

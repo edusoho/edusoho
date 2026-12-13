@@ -88,6 +88,40 @@ class UserDaoImpl extends AdvancedDaoImpl implements UserDao
         return $this->db()->fetchAll($sql, [$nickname]);
     }
 
+    public function searchAvailableStaff($keyword, $likeOrgCode, $start, $limit)
+    {
+        list($where, $parameters) = $this->buildAvailableStaffQuery($keyword, $likeOrgCode);
+        $start = max(0, (int) $start);
+        $limit = max(1, (int) $limit);
+        $sql = "SELECT id, nickname, email, verifiedMobile FROM {$this->table} {$where} ORDER BY nickname ASC LIMIT {$start}, {$limit}";
+
+        return $this->db()->fetchAll($sql, $parameters);
+    }
+
+    public function countAvailableStaff($keyword, $likeOrgCode)
+    {
+        list($where, $parameters) = $this->buildAvailableStaffQuery($keyword, $likeOrgCode);
+
+        return (int) $this->db()->fetchColumn("SELECT COUNT(*) FROM {$this->table} {$where}", $parameters);
+    }
+
+    private function buildAvailableStaffQuery($keyword, $likeOrgCode)
+    {
+        $where = "WHERE destroyed = 0 AND type <> 'system' AND roles <> '|ROLE_USER|'";
+        $parameters = [];
+        if ('' !== trim($keyword)) {
+            $where .= ' AND (nickname LIKE ? OR email LIKE ? OR verifiedMobile LIKE ?)';
+            $likeKeyword = '%'.trim($keyword).'%';
+            $parameters = [$likeKeyword, $likeKeyword, $likeKeyword];
+        }
+        if (null !== $likeOrgCode) {
+            $where .= ' AND orgCode LIKE ?';
+            $parameters[] = $likeOrgCode.'%';
+        }
+
+        return [$where, $parameters];
+    }
+
     public function findByIds(array $ids)
     {
         return $this->findInField('id', $ids);
@@ -328,6 +362,7 @@ class UserDaoImpl extends AdvancedDaoImpl implements UserDao
                 'destroyed = :destroyed',
                 'showable = :showable',
                 'isStudent = :isStudent',
+                'EXISTS (SELECT 1 FROM user_associated_staff uas WHERE uas.studentId = user.id AND uas.staffId = :associatedStaffId)',
             ],
         ];
     }

@@ -22,6 +22,11 @@ export default {
   props: ['goodsId', 'sku'],
   methods: {
     requestCertificateData() {
+      if (!this.sku || !this.sku.targetId) {
+        this.certificates = [];
+        return;
+      }
+
       axios.get('/api/certificates', {
         params: {
           targetId: this.sku.targetId,

@@ -120,6 +120,7 @@ class SmsToolkit
             'sms_code' => '',
             'sms_last_time' => '',
             'sms_type' => '',
+            'sms_visit_id' => '',
         ));
     }
 

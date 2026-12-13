@@ -4,6 +4,11 @@ namespace AppBundle\Common;
 
 class DeviceToolkit
 {
+    public static function isMicroMessenger($userAgent)
+    {
+        return false !== stripos($userAgent, 'MicroMessenger');
+    }
+
     /**
      * 是否移动端访问访问.
      *
@@ -88,6 +93,37 @@ class DeviceToolkit
         return 'unknown';
     }
 
+    public static function parseAppUserAgent($userAgent)
+    {
+        $result = [
+            'client' => 'unknown',
+            'version' => null,
+        ];
+
+        if (empty($userAgent)) {
+            return $result;
+        }
+
+        $lowerUserAgent = strtolower($userAgent);
+        $isAppUserAgent = false !== strpos($lowerUserAgent, 'edusoho') || false !== strpos($lowerUserAgent, 'zhixiang-app');
+
+        if (!$isAppUserAgent) {
+            return $result;
+        }
+
+        if (false !== strpos($lowerUserAgent, 'android')) {
+            $result['client'] = 'android';
+        } elseif (preg_match('/iphone|ipad|ipod|ios/i', $userAgent)) {
+            $result['client'] = 'ios';
+        }
+
+        if (preg_match('/(?:EduSoho|ZhiXiang-App)\/([0-9]+(?:\.[0-9]+)*)/i', $userAgent, $matches)) {
+            $result['version'] = $matches[1];
+        }
+
+        return $result;
+    }
+
     /**
      * @param $userAgent
      *
@@ -99,6 +135,11 @@ class DeviceToolkit
     {
         $userAgent = strtolower($userAgent);
         $userAgent = strtolower($userAgent);
+
+        $app = self::parseAppUserAgent($userAgent);
+        if ('unknown' !== $app['client']) {
+            return $app['client'];
+        }
 
         $ios = ['iphone', 'ipad', 'ipod'];
         foreach ($ios as $keyword) {

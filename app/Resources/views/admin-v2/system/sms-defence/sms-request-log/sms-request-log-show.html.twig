@@ -1,25 +1,55 @@
 {% extends 'admin-v2/layout.html.twig' %}
 {% import 'admin-v2/macro.html.twig' as admin_macro %}
 
-{% set menu = 'admin_v2_sms_request_log_list' %}
+{% set script_controller = 'sms/request-list' %}
 
+{% set menu = 'admin_v2_sms_defence_request_log_list' %}
 
 {% block main %}
-  <table id="teacher-table" class="table table-striped table-hover" data-search-form="#user-search-form">
+  <div class="well well-sm">
+    <form id="sms-request-log-search-form" class="form-inline" action="" method="get" novalidate>
+      <label class="form-group">
+        <input class="form-control" type="text" id="startDate" name="startDateTime" value="{{app.request.query.get('startDateTime')}}" placeholder="{{'admin.sms_defence.field.start_date'|trans}}" autocomplete="off">
+      </label>
+
+      <label class="form-group">
+        <input class="form-control" type="text" id="endDate" name="endDateTime" value="{{app.request.query.get('endDateTime')}}" placeholder="{{'admin.sms_defence.field.end_date'|trans}}" autocomplete="off">
+      </label>
+
+      <label class="form-group">
+        <input type="text" name="mobile" class="form-control" value="{{ app.request.query.get('mobile') }}" placeholder="{{'admin.sms_defence.field.mobile'|trans}}">
+      </label>
+      <label class="form-group">
+        <input type="text" name="deviceId" class="form-control" value="{{ app.request.query.get('deviceId') }}" placeholder="{{'admin.sms_defence.field.device_id'|trans}}">
+      </label>
+      <label class="form-group">
+        <input type="text" name="ip" class="form-control" value="{{ app.request.query.get('ip') }}" placeholder="{{'admin.sms_defence.field.ip'|trans}}">
+      </label>
+
+      <label class="form-group">
+        <select name="isDenied" class="form-control">
+          {{ select_options(dict('isDenied'), app.request.query.get('isDenied'), 'admin.sms_defence.field.is_denied'|trans) }}
+        </select>
+      </label>
+      <button class="btn btn-primary">{{'admin.user.form.btn.search_submit_btn'|trans}}</button>
+    </form>
+  </div>
+
+  <table id="teacher-table" class="table table-striped table-hover" data-search-form="#sms-request-log-search-form">
     <thead>
     <tr>
-      <th>{{'sms.defence.request.log.coordinate'|trans}}</th>
-      <th>{{'sms.defence.request.log.ip'|trans}}</th>
-      <th>{{'sms.defence.request.log.mobile'|trans}}</th>
-      <th>{{'sms.defence.request.log.is_illegal'|trans}}</th>
-      <th>{{'sms.defence.request.log.disable_type'|trans}}</th>
-      <th>{{'sms.defence.request.log.created_time'|trans}}</th>
-      <th width="12%">{{'sms.defence.request.log.view_record_label'|trans}}</th>
+      <th width="12%">{{'admin.sms_defence.field.created_time'|trans}}</th>
+      <th width="12%">{{'admin.sms_defence.field.mobile'|trans}}</th>
+      <th width="12%">{{'admin.sms_defence.field.is_denied'|trans}}</th>
+      <th width="12%">{{'admin.sms_defence.field.send_status'|trans}}</th>
+      <th width="12%">{{'admin.sms_defence.field.used_time'|trans}}</th>
+      <th width="16%">{{'admin.sms_defence.field.device'|trans}}</th>
+      <th>{{'admin.sms_defence.field.fignerprint'|trans}}</th>
     </tr>
     </thead>
     <tbody>
-    {% for smsRequestLog in smsRequestLogs %}
-      {% include 'admin-v2/system/sms-defence/sms-request-log/table-tr.html.twig' with {smsRequestLog:smsRequestLog} %}
+    {% for log in smsRequestLogs %}
+      {% include 'admin-v2/system/sms-defence/sms-request-log/table-tr.html.twig' with {log:log} %}
     {% endfor %}
     </tbody>
   </table>

@@ -7,8 +7,14 @@ import find from './find';
 import learning from './learning';
 import my from './my';
 import Api from '@/api';
+import { isAlipayOrderReference } from '@/utils/alipay-checkout';
 import initShare from '@/utils/weiixn-share-sdk';
 import {initTaskWatermark, destroyWatermark} from '@/utils/watermark';
+import {
+  getSourceGoodsFlowId,
+  getSourceGoodsQuery,
+  markSourceGoodsHistoryEntry,
+} from '@/utils/source-goods-course';
 
 /* eslint-disable no-new */
 Vue.use(Router);
@@ -229,22 +235,6 @@ const routes = [
       ),
   },
   {
-    path: '/course/:id',
-    name: 'course',
-    meta: {
-      i18n: true,
-      title: 'courseLearning.title'
-    },
-    component: () =>
-      import(/* webpackChunkName: "course" */ '@/containers/course/index.vue'),
-    beforeEnter: (to, from, next) => {
-      if (from.name) {
-        to.meta.fromRoute = from.name;
-      }
-      next();
-    }
-  },
-  {
     path: '/course/try',
     name: 'course_try',
     component: () =>
@@ -265,6 +255,53 @@ const routes = [
       import(
         /* webpackChunkName: "audioDoc" */ '@/containers/course/detail/audio-doc.vue'
       ),
+  },
+  {
+    path: '/course/:id',
+    name: 'course',
+    meta: {
+      i18n: true,
+      title: 'courseLearning.title'
+    },
+    component: () =>
+      import(/* webpackChunkName: "course" */ '@/containers/course/index.vue'),
+    beforeEnter: (to, from, next) => {
+      if (from.name) {
+        to.meta.fromRoute = from.name;
+      }
+      next();
+    }
+  },
+  {
+    path: '/course/:id/task/:taskId/show',
+    name: 'course_task_show',
+    meta: {
+      i18n: true,
+      title: 'courseLearning.title'
+    },
+    component: () =>
+      import(/* webpackChunkName: "course" */ '@/containers/course/index.vue'),
+    beforeEnter: (to, from, next) => {
+      if (from.name) {
+        to.meta.fromRoute = from.name;
+      }
+
+      // 检查用户是否已登录
+      if (!store.state.token) {
+        // 未登录，跳转到登录页面，并保存当前路由作为redirect参数
+        next({
+          name: 'login',
+          query: {
+            redirect: to.fullPath
+          }
+        });
+        return;
+      }
+
+      // 标记这是一个直接打开任务的请求
+      to.meta.autoOpenTask = true;
+      next();
+    }
   },
   {
     path: '/live',
@@ -447,6 +484,15 @@ const routes = [
     },
     component: () =>
       import(/* webpackChunkName: "pay" */ '@/containers/pay/index.vue'),
+  },
+  {
+    path: '/alipay_continue',
+    name: 'alipay_continue',
+    meta: {
+      i18n: true,
+      title: 'title.orderPayment',
+    },
+    component: () => import(/* webpackChunkName: "alipay-continue" */ '@/containers/pay/alipay.vue'),
   },
   {
     path: '/weixin_pay',
@@ -1152,6 +1198,8 @@ const router = new Router({
   routes,
 });
 
+let previousSourceGoodsEntryId = null;
+
 const isWeixinBrowser = /micromessenger/.test(
   navigator.userAgent.toLowerCase(),
 );
@@ -1184,8 +1232,10 @@ const mobileBindCheck = (to, from, next) => {
         return;
       }
 
-      if (mobile_bind_mode !== 'closed') {
-        next({ name: 'binding', query: to.query || from.query });
+      const alipayOrder = to.name === 'alipay_continue' ? to.query.sn : to.query.alipayOrder;
+      const alipayCheckout = isAlipayOrderReference(alipayOrder);
+      if (mobile_bind_mode !== 'closed' && !(alipayCheckout && mobile_bind_mode === 'option')) {
+        next({ name: 'binding', query: alipayCheckout ? { alipayOrder } : to.query || from.query });
         return;
       }
 
@@ -1223,6 +1273,10 @@ const setWeChatSwitch = () => {
 };
 
 router.beforeEach(async (to, from, next) => {
+  previousSourceGoodsEntryId = Number(
+    window.history.state && window.history.state.sourceGoodsEntryId,
+  ) || null;
+
   const shouldUpdateMetaTitle = [
     'binding',
     'password_reset',
@@ -1302,6 +1356,25 @@ router.beforeEach(async (to, from, next) => {
     }
   }
   next();
+});
+
+router.afterEach((to, from) => {
+  const { fromGoodsId } = getSourceGoodsQuery(to);
+  const sourceGoodsFlowId = getSourceGoodsFlowId(to);
+  const enteredFromSourceGoods =
+    from.name === 'goods_show' &&
+    Number(from.params.id) === fromGoodsId;
+  const continuesSourceGoodsFlow =
+    previousSourceGoodsEntryId === sourceGoodsFlowId;
+
+  if (enteredFromSourceGoods || continuesSourceGoodsFlow) {
+    markSourceGoodsHistoryEntry({
+      history: window.history,
+      fromGoodsId: sourceGoodsFlowId,
+    });
+  }
+
+  previousSourceGoodsEntryId = null;
 });
 
 export default router;

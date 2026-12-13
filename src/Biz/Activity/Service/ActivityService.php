@@ -48,7 +48,7 @@ interface ActivityService
 
     public function updateActivity($id, $fields);
 
-    public function deleteActivity($id);
+    public function deleteActivity($id, $asyncDeleteLearnLogs = false);
 
     public function search($conditions, $orderBy, $start, $limit, $columns = []);
 

@@ -4,6 +4,7 @@ namespace AppBundle\Twig;
 
 use AgentBundle\Biz\AgentConfig\Service\AgentConfigService;
 use AgentBundle\Biz\StudyPlan\Service\StudyPlanService;
+use Biz\AI\Constant\AICompanionAssistantConfig;
 use Biz\AI\Util\AgentToken;
 use Biz\Course\Service\CourseService;
 use Biz\Course\Service\MemberService;
@@ -47,12 +48,18 @@ class AIExtension extends \Twig_Extension
             new \Twig_SimpleFunction('get_answer_chat_meta_data', [$this, 'getAnswerChatMetaData']),
             new \Twig_SimpleFunction('get_item_bank_exercise_chat_meta_data', [$this, 'getItemBankExerciseChatMetaData']),
             new \Twig_SimpleFunction('is_study_plan_generated', [$this, 'isStudyPlanGenerated']),
+            new \Twig_SimpleFunction('is_ai_agent_enable', [$this, 'isAIAgentEnable']),
         ];
     }
 
     public function makeAIAgentToken()
     {
         return (new AgentToken())->make();
+    }
+
+    public function isAIAgentEnable()
+    {
+        return $this->biz->service('AI:AIService')->isAgentEnable();
     }
 
     public function isCourseShowAIAgent($courseId)
@@ -127,26 +134,26 @@ class AIExtension extends \Twig_Extension
     {
         $agentConfig = $this->getAgentConfigService()->getAgentConfigByCourseId($course['id']);
 
-        return json_encode([
+        return json_encode(array_merge([
             'workerUrl' => $this->getAgentWorkerUrl(),
             'domainId' => $agentConfig['domainId'] ?? '',
             'courseId' => $course['id'],
             'courseName' => $course['courseSetTitle'],
-        ]);
+        ], $this->getAssistantIdentity()));
     }
 
     public function getLessonChatMetaData($course, $task)
     {
         $agentConfig = $this->getAgentConfigService()->getAgentConfigByCourseId($course['id']);
 
-        return json_encode([
+        return json_encode(array_merge([
             'workerUrl' => $this->getAgentWorkerUrl(),
             'domainId' => $agentConfig['domainId'] ?? '',
             'courseId' => $course['id'],
             'courseName' => $course['courseSetTitle'],
             'lessonId' => $task['id'],
             'lessonName' => $task['title'],
-        ]);
+        ], $this->getAssistantIdentity()));
     }
 
     public function getAnswerChatMetaData($answerRecordId)
@@ -158,10 +165,10 @@ class AIExtension extends \Twig_Extension
         }
         $exercise = $this->getItemBankExerciseService()->get($module['exerciseId']);
         if (!empty($exercise['isAgentActive'])) {
-            return json_encode([
+            return json_encode(array_merge([
                 'workerUrl' => $this->getAgentWorkerUrl(),
                 'domainId' => $exercise['agentDomainId'],
-            ]);
+            ], $this->getAssistantIdentity()));
         }
         $exerciseBinds = $this->getItemBankExerciseService()->findExerciseBindByExerciseId($module['exerciseId']);
         if (empty($exerciseBinds)) {
@@ -173,12 +180,12 @@ class AIExtension extends \Twig_Extension
                 if (!empty($agentConfig['isActive'])) {
                     $course = $this->getCourseService()->getCourse($agentConfig['courseId']);
 
-                    return json_encode([
+                    return json_encode(array_merge([
                         'workerUrl' => $this->getAgentWorkerUrl(),
                         'domainId' => $agentConfig['domainId'],
                         'courseId' => $course['id'],
                         'courseName' => $course['courseSetTitle'],
-                    ]);
+                    ], $this->getAssistantIdentity()));
                 }
             }
         }
@@ -188,10 +195,10 @@ class AIExtension extends \Twig_Extension
 
     public function getItemBankExerciseChatMetaData($exercise)
     {
-        return json_encode([
+        return json_encode(array_merge([
             'workerUrl' => $this->getAgentWorkerUrl(),
             'domainId' => $exercise['agentDomainId'],
-        ]);
+        ], $this->getAssistantIdentity()));
     }
 
     public function isStudyPlanGenerated($courseId)
@@ -202,6 +209,30 @@ class AIExtension extends \Twig_Extension
     private function getAgentWorkerUrl()
     {
         return $this->container->get('router')->generate('agent_worker', [], UrlGeneratorInterface::ABSOLUTE_URL);
+    }
+
+    private function getAssistantIdentity()
+    {
+        $setting = $this->biz->service('System:SettingService')->get(AICompanionAssistantConfig::SETTING_NAME, []);
+        $path = AICompanionAssistantConfig::DEFAULT_AVATAR_PATH;
+        if (!empty($setting['assistantAvatar'])) {
+            $webRoot = realpath($this->container->getParameter('kernel.root_dir').'/../web');
+            if ($webRoot && is_file($webRoot.'/'.$setting['assistantAvatar'])) {
+                $path = $setting['assistantAvatar'];
+            }
+        }
+        $url = $this->container->get('assets.default_package_util')->getUrl($path);
+        $request = $this->container->get('request_stack')->getCurrentRequest();
+        if (0 === strpos($url, '//')) {
+            $url = $request ? $request->getScheme().':'.$url : $url;
+        } elseif (!preg_match('#^https?://#i', $url)) {
+            $url = $request ? $request->getSchemeAndHttpHost().'/'.ltrim($url, '/') : $url;
+        }
+
+        return [
+            'assistantName' => AICompanionAssistantConfig::getName($setting),
+            'assistantAvatar' => $url,
+        ];
     }
 
     /**

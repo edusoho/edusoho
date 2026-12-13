@@ -5,6 +5,8 @@ namespace AppBundle\Controller\AdminV2\System;
 use AppBundle\Common\Paginator;
 use AppBundle\Controller\AdminV2\BaseController;
 use Biz\SmsDefence\Service\SmsDefenceService;
+use Biz\System\Service\SettingService;
+use Biz\System\SettingNames;
 use Symfony\Component\HttpFoundation\Request;
 
 class SmsDefenceController extends BaseController
@@ -45,11 +47,26 @@ class SmsDefenceController extends BaseController
         return $this->render("admin-v2/system/sms-defence/sms-request-log/sms-request-log-show.html.twig", ['smsRequestLogs' => $smsRequestLogs, 'paginator' => $paginator]);
     }
 
-    public function smsRequestLogDetailAction(Request $request, $id)
+    public function settingsAction(Request $request)
     {
-        $smsRequestLog = $this->getSmsDefenceService()->getSmsRequestLog($id);
+        $default = [
+            'enabled' => '1',
+            'enabled_ip_blacklist' => '1',
+            'enabled_behavior' => '1',
+            'device_60min_limit' => '10',
+            'ip_5min_limit' => '20',
+            'ip_60min_limit' => '100',
+        ];
 
-        return $this->render("admin-v2/system/sms-defence/sms-request-log/show-modal.html.twig",['smsRequestLog' => $smsRequestLog]);
+        $settings = array_merge($default, $this->getSettingService()->get(SettingNames::SMS_DEFENCE, []));
+
+        if ('POST' === $request->getMethod()) {
+            $settings = array_merge($settings, $request->request->all());
+            $this->getSettingService()->set(SettingNames::SMS_DEFENCE, $settings);
+            return $this->createJsonResponse(true);
+        }
+
+        return $this->render("admin-v2/system/sms-defence/settings.html.twig", ['settings' => $settings]);
     }
 
     public function unlockAction(Request $request, $id)
@@ -65,5 +82,13 @@ class SmsDefenceController extends BaseController
     protected function getSmsDefenceService()
     {
         return $this->createService('SmsDefence:SmsDefenceService');
+    }
+
+    /**
+     * @return SettingService
+     */
+    protected function getSettingService()
+    {
+        return $this->getBiz()->service('System:SettingService');
     }
 }

@@ -1,0 +1,64 @@
+parameters:
+  theme_marketing_name: "营销主题"
+  theme_marketing_all:
+  theme_marketing_default:
+    maincolor: color-v2-green
+    content:
+      - type: globalNavigation
+        data:
+          logo: ''
+          slogan: ''
+      - type: navigationContent
+        data:
+          displayNum: 6
+      - type: banner
+        data:
+          displayCategory: true
+          displayType: course
+          content:
+            - url: ''
+              uri: '/themes/marketing/static-src/img/slide-1.jpg'
+            - url: ''
+              uri: '/themes/marketing/static-src/img/slide-2.jpg'
+      - type: openCourse
+        data:
+          name: 公开课
+          displayType: -createdTime
+          displayNum: 4
+          displayData: []
+          displayCategory: false
+          categories: []
+      - type: course
+        data:
+          name: 课程
+          displayType: -createdTime
+          displayNum: 4
+          displayData: []
+          displayCategory: false
+          categories: []
+      - type: classroom
+        data:
+          name: 班级
+          displayType: -createdTime
+          displayNum: 4
+          displayData: []
+          displayCategory: false
+          categories: []
+      - type: itemBankExercise
+        data:
+          name: 题库练习
+          displayType: -createdTime
+          displayNum: 4
+          displayData: []
+          displayCategory: false
+          categories: []
+      - type: footer
+        data:
+          color: '#021D43'
+          brandUri: ''
+          customizeContent: []
+          displayContactInfo: false
+          email: ''
+          phone: ''
+          address: ''
+          qrCode: []

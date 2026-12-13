@@ -10,6 +10,9 @@ use Biz\Sms\SmsScenes;
 use Biz\Sms\SmsType;
 use Biz\System\SettingException;
 use Biz\User\UserException;
+use Monolog\Handler\StreamHandler;
+use Monolog\Logger;
+use Topxia\Service\Common\ServiceKernel;
 
 class SmsServiceImpl extends BaseService implements SmsService
 {
@@ -123,26 +126,14 @@ class SmsServiceImpl extends BaseService implements SmsService
                 'templateParams' => ['verify' => $smsCode],
                 'tag' => $this->matchSmsType($smsType),
             ];
+            $this->getLogger()->info("发送短信", $smsParams);
 
-            $this->getSDKSmsService()->sendToOne($smsParams);
+           $this->getSDKSmsService()->sendToOne($smsParams);
         } catch (\RuntimeException $e) {
             $message = $e->getMessage();
-
+            $this->getLogger()->error("短信发送失败：". $e->getMessage());
             return ['error' => sprintf('发送失败, %s', $message)];
         }
-
-        $result = [
-            'to' => $to,
-            'smsCode' => $smsCode,
-            'userId' => $currentUser['id'],
-        ];
-
-        if (0 != $currentUser['id']) {
-            $result['nickname'] = $currentUser['nickname'];
-        }
-
-        $this->getLogService()->info(
-            'sms', $smsType, sprintf('userId:%s,对%s发送用于%s的验证短信%s', $currentUser['id'], $to, $smsType, $smsCode), $result);
 
         return [
             'to' => $to,
@@ -317,5 +308,12 @@ class SmsServiceImpl extends BaseService implements SmsService
     private function getSDKSmsService()
     {
         return $this->biz['ESCloudSdk.sms'];
+    }
+
+    protected function getLogger(): Logger
+    {
+        $logger = new Logger('SMS');
+        $logger->pushHandler(new StreamHandler(ServiceKernel::instance()->getParameter('kernel.logs_dir').'/sms.log', Logger::DEBUG));
+        return $logger;
     }
 }

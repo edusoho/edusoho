@@ -125,6 +125,36 @@ class ActivityServiceTest extends BaseTestCase
         $this->assertNull($savedActivity);
     }
 
+    public function testDeleteActivityWithAsyncLearnLogs()
+    {
+        $savedActivity = $this->getActivityService()->createActivity([
+            'title' => 'test activity',
+            'mediaType' => 'text',
+            'fromCourseId' => 1,
+            'fromCourseSetId' => 1,
+        ]);
+        $this->mockBiz('Course:CourseService', [
+            ['functionName' => 'getCourse', 'returnValue' => ['id' => 1]],
+            ['functionName' => 'tryManageCourse', 'returnValue' => 1],
+        ]);
+        $this->mockBiz('Course:MaterialService', [
+            ['functionName' => 'deleteMaterialsByLessonId', 'returnValue' => 1],
+        ]);
+        $learnLogService = $this->mockBiz('Activity:ActivityLearnLogService', [
+            [
+                'functionName' => 'deleteLearnLogsByActivityId',
+                'withParams' => [$savedActivity['id'], true],
+            ],
+        ]);
+
+        $this->getActivityService()->deleteActivity($savedActivity['id'], true);
+
+        $this->assertNull($this->getActivityService()->getActivity($savedActivity['id']));
+        $learnLogService->shouldHaveReceived('deleteLearnLogsByActivityId')
+            ->with($savedActivity['id'], true)
+            ->once();
+    }
+
     public function testTriggerStart()
     {
         $savedTask = $this->handleTriggerData();

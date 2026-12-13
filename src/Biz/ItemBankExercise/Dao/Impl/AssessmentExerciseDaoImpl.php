@@ -71,7 +71,7 @@ class AssessmentExerciseDaoImpl extends AdvancedDaoImpl implements AssessmentExe
     {
         return [
             'timestamps' => ['createdTime', 'updatedTime'],
-            'orderbys' => ['createdTime'],
+            'orderbys' => ['createdTime', 'id'],
             'conditions' => [
                 'id in (:ids)',
                 'exerciseId in (:exerciseIds)',

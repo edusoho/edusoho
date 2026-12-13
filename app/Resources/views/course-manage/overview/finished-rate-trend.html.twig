@@ -1,5 +1,5 @@
 <!-- 完课率 -->
-<div class="statictic-body" id="finished-rate-trend" data-course-id="{{ course.id }}">
+<div class="statictic-body" id="finished-rate-trend" data-course-id="{{ course.id }}"{% if memberStatus is defined %} data-member-status="{{ memberStatus }}"{% endif %}>
   <div class="statictic-header">
     {{ 'course.dashboard.finished_course_rate'|trans }}<span class="link-medium es-icon es-icon-help ml5" data-container="body" data-toggle="popover" data-trigger="hover" data-placement="top"
              data-content="{{ 'course.dashboard.finished_course_rate_tips'|trans }}"></span>

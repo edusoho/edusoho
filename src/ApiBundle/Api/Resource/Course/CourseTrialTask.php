@@ -30,25 +30,36 @@ class CourseTrialTask extends AbstractResource
 
     private function getFirstTrailTask($course)
     {
-        $freeVideoTasks = $this->service('Task:TaskService')->searchTasks(
+        $freeTasks = $this->service('Task:TaskService')->searchTasks(
             array('courseId' => $course['id'], 'isFree' => '1', 'status' => 'published'),
             array('seq' => 'ASC'),
             0,
-            1
+            PHP_INT_MAX
         );
 
-        if (!$freeVideoTasks && $course['tryLookable'] && $course['tryLookLength'] > 0) {
-            $trialVideoTasks = $this->service('Task:TaskService')->searchTasks(
-                array('courseId' => $course['id'], 'type' => 'video', 'status' => 'published'),
-                array('seq' => 'ASC'),
-                0,
-                1
-            );
-            $firstTrailTask = array_pop($trialVideoTasks);
-        } else {
-            $firstTrailTask = array_pop($freeVideoTasks);
+        foreach ($freeTasks as $freeTask) {
+            if (in_array($freeTask['type'], array('video', 'audio', 'ppt', 'doc', 'text'))) {
+                return $freeTask;
+            }
         }
 
-        return $firstTrailTask;
+        if (empty($course['tryLookable']) || empty($course['tryLookLength'])) {
+            return null;
+        }
+
+        $trialVideoTasks = $this->service('Task:TaskService')->searchTasks(
+            array('courseId' => $course['id'], 'type' => 'video', 'status' => 'published'),
+            array('seq' => 'ASC'),
+            0,
+            PHP_INT_MAX
+        );
+        foreach ($trialVideoTasks as $trialVideoTask) {
+            $activity = $this->service('Activity:ActivityService')->getActivity($trialVideoTask['activityId'], true);
+            if (!empty($activity['ext']['file']) && 'cloud' === $activity['ext']['file']['storage']) {
+                return $trialVideoTask;
+            }
+        }
+
+        return null;
     }
 }

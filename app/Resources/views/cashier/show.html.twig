@@ -64,12 +64,14 @@
     </div>
   </div>
 
-  <form class="form-paytype" id="cashier-form" method="post" data-price-url="{{ path('cashier_pay_price', {sn:order.sn}) }}"  data-coin-name="{{ setting('coin.coin_name') }}">
+  {% set inWechat = is_micro_messenger() %}
+  <form class="form-paytype" id="cashier-form" method="post" data-price-url="{{ path('cashier_pay_price', {sn:order.sn}) }}"  data-coin-name="{{ setting('coin.coin_name') }}"
+        {% if inWechat %}data-alipay-handoff-url="/api/orders/{{ order.sn|url_encode }}/alipay_payments"{% endif %}>
 
     <input type="hidden" name="orderSn" value="{{ order.sn }}"/>
     <input type="hidden" name="_csrf_token" value="{{ csrf_token('site') }}">
     <input type="hidden" name="isMobile" value="{{ is_mobile_client() }}">
-    <input type="hidden" name="isWechat" value="{{ is_micro_messenger() }}">
+    <input type="hidden" name="isWechat" value="{{ inWechat }}">
     <input type="hidden" name="type" value="purchase">
 
     {{ render(controller('AppBundle:Cashier/Coin:show', {order:order})) }}
@@ -88,14 +90,21 @@
     </div>
 
     {% if payments %}
+      {% if inWechat %}
+        {% set preferredPayment = null %}
+        {% for type in payments|keys if type not in ['alipay', 'wechat_app'] %}
+          {% if loop.first %}{% set preferredPayment = type %}{% endif %}
+        {% endfor %}
+      {% endif %}
       <div class="order-pay-list">
-        {% for type, payment in payments if not ((type == 'alipay' and is_micro_messenger()) or type == 'wechat_app') %}
-          <div class="order-pay-type js-pay-type {% if loop.index == 1 %}active{% endif %}" id="{{ type }}">
+        {% for type, payment in payments if type != 'wechat_app' %}
+          {% set selected = preferredPayment ? type == preferredPayment : loop.first %}
+          <div class="order-pay-type js-pay-type {% if selected %}active{% endif %}" id="{{ type }}">
             <img src="{{ asset('assets/img/order/' ~ type ~ '.png') }}"
                  srcset="{{ asset('assets/img/order/' ~ type ~ '.png') }} 1x, {{ asset('assets/img/order/' ~ type ~ '@2x.png') }} 2x"/>
           </div>
 
-          {% if loop.index == 1 %}
+          {% if selected %}
             <input type="hidden" name="payment" value="{{ type }}">
           {% endif %}
         {% else %}

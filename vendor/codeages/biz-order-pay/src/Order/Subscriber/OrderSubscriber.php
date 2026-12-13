@@ -23,8 +23,12 @@ class OrderSubscriber extends EventSubscriber implements EventSubscriberInterfac
     {
         $trade = $event->getSubject();
         $order = $this->getOrderService()->getOrderBySn($trade['order_sn']);
+        if (empty($order)) {
+            return;
+        }
+
         $orderItems = $this->getOrderService()->findOrderItemsByOrderId($order['id']);
-        $refundIds = ArrayToolkit::column($orderItems, 'refund_id');
+        $refundIds = array_filter(ArrayToolkit::column($orderItems, 'refund_id'));
         $refundIds = array_unique($refundIds);
         foreach ($refundIds as $refundId) {
             $this->getWorkflowService()->setRefunded($refundId);

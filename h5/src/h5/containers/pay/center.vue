@@ -1,15 +1,18 @@
 <template>
   <div class="">
-    <e-loading />
+    <e-loading>
+      <e-loading-state :label="$t('checkoutLoading.returning')" />
+    </e-loading>
   </div>
 </template>
 
 <script>
 import { mapState } from 'vuex';
 import collectUserInfoMixins from '@/mixins/collectUserInfo/index.js';
+import ELoadingState from '&/components/e-loading-state/e-loading-state.vue';
 export default {
   mixins: [collectUserInfoMixins],
-  components: {},
+  components: { ELoadingState },
   data() {
     return {
       targetType: null,

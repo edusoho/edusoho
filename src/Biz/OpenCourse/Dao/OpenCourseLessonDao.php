@@ -10,6 +10,8 @@ interface OpenCourseLessonDao extends GeneralDaoInterface
 
     public function findByCourseId($courseId);
 
+    public function findByCourseIds($courseIds);
+
     public function deleteByCourseId($id);
 
     public function searchLessonsWithOrderBy($conditions, $start, $limit);

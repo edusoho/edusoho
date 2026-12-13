@@ -369,7 +369,9 @@ class TaskServiceImpl extends BaseService implements TaskService
             if ($deleteChapterIds) {
                 $this->getCourseChapterDao()->batchDelete(['ids' => array_values($deleteChapterIds)]);
             }
-            $this->registerDeleteActivityJob(array_column($tasks, 'activityId'));
+            foreach ($tasks as $task) {
+                $this->getActivityService()->deleteActivity($task['activityId'], true);
+            }
             $this->dispatchDeleteTaskEvent($tasks);
             $this->getLogService()->info(LogModule::COURSE, LogAction::BATCH_DELETE_TASK, '批量删除课时任务成功', ['ids' => $ids]);
             $this->commit();
@@ -1377,18 +1379,6 @@ class TaskServiceImpl extends BaseService implements TaskService
         $output[] = '<info>结束</info>';
 
         return $output;
-    }
-
-    private function registerDeleteActivityJob(array $ids)
-    {
-        $this->getSchedulerService()->register([
-            'name' => "activity_delete_job_{$ids[0]}",
-            'source' => SystemCrontabInitializer::SOURCE_SYSTEM,
-            'expression' => time(),
-            'misfire_policy' => 'executing',
-            'class' => 'Biz\Activity\Job\DeleteActivityJob',
-            'args' => ['ids' => $ids],
-        ]);
     }
 
     private function dispatchDeleteTaskEvent($tasks)

@@ -2,9 +2,9 @@
   <config-provider :locale="locale">
     <template #renderEmpty>
       <div style="position: relative; margin-top: 24px; text-align: center;">
-        <img style="height: 200px;" src="/static-dist/app/img/vue/empty.png" alt="暂无数据">
+        <img style="height: 200px;" src="/static-dist/app/img/vue/empty.png" :alt="emptyText">
         <p style="position: absolute; bottom: 60px; left: 50%; margin: 0; transform: translateX(-50%); color: #bebebe;">
-          暂无数据
+          {{ emptyText }}
         </p>
       </div>
     </template>
@@ -18,6 +18,7 @@
 
 <script>
 import zhCN from '@codeages/design-vue/lib/locale-provider/zh_CN';
+import enUS from '@codeages/design-vue/lib/locale-provider/en_US';
 import { ConfigProvider } from '@codeages/design-vue';
 
 export default {
@@ -29,7 +30,13 @@ export default {
 
   data() {
     return {
-      locale: zhCN
+      locale: window.app && window.app.lang === 'en' ? enUS : zhCN
+    }
+  },
+
+  computed: {
+    emptyText() {
+      return window.app && window.app.lang === 'en' ? 'No Data' : '暂无数据';
     }
   }
 }

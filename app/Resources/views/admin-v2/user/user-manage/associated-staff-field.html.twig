@@ -1,0 +1,16 @@
+<div class="form-group">
+  <label class="col-md-2 control-label" for="associatedStaffIds">{{ 'admin.user.associated_staff'|trans }}</label>
+  <div class="col-md-7 controls">
+    <select id="associatedStaffIds" name="associatedStaffIds[]" class="form-control" multiple="multiple"
+            data-url="{{ path('admin_v2_student_associated_staff_match') }}"
+            data-placeholder="{{ 'admin.user.associated_staff.placeholder'|trans }}"
+            data-current-user-id="{{ isMyStudent|default(false) ? app.user.id : '' }}"
+            data-unassigned-confirm="{{ 'admin.user.associated_staff.current_user_unassigned_confirm'|trans }}">
+      {% for staff in associatedStaff|default([]) %}
+        {% set emailParts = staff.email|default('')|split('@') %}
+        <option value="{{ staff.id }}" selected="selected">{{ staff.nickname }}{% if staff.verifiedMobile|default('') %} ({{ mobile_mask(staff.verifiedMobile) }}){% elseif emailParts|length == 2 %} ({{ emailParts[0]|slice(0, 1) }}***@{{ emailParts[1] }}){% endif %}</option>
+      {% endfor %}
+    </select>
+    <p class="help-block">{{ 'admin.user.associated_staff.help'|trans }}</p>
+  </div>
+</div>

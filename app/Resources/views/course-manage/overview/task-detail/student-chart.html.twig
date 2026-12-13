@@ -16,6 +16,17 @@
         </select>
         <i class="es-icon es-icon-arrowdropdown"></i>
     </span>
+    {% if memberStatus is defined %}
+      <input type="hidden" name="memberStatus" value="{{ memberStatus }}">
+    {% else %}
+      <span class="select-content bottom-border">
+          <select name="memberStatus" class="select-time-select">
+            {% for status in ['all', 'active', 'exited'] %}
+              <option value="{{ status }}">{{ ('student.learning_status.' ~ status)|trans }}</option>
+            {% endfor %}
+          </select>
+      </span>
+    {% endif %}
     <span class="select-content">
         <input class="select-time-input js-name-search" type="text" name="nameOrMobile" placeholder="{{ 'course.dashboard.student_chart.name_or_mobile_placeholder'|trans }}">
         <i class="es-icon es-icon-search"></i>

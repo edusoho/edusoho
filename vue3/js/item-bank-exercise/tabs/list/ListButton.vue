@@ -25,9 +25,9 @@ async function exerciseChapter() {
     message.error(t('message.closed'));
     return;
   }
-  //有效期已过
+  // 关联课程或班级已关闭
   if (props.member.canLearn === '0') {
-    message.error(t('message.expired'));
+    message.error(t('message.sourceClosed'));
     return;
   }
 

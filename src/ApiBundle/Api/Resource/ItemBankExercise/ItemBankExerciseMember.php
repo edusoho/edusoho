@@ -26,7 +26,13 @@ class ItemBankExerciseMember extends AbstractResource
             'deadlineAfter',
             'deadlineBefore',
             'userKeyword',
+            'memberStatus',
         ]);
+        $isManaged = isset($conditions['memberStatus']);
+        if ($isManaged) {
+            $this->getItemBankExerciseService()->tryManageExercise($exerciseId);
+        }
+
         $conditions['role'] = 'student';
         $conditions['exerciseId'] = $exerciseId;
         $conditions['locked'] = 0;
@@ -46,7 +52,7 @@ class ItemBankExerciseMember extends AbstractResource
         }
         if (isset($conditions['userKeyword']) && '' != $conditions['userKeyword']) {
             $userIdsByKeyword = $this->getUserService()->getUserIdsByKeyword($conditions['userKeyword']);
-            if (!empty($conditions['userIds'])) {
+            if (isset($conditions['userIds'])) {
                 $conditions['userIds'] = array_intersect($userIdsByKeyword, $conditions['userIds']);
             } else {
                 $conditions['userIds'] = $userIdsByKeyword;
@@ -56,22 +62,21 @@ class ItemBankExerciseMember extends AbstractResource
         if (isset($conditions['userIds']) && empty($conditions['userIds'])) {
             $conditions['userIds'] = [-1];
         }
-        $members = $this->getItemBankExerciseMemberService()->search(
-            $conditions,
-            ['createdTime' => 'DESC'],
-            $offset,
-            $limit
-        );
+        if ($isManaged) {
+            $dao = $this->getBiz()->dao('ItemBankExercise:StudentLearningDataDao');
+            $members = $dao->searchStudents($exerciseId, $conditions, ['createdTime' => 'DESC'], $offset, $limit);
+            $total = $dao->countStudents($exerciseId, $conditions);
+        } else {
+            $members = $this->getItemBankExerciseMemberService()->search($conditions, ['createdTime' => 'DESC'], $offset, $limit);
+            $total = $this->getItemBankExerciseMemberService()->count($conditions);
+        }
         $roles = $this->getCurrentUser()->getRoles();
         foreach ($members as &$member) {
-            $member['user'] = empty($users[$member['userId']]) ? null : $users[$member['userId']];
             // 是学员就不显示
-            $member['needHideNickname'] = is_array($roles) && count($roles) > 1 ? false : true;
+            $member['needHideNickname'] = !$isManaged && !(is_array($roles) && count($roles) > 1);
             $member['joinedChannelText'] = $this->convertJoinedChannel($member);
             $member['remark'] = in_array($member['remark'], ['site.join_by_free', 'site.join_by_purchase']) ? '' : $member['remark'];
         }
-
-        $total = $this->getItemBankExerciseMemberService()->count($conditions);
 
         $this->getOCUtil()->multiple($members, ['userId']);
 
@@ -94,7 +99,7 @@ class ItemBankExerciseMember extends AbstractResource
     private function convertJoinedChannel($member)
     {
         if ('import_join' === $member['joinedChannel']) {
-            $records = $this->getMemberOperationRecordService()->search(['exerciseId' => $member['exerciseId'], 'memberId' => $member['id'], 'operateType' => 'join'], ['id' => 'DESC'], 0, 1);
+            $records = $this->getMemberOperationRecordService()->search(['exerciseId' => $member['exerciseId'], 'memberId' => $member['currentMemberId'] ?? $member['historyMemberId'] ?? $member['id'], 'operateType' => 'join'], ['id' => 'DESC'], 0, 1);
             if (!empty($records)) {
                 $operator = $this->getUserService()->getUser($records[0]['operatorId']);
 

@@ -48,6 +48,7 @@ class AttachmentDaoImpl extends AdvancedDaoImpl implements AttachmentDao
             'conditions' => [
                 'id = :id',
                 'id IN (:ids)',
+                'target_id = :target_id',
                 'target_id IN (:target_ids)',
                 'target_type = :target_type',
                 'target_type = :targetType',

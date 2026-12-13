@@ -189,7 +189,20 @@ class ManageController extends BaseController
         }
 
         $activity = $this->getActivityService()->getActivity($activityId);
+        if (!$activity) {
+            throw $this->createNotFoundException();
+        }
+        if ('classroom' === $source) {
+            $this->getClassroomService()->tryHandleClassroom($targetId);
+            if (!$this->getClassroomService()->getClassroomCourse($targetId, $activity['fromCourseId'])) {
+                throw $this->createNotFoundException();
+            }
+        } elseif ($activity['fromCourseId'] != $targetId) {
+            throw $this->createNotFoundException();
+        }
+        $this->getCourseService()->tryManageCourse($activity['fromCourseId']);
         $answerScene = $this->getAnswerSceneByActivityId($activityId);
+        $memberStatus = $request->query->get('memberStatus', 'all');
         $status = $request->query->get('status', 'finished');
         $keyword = $request->query->get('keyword', '');
 
@@ -203,10 +216,10 @@ class ManageController extends BaseController
         }
 
         if (!empty($keyword)) {
-            $searchUser = $this->getUserService()->getUserByNickname($keyword);
-            $conditions['user_id'] = $searchUser ? $searchUser['id'] : '-1';
+            $conditions['user_ids'] = $this->getUserService()->getUserIdsByKeyword($keyword);
         }
 
+        $conditions = $this->applyStudentStatus($activity['fromCourseId'], $memberStatus, $conditions);
         $paginator = new Paginator(
             $request,
             $this->getAnswerRecordService()->count($conditions),
@@ -240,6 +253,8 @@ class ManageController extends BaseController
             'targetId' => $targetId,
             'isTeacher' => true,
             'keyword' => $keyword,
+            'memberStatus' => $memberStatus,
+            'studentStatuses' => $this->findStudentStatuses($activity['fromCourseId'], $studentIds),
         ]);
     }
 
@@ -279,7 +294,7 @@ class ManageController extends BaseController
         }
 
         $activity = $this->getActivityService()->getActivity($activityId);
-        if (!$activity) {
+        if (!$activity || $activity['fromCourseId'] != $courseId) {
             $this->createNewException(ActivityException::NOTFOUND_ACTIVITY());
         }
 
@@ -289,7 +304,8 @@ class ManageController extends BaseController
             $activity,
             $start,
             $limit,
-            $exportAllowCount
+            $exportAllowCount,
+            $request->query->all()
         );
 
         $file = '';
@@ -310,10 +326,18 @@ class ManageController extends BaseController
         );
     }
 
-    protected function getExportData($activity, $start, $limit, $exportAllowCount)
+    protected function getExportData($activity, $start, $limit, $exportAllowCount, array $filters = [])
     {
         $answerScene = $this->getAnswerSceneByActivityId($activity['id']);
         $conditions = ['answer_scene_id' => $answerScene['id']];
+        if (in_array($filters['status'] ?? '', ['finished', 'reviewing', 'doing'], true)) {
+            $conditions['status'] = $filters['status'];
+        }
+        if (!empty($filters['keyword'])) {
+            $conditions['user_ids'] = $this->getUserService()->getUserIdsByKeyword($filters['keyword']);
+        }
+        $conditions = $this->applyStudentStatus($activity['fromCourseId'], $filters['memberStatus'] ?? 'all', $conditions);
+
         $recordCount = $this->getAnswerRecordService()->count($conditions);
 
         $recordCount = ($recordCount > $exportAllowCount) ? $exportAllowCount : $recordCount;
@@ -330,7 +354,8 @@ class ManageController extends BaseController
         $profiles = $this->getUserService()->findUserProfilesByIds($userIds);
         $profiles = ArrayToolkit::index($profiles, 'id');
 
-        $str = $this->getExportFieldTitle($activity['mediaType']);
+        $studentStatuses = $this->findStudentStatuses($activity['fromCourseId'], $studentIds);
+        $str = $this->getExportFieldTitle($activity['mediaType']).','.$this->trans('student.learning_status');
 
         $records = [];
         $answerRecords = ArrayToolkit::group($answerRecords, 'user_id');
@@ -354,11 +379,30 @@ class ManageController extends BaseController
                 $member .= is_numeric($reviewer) ? $reviewer."\t".',' : $reviewer.','; //批阅人
                 $member .= $answerReport['comment'] ? $answerReport['comment'].',' : '-'.','; //教师评语
 
+                $member .= $this->trans('student.learning_status.'.($studentStatuses[$answerRecord['user_id']] ?? 'unknown'));
                 $records[] = $member;
             }
         }
 
         return [$str, $records, $recordCount];
+    }
+
+    private function applyStudentStatus($courseId, $memberStatus, array $conditions)
+    {
+        $studentIds = $this->createService('Course:StudentLearningDataService')
+            ->getRecordStudentIds($courseId, $memberStatus, $conditions['user_ids'] ?? null);
+        if (null !== $studentIds) {
+            $conditions['user_ids'] = $studentIds ?: [-1];
+        }
+
+        return $conditions;
+    }
+
+    private function findStudentStatuses($courseId, array $userIds)
+    {
+        $students = $this->createService('Course:StudentLearningDataService')->findStudentsByUserIds($courseId, $userIds);
+
+        return array_column($students, 'memberStatus', 'userId');
     }
 
     protected function getExportFieldTitle($type)

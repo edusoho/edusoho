@@ -52,6 +52,7 @@
 
 <script>
 import { renderKatex } from 'app/common/katex-render';
+import { loginAgain } from 'common/ajaxError';
 
 export default {
   data() {
@@ -114,9 +115,10 @@ export default {
         data.data.material !== ""
           ? data.data.material
           : data.data.questions[0].stem;
-      return new Promise((resolve) => {
+      return new Promise((resolve, reject) => {
         $.ajax({
           url: $("[name=check_duplicative_url]").val(),
+          global: false,
           contentType: "application/json;charset=utf-8",
           type: "post",
           data: JSON.stringify({ material: stem, itemId: data.data.id }),
@@ -128,13 +130,17 @@ export default {
           }
         }).done(function (res) {
           resolve(res);
-        });
+        }).fail(reject);
       });
     },
     getData(data) {
+      if (this.isDisable) {
+        return;
+      }
       const that = this
       that.isDisable = true;
-      this.getRepeatStem(data)
+      return Promise.resolve()
+        .then(() => this.getRepeatStem(data))
         .then((res) => {
           if (res) {
             this.$confirm({
@@ -158,9 +164,35 @@ export default {
             that.createdItemQuestion(data)
           }
         })
-        .catch((res) => {
-          console.log(res);
+        .catch((xhr) => {
+          this.handleSaveError(xhr);
         });
+    },
+    handleSaveError(xhr) {
+      this.isDisable = false;
+      // These requests suppress global AJAX errors, so retain its login recovery.
+      if (xhr && xhr.status === 401) {
+        loginAgain();
+        return;
+      }
+      let response = xhr && xhr.responseJSON;
+      if (!response && xhr && xhr.responseText) {
+        try {
+          response = JSON.parse(xhr.responseText);
+        } catch (error) {
+          response = null;
+        }
+      }
+      const code = response && response.error && response.error.code;
+      if (code === 4030102) {
+        window.location.href = '/login';
+        return;
+      }
+      if (code === 11 || code === 4040101) {
+        loginAgain();
+        return;
+      }
+      this.$message.error(Translator.trans("created.question.save.failed"));
     },
     createdItemQuestion(data) {
       let submission = data.isAgain ? "continue" : "";
@@ -173,6 +205,7 @@ export default {
           mode === "create"
             ? $("[name=create_url]").val()
             : $("[name=update_url]").val(),
+        global: false,
         contentType: "application/json;charset=utf-8",
         type: "post",
         data: JSON.stringify(data),
@@ -182,11 +215,15 @@ export default {
             $("meta[name=csrf-token]").attr("content")
           )
         }
-      }).done(function (resp) {
-        if (resp.goto) {
+      }).done((resp) => {
+        if (resp && typeof resp.goto === "string" && resp.goto) {
           window.location.href = resp.goto;
+        } else {
+          this.handleSaveError();
         }
-      })
+      }).fail((xhr) => {
+        this.handleSaveError(xhr);
+      });
     },
     forceRemoveModalDom() {
       const modal = $(".js-repeat-stem-text").closest(".ant-modal-root");

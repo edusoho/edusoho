@@ -1,10 +1,11 @@
 <template>
-  <div class="info-buy">
+  <div class="info-buy" :class="{ 'info-buy--error': actionState.status === 'error' }">
     <closedFixed v-if="goods.product.target.status == 'closed'" :isJoin="false" :title="goods.type == 'classroom' ? $t('closed.classroomTitle') : $t('closed.courseTitle')" />
     <van-action-sheet
       v-model="isShowForm"
       class="minHeight50"
       :title="userInfoCollectForm.formTitle"
+      :closeable="!!userInfoCollectForm.allowSkip"
       :close-on-click-overlay="false"
       :safe-area-inset-bottom="true"
     >
@@ -26,7 +27,9 @@
       </template>
     </div>
 
-    <div class="info-buy__btn" :class="classDisabled" @click="handleJoin">
+    <e-loading-state v-if="actionState.status !== 'ready'" class="goods-action-feedback"
+      layout="action" v-bind="actionState" @retry="$emit('retry-action')" />
+    <div v-else-if="!hideJoinButton" class="info-buy__btn" :class="classDisabled" @click="handleJoin">
       {{ buyStatus }}
     </div>
 
@@ -60,6 +63,7 @@
 </template>
 
 <script>
+import ELoadingState from '&/components/e-loading-state/e-loading-state.vue';
 import Api from '@/api';
 import { mapActions, mapMutations, mapState } from 'vuex';
 import { Toast } from 'vant';
@@ -71,6 +75,7 @@ import closedFixed from '@/components/closed-fixed.vue'
 
 export default {
   components: {
+    ELoadingState,
     infoCollection,
     closedFixed
   },
@@ -87,6 +92,14 @@ export default {
     currentSku: {
       type: Object,
       default: () => {},
+    },
+    actionState: {
+      type: Object,
+      default: () => ({ status: 'ready' }),
+    },
+    hideJoinButton: {
+      type: Boolean,
+      default: false,
     },
   },
   data() {
@@ -379,8 +392,7 @@ export default {
       });
       this.getParamsList();
       this.getInfoCollectionEvent(this.paramsList).then(res => {
-        console.log(Object.keys(res).length);
-        if (Object.keys(res).length) {
+        if (Object.keys(res).length && !res.isSubmited) {
           this.userInfoCollect = res;
           this.getInfoCollectionForm(res.id).then(res => {
             this.isShowForm = true;
@@ -388,6 +400,7 @@ export default {
           });
           return;
         }
+        Toast.clear();
         this.freeJoin();
       });
     },
@@ -467,3 +480,14 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+.info-buy--error {
+  min-height: 44px;
+}
+.goods-action-feedback {
+  flex: 1;
+  min-width: 0;
+  --loading-state-action-height: 12.8vw;
+}
+</style>

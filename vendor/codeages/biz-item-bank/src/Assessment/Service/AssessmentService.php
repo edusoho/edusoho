@@ -62,6 +62,8 @@ interface AssessmentService
 
     public function modifyAssessmentsAndSectionsWithToDeleteSectionItems(array $toDeleteSectionItems);
 
+    public function deleteAssessmentQuestions(array $sectionItems, array $questionIds);
+
     public function getAssessmentSnapshotBySnapshotAssessmentId($snapshotAssessmentId);
 
     public function isEmptyAssessment($assessmentId);

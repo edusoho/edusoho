@@ -3,6 +3,8 @@
 namespace AppBundle\Controller\AdminV2\Operating;
 
 use AppBundle\Controller\AdminV2\BaseController;
+use Biz\Registration\LangText;
+use Biz\Registration\Service\RegistrationTypeConfigService;
 use Biz\System\Service\SettingService;
 use Biz\Theme\Service\ThemeService;
 use Symfony\Component\Finder\Finder;
@@ -57,6 +59,7 @@ class ThemeController extends BaseController
         }
         $this->getThemeService()->resetCurrentConfig();
         $themeConfig = $this->getThemeService()->getCurrentThemeConfig();
+        $themeConfig = $this->prepareRegistrationBlocks($themeConfig, $uri, $request->getLocale());
 
         return $this->render(
             'admin-v2/operating/theme/edit.html.twig',
@@ -76,6 +79,7 @@ class ThemeController extends BaseController
 
         $this->getThemeService()->resetConfig();
         $themeConfig = $this->getThemeService()->getCurrentThemeConfig();
+        $themeConfig = $this->prepareRegistrationBlocks($themeConfig, $uri, $request->getLocale());
 
         return $this->render(
             'admin-v2/operating/theme/edit.html.twig',
@@ -176,6 +180,48 @@ class ThemeController extends BaseController
         );
     }
 
+    private function prepareRegistrationBlocks(array $themeConfig, $uri, $locale)
+    {
+        if ('jianmo' !== $uri) {
+            return $themeConfig;
+        }
+
+        $availableBlocks = [];
+        if ($this->getRegistrationTypeConfigService()->isModuleEnabled()) {
+            foreach ($this->getRegistrationTypeConfigService()->findTypes(true) as $type) {
+                $id = 'registration-type-'.$type['typeCode'];
+                $availableBlocks[$id] = [
+                    'id' => $id,
+                    'code' => 'registration-type',
+                    'typeCode' => $type['typeCode'],
+                    'defaultTitle' => LangText::get($type['name'], $locale),
+                ];
+            }
+        }
+
+        // Replace selected blocks in place so type renames do not reset the homepage order.
+        $selectedBlocks = [];
+        foreach ($themeConfig['config']['blocks']['left'] ?? [] as $block) {
+            if ('registration-type' !== ($block['code'] ?? '')) {
+                $selectedBlocks[] = $block;
+                continue;
+            }
+
+            if (isset($availableBlocks[$block['id'] ?? ''])
+                && $availableBlocks[$block['id']]['typeCode'] === ($block['typeCode'] ?? '')) {
+                $selectedBlocks[] = $availableBlocks[$block['id']];
+            }
+        }
+        $themeConfig['config']['blocks']['left'] = $selectedBlocks;
+
+        $allBlocks = array_values(array_filter($themeConfig['allConfig']['blocks']['left'] ?? [], function ($block) {
+            return 'registration-type' !== ($block['code'] ?? '');
+        }));
+        $themeConfig['allConfig']['blocks']['left'] = array_merge($allBlocks, array_values($availableBlocks));
+
+        return $themeConfig;
+    }
+
     /**
      * @return SettingService
      */
@@ -190,5 +236,13 @@ class ThemeController extends BaseController
     protected function getThemeService()
     {
         return $this->createService('Theme:ThemeService');
+    }
+
+    /**
+     * @return RegistrationTypeConfigService
+     */
+    private function getRegistrationTypeConfigService()
+    {
+        return $this->createService('Registration:RegistrationTypeConfigService');
     }
 }

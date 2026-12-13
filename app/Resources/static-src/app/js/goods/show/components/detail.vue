@@ -40,7 +40,7 @@
                 </a>
 
                 <!-- 价格 -->
-                <div v-if="goods.discount && currentSku.price != 0 && currentSku.hidePrice != 1" class="detail-right__price">
+                <div v-if="hasValidSku && goods.discount && currentSku.price != 0 && currentSku.hidePrice != 1" class="detail-right__price">
                     <!-- 优惠活动 -->
                     <div class="detail-right__price__activities">该商品享受“{{ goods.discount.name }}”打折促销活动，<span id="discount-endtime-countdown">{{ discountCountDown }}</span>后结束，请尽快购买！</div>
                     <div class="detail-right__price__num">
@@ -51,7 +51,7 @@
                         <s v-if="currentSku.priceObj.currency === 'coin'">价格: {{ currentSku.priceObj.coinAmount }}<span class="detail-right__price__unit">{{ currentSku.priceObj.coinName }}</span></s>
                     </div>
                 </div>
-                <div v-if="(!goods.discount || currentSku.price == 0) && currentSku.hidePrice != 1" class="detail-right__price">
+                <div v-if="hasValidSku && (!goods.discount || currentSku.price == 0) && currentSku.hidePrice != 1" class="detail-right__price">
                     <!-- 优惠活动 -->
                     <!--                <div class="detail-right__price__activities">该商品享受“某某某某某某某某某某某某”打折促销活动，24：00：00后结束，请尽快购买！</div>-->
                     <div class="detail-right__price__free" v-if="currentSku.displayPrice == 0">
@@ -75,7 +75,7 @@
                 </div>
 
                 <!-- 学习有效期 -->
-                <div class="detail-right__validity validity clearfix">
+                <div v-if="hasValidSku" class="detail-right__validity validity clearfix">
                     <span class="validity-title pull-left">{{ 'goods.show_page.components.expiry_mode'|trans }}</span>
                     <span class="validity-content pull-left">
     <!--                    {{ buyableModes[currentSku.usageMode] }}-->
@@ -87,7 +87,7 @@
                 </div>
 
                 <!-- 承诺服务 -->
-                <div class="detail-right__promise promise clearfix" v-if="currentSku.services && currentSku.services.length > 0">
+                <div class="detail-right__promise promise clearfix" v-if="hasValidSku && currentSku.services && currentSku.services.length > 0">
                     <div class="promise-title pull-left">{{ 'goods.show_page.components.services'|trans }}</div>
                     <div class="promise-content pull-left">
                 <span class="promise-content__item" v-for="(item, index) in currentSku.services" :key="index">
@@ -99,7 +99,7 @@
             </div>
 
             <!-- 立即购买 -->
-            <buy-sku :sku="currentSku" :btn-class="goods.product.target.status == 'closed' ? `product-detail__btn ${buySkuClass}` : 'product-detail__btn'" :is-user-login="isUserLogin" :goods="goods" :vip-enabled="vipEnabled"></buy-sku>
+            <buy-sku v-if="hasValidSku" :sku="currentSku" :btn-class="goods.product.target.status == 'closed' ? `product-detail__btn ${buySkuClass}` : 'product-detail__btn'" :is-user-login="isUserLogin" :goods="goods" :vip-enabled="vipEnabled"></buy-sku>
         </div>
     </div>
 </template>
@@ -125,7 +125,7 @@
             },
             currentSku: {
                 type: Object,
-                default: () => {},
+                default: () => ({}),
             },
             goodsSetting: {
                 type: [Object, Array],
@@ -207,6 +207,11 @@
                 return time;
             },
             getDrpInfo() {
+                if (!this.currentSku || !this.currentSku.targetId) {
+                    this.drpInfo = [];
+                    return;
+                }
+
                 axios.get(`/drp_info/${this.currentSku.targetId}/${this.goods.type}`).then(res => {
                         this.drpInfo = res.data;
                     });
@@ -268,6 +273,9 @@
             }
         },
         computed: {
+            hasValidSku() {
+                return Boolean(this.currentSku && this.currentSku.targetId);
+            },
             buySkuClass() {
                 if(this.goods.type == 'course') {
                     return 'js-handleLearnOnMessage'

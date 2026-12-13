@@ -12,7 +12,7 @@ class OpenCourseFilter extends Filter
         'id', 'title', 'subtitle', 'status', 'type', 'lessonNum', 'categoryId', 'tags',
         'smallPicture', 'middlePicture', 'largePicture', 'about', 'teachers', 'studentNum',
         'hitNum', 'likeNum', 'postNum', 'user', 'parentId', 'locked', 'recommended',
-        'recommendedSeq', 'recommendedTime', 'createdTime', 'updatedTime', 'orgId', 'orgCode', 'liveStatus', 'lesson',
+        'recommendedSeq', 'recommendedTime', 'createdTime', 'updatedTime', 'orgId', 'orgCode', 'liveStatus', 'lesson', 'lessons',
     ];
 
     protected function publicFields(&$data)

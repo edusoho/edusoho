@@ -707,11 +707,11 @@ $common-padding: 35;
 	}
 
 	.ibs-submit-footer {
-		position: fixed;
-		bottom: vw(-60);
+		bottom: vw(0);
 		height: vw(55);
 		padding: vw(6) vw(10);
 		background-color: #fff;
+    transform: translateY(50%);
 
 		.ibs-submit-footer-btn {
 			height: vw(40);

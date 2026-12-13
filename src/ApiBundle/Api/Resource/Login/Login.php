@@ -7,6 +7,7 @@ use ApiBundle\Api\Annotation\ResponseFilter;
 use ApiBundle\Api\ApiRequest;
 use ApiBundle\Api\Resource\AbstractResource;
 use AppBundle\Common\ArrayToolkit;
+use AppBundle\Common\AppVersionLimitToolkit;
 use AppBundle\Common\DeviceToolkit;
 use AppBundle\Common\MathToolkit;
 use AppBundle\Common\PasswordGenerateToolkit;
@@ -53,6 +54,8 @@ class Login extends AbstractResource
         if (!in_array($loginType, $this->supportLoginTypes)) {
             throw CommonException::NOTFOUND_METHOD();
         }
+
+        $this->checkAppVersionLimit($request);
 
         $method = "loginBy${loginType}";
 
@@ -117,6 +120,9 @@ class Login extends AbstractResource
         // 按手机号获取用户，没有就注册
         $user = $this->getUserService()->getUserByVerifiedMobile($mobile);
         if (empty($user)) {
+            if (!$request->request->get('allowNotExistMobile', 1)) {
+                throw UserException::MOBILE_NOT_FOUND();
+            }
             $this->checkMobileRegisterSetting();
             $user = $this->createUser($clientIp, $client, $mobile, $request);
             $this->sendRegisterSms($mobile, $user['id'], $user['nickname'], $user['realPassword']);
@@ -245,6 +251,14 @@ class Login extends AbstractResource
         }
 
         return 'app' == $client ? DeviceToolkit::getMobileDeviceType($userAgent) : $client;
+    }
+
+    private function checkAppVersionLimit(ApiRequest $request)
+    {
+        $userAgent = empty($request->headers) ? '' : $request->headers->get('User-Agent');
+        if (AppVersionLimitToolkit::shouldLimit($userAgent)) {
+            throw CommonException::APP_VERSION_TOO_LOW();
+        }
     }
 
     private function checkMobileRegisterSetting()

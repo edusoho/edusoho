@@ -9,6 +9,8 @@ use Symfony\Component\Translation\Exception\NotFoundResourceException;
 
 abstract class ImgBuilder
 {
+    const CONTENT_FORMAT_TAG_PATTERN = '/(<br\s*\/?>|<\/?(?:small|medium)>)/i';
+
     protected $fontName = 'SourceHanSerifCNBold.otf';
     protected $biz;
     protected $certificateDir;
@@ -93,7 +95,8 @@ abstract class ImgBuilder
 
         $this->image = $this->compressImg($this->PERCENT);
         $fileUri = $this->saveImageFile();
-        imagejpeg($this->image, $fileUri);
+        // 文件扩展名及现有下载响应均声明 PNG，编码必须与其一致。
+        imagepng($this->image, $fileUri);
         imagedestroy($this->image);
 
         return $fileUri;
@@ -297,6 +300,107 @@ abstract class ImgBuilder
         $contents = explode('&\n&', $nstr);
 
         return array_filter($contents);
+    }
+
+    protected function drawCertificateContent(Certificate $certificate, $x, $y, $length)
+    {
+        $lines = $this->getCertificateContentLines($certificate->getCertificateContentTemplate(), $length, $certificate->getCertificateContentVariables());
+        $previousScale = 0;
+        foreach ($lines as $line) {
+            $lineScale = empty($line) ? 1 : max(array_column($line, 'scale'));
+            if ($previousScale) {
+                $y += 112 * max($previousScale, $lineScale);
+            }
+            $offsetX = 0;
+            foreach ($line as $part) {
+                $fontSize = 0.5 * $this->defaultFontSize * $part['scale'];
+                $this->imageTtfText([
+                    'x' => $x + $offsetX,
+                    'y' => $y,
+                    'fontSize' => $fontSize,
+                    'color' => 51,
+                    'fontWeight' => 1,
+                    'txt' => $part['text'],
+                ]);
+                $box = imagettfbbox($this->_px2pt($fontSize), 0, $this->fontPath, $part['text']);
+                $offsetX += $box[2];
+            }
+            $previousScale = $lineScale;
+        }
+    }
+
+    public static function stripContentFormatting($text)
+    {
+        $text = str_replace(["\r", "\n"], '', $text);
+        // Removing one tag can join fragments into another tag.
+        do {
+            $text = preg_replace(self::CONTENT_FORMAT_TAG_PATTERN, '', $text, -1, $removed);
+        } while ($removed > 0);
+
+        return $text;
+    }
+
+    protected function getCertificateContentLines($content, $length, array $variables = [])
+    {
+        // Preserve legacy textarea behavior: only explicit <br> tags force a new line.
+        $content = str_replace(["\r", "\n"], '', $content);
+        $variables = str_replace(["\r", "\n"], '', $variables);
+        // Only these attribute-free tags are formatting; everything else stays literal image text.
+        if (!preg_match(self::CONTENT_FORMAT_TAG_PATTERN, $content)) {
+            return array_map(function ($line) {
+                return [['text' => $line, 'scale' => 1]];
+            }, $this->processContentSegmentation(strtr($content, $variables), $length));
+        }
+
+        $tokens = preg_split(self::CONTENT_FORMAT_TAG_PATTERN, $content, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
+        $lines = [[['text' => '        ', 'scale' => 1]]];
+        $line = 0;
+        $usedWidth = 400;
+        $smallDepth = 0;
+        $mediumDepth = 0;
+        foreach ($tokens as $token) {
+            if (preg_match('/^<br\s*\/?>$/i', $token)) {
+                $lines[++$line] = [];
+                $usedWidth = 0;
+                continue;
+            }
+            if (0 === strcasecmp($token, '<small>')) {
+                ++$smallDepth;
+                continue;
+            }
+            if (0 === strcasecmp($token, '</small>')) {
+                $smallDepth = max(0, $smallDepth - 1);
+                continue;
+            }
+            if (0 === strcasecmp($token, '<medium>')) {
+                ++$mediumDepth;
+                continue;
+            }
+            if (0 === strcasecmp($token, '</medium>')) {
+                $mediumDepth = max(0, $mediumDepth - 1);
+                continue;
+            }
+
+            // Expand text only after identifying the template's formatting tags.
+            $text = strtr($token, $variables);
+            $scale = $smallDepth ? 0.6 : ($mediumDepth ? 0.8 : 1);
+            foreach (preg_split('//u', $text, -1, PREG_SPLIT_NO_EMPTY) as $character) {
+                $width = (strlen($character) > 1 ? 2 : 1) * 100 * $scale;
+                if ($usedWidth + $width > $length * 100) {
+                    $lines[++$line] = [];
+                    $usedWidth = 0;
+                }
+                $last = count($lines[$line]) - 1;
+                if ($last < 0 || $lines[$line][$last]['scale'] !== $scale) {
+                    $lines[$line][] = ['text' => '', 'scale' => $scale];
+                    ++$last;
+                }
+                $lines[$line][$last]['text'] .= $character;
+                $usedWidth += $width;
+            }
+        }
+
+        return $lines;
     }
 
     protected function buildQrCode($url)

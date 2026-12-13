@@ -17,18 +17,48 @@ define(function(require, exports, module) {
     require('jquery.form');
 
 	exports.run = function() {
-		var $form = $("#content-form"),
-            $modal = $form.parents('.modal');
-        $form.data('uploading', false);
+      var $form = $('#content-form'),
+          $modal = $form.parents('.modal'),
+          editorLoadRetries = 200;
 
-        var validator = _initValidator($form, $modal);
-        var editor = _initEditorFields($form, validator);
-        _initTagsField();
-        _initDatetimeFields($form);
-        _changeEditor(editor);
+      if (!$form.length || $form.data('editorInitializing')) {
+          return;
+      }
 
-        $('[data-toggle="tooltip"]').popover();
-	};
+      $form.data('editorInitializing', true);
+
+      function initializeWhenReady() {
+          // 弹框内容已经被替换时，停止初始化旧表单。
+          if (!$.contains(document.documentElement, $form[0])) {
+              return;
+          }
+
+          if (!window.CKEDITOR ||
+              typeof window.CKEDITOR.replace !== 'function') {
+              if (editorLoadRetries-- > 0) {
+                  setTimeout(initializeWhenReady, 50);
+              } else {
+                  $form.removeData('editorInitializing');
+                  console.error('CKEditor failed to load within 10 seconds.');
+              }
+
+              return;
+          }
+
+          $form.data('uploading', false);
+
+          var validator = _initValidator($form, $modal);
+          var editor = _initEditorFields($form, validator);
+
+          _initTagsField();
+          _initDatetimeFields($form);
+          _changeEditor(editor);
+
+          $('[data-toggle="tooltip"]').popover();
+      }
+
+      initializeWhenReady();
+  };
 
     function _changeEditor(editor)
     {

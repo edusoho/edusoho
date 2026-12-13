@@ -1,5 +1,11 @@
 export default [
   {
+    name: 'createDrpLoginTicket',
+    url: '/plugins/drp/login_tickets',
+    method: 'POST',
+    disableLoading: true,
+  },
+  {
     // 获取当前登录用户代理商绑定信息
     name: 'getAgencyBindRelation',
     url: '/plugins/drp/me/agency_bind_relations',

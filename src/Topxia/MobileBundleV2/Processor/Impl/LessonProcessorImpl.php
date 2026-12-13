@@ -5,6 +5,7 @@ namespace Topxia\MobileBundleV2\Processor\Impl;
 use AppBundle\Common\ArrayToolkit;
 use AppBundle\Common\FileToolkit;
 use AppBundle\Component\MediaParser\ParserProxy;
+use Biz\Accessor\AccessorInterface;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -16,62 +17,55 @@ class LessonProcessorImpl extends BaseProcessor implements LessonProcessor
 {
     public function getVideoMediaUrl()
     {
-        $courseId = $this->request->get('courseId');
-        $lessonId = $this->request->get('lessonId');
+        $courseId = filter_var($this->getParam('courseId'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $lessonId = filter_var($this->getParam('lessonId'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
-        if (empty($courseId)) {
+        if (!$courseId || !$lessonId) {
             return $this->createErrorResponse('not_courseId', '课程信息不存在！');
         }
 
-        $user = $this->controller->getUserByToken($this->request);
-        $lesson = $this->controller->getCourseService()->getCourseLesson($courseId, $lessonId);
-
-        if (empty($lesson)) {
+        $user = $this->getAuthenticatedUser();
+        $task = $this->getTaskService()->getTask($lessonId);
+        if (empty($task) || $task['courseId'] != $courseId) {
             return $this->createErrorResponse('not_courseId', '课时信息不存在！');
         }
 
-        if (1 == $lesson['free']) {
-            if ($user->isLogin()) {
-                if ($this->controller->getCourseMemberService()->isCourseStudent($courseId, $user['id'])) {
-                    $this->controller->getCourseService()->startLearnLesson($courseId, $lessonId);
-                }
-            }
-
-            $lesson = $this->coverLesson($lesson);
-
-            if ('self' == $lesson['mediaSource']) {
-                $response = $this->curlRequest('GET', $lesson['mediaUri'], null);
-
-                return new Response($response);
-            }
-
-            return $lesson['mediaUri'];
+        $course = $this->getCourseService()->getCourse($task['courseId']);
+        $activity = $this->getActivityService()->getActivity($task['activityId']);
+        if (empty($course) || empty($activity) || $activity['fromCourseId'] != $course['id']) {
+            return $this->createErrorResponse('not_courseId', '课时信息不存在！');
         }
 
-        if (!$user->isLogin()) {
-            return $this->createErrorResponse('not_login', '您尚未登录，不能查看该课时');
+        $access = $this->getLessonAccess($course, $task, $user, true);
+        if (!$access) {
+            return $this->createErrorResponse($user ? 'not_student' : 'not_login', '无权访问该课时！');
         }
 
-        $this->controller->getCourseService()->startLearnLesson($courseId, $lessonId);
-        $member = $this->controller->getCourseMemberService()->getCourseMember($courseId, $user['id']);
-        $member = $this->previewAsMember($member, $courseId, $user);
+        $lessons = $this->getCourseService()->convertTasks([$task], $course);
+        if (empty($lessons)) {
+            return $this->createErrorResponse('not_courseId', '课时信息不存在！');
+        }
+        $lesson = reset($lessons);
 
-        if ($member && in_array($member['role'], ['teacher', 'student'])) {
-            $lesson = $this->coverLesson($lesson);
-
-            if ('self' == $lesson['mediaSource']) {
-                $response = $this->curlRequest('GET', $lesson['mediaUri'], null);
-
-                return new Response($response);
-            }
-
-            return $lesson['mediaUri'];
+        if ('learn' === $access) {
+            $this->getTaskService()->startTask($task['id']);
         }
 
         if ('self' == $lesson['mediaSource']) {
-            $response = $this->curlRequest('GET', $lesson['mediaUri'], null);
+            $file = $this->getUploadFileService()->getFile($lesson['mediaId']);
+            if (!empty($file) && 'local' === $file['storage']) {
+                // A public free lesson can stream locally without a mobile login token.
+                return $this->createLocalMediaResponse($file);
+            }
+        }
 
-            return new Response($response);
+        $lesson = $this->coverLesson($lesson);
+        if (isset($lesson['error'])) {
+            return $lesson;
+        }
+
+        if ('self' == $lesson['mediaSource']) {
+            return new Response($this->curlRequest('GET', $lesson['mediaUri'], null));
         }
 
         return $lesson['mediaUri'];
@@ -79,16 +73,39 @@ class LessonProcessorImpl extends BaseProcessor implements LessonProcessor
 
     public function getLessonMaterial()
     {
-        $lessonId = $this->getParam('lessonId');
+        $user = $this->getAuthenticatedUser();
+        if (!$user) {
+            return $this->createErrorResponse('not_login', '您尚未登录！');
+        }
+
+        // This legacy parameter is the activity ID stored in course_material_v8.
+        $lessonId = filter_var($this->getParam('lessonId'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $activity = $lessonId ? $this->getActivityService()->getActivity($lessonId) : null;
+        if (empty($activity)) {
+            return $this->createErrorResponse('not_courseId', '课时信息不存在！');
+        }
+
+        $task = $this->getTaskService()->getTaskByCourseIdAndActivityId($activity['fromCourseId'], $activity['id']);
+        $course = $this->getCourseService()->getCourse($activity['fromCourseId']);
+        if (empty($task) || empty($course) || $task['courseId'] != $course['id'] || $task['activityId'] != $activity['id']) {
+            return $this->createErrorResponse('not_courseId', '课时信息不存在！');
+        }
+
+        // Course materials have no public flag; a free media preview does not grant access.
+        if (!$this->getLessonAccess($course, $task, $user)) {
+            return $this->createErrorResponse('not_student', '无权访问该课时资料！');
+        }
+
         $start = (int) $this->getParam('start', 0);
         $limit = (int) $this->getParam('limit', 10);
         $lessonMaterials = $this->controller->getMaterialService()->searchMaterials(
             [
-                'lessonId' => $lessonId,
+                'courseId' => $course['id'],
+                'lessonId' => $activity['id'],
                 'source' => 'coursematerial',
                 'type' => 'course',
             ],
-            ['createdTime', 'DESC'],
+            ['createdTime' => 'DESC'],
             0,
             1000
         );
@@ -113,7 +130,7 @@ class LessonProcessorImpl extends BaseProcessor implements LessonProcessor
         return array_map(function ($lessonMaterial) use ($newFiles) {
             $lessonMaterial['createdTime'] = date('c', $lessonMaterial['createdTime']);
             $field = $lessonMaterial['fileId'];
-            $lessonMaterial['fileMime'] = $newFiles[$field]['type'];
+            $lessonMaterial['fileMime'] = isset($newFiles[$field]) ? $newFiles[$field]['type'] : '';
 
             return $lessonMaterial;
         }, $lessonMaterials);
@@ -262,6 +279,7 @@ class LessonProcessorImpl extends BaseProcessor implements LessonProcessor
         $files = ArrayToolkit::index($this->getUploadFileService()->findFilesByIds($fileIds), 'id');
         $files = array_map(function ($file) {
             $file['convertParams'] = null; //过滤convertParams防止移动端报错
+
             return $file;
         }, $files);
 
@@ -587,7 +605,7 @@ class LessonProcessorImpl extends BaseProcessor implements LessonProcessor
             }
         } else {
             $proxy = new ParserProxy();
-            $lesson = $proxy->prepareMediaUriForMobile($lesson, $this->getSchema());
+            $lesson = $proxy->prepareMediaUriForMobile($lesson, $this->getScheme());
         }
 
         return $lesson;
@@ -595,16 +613,57 @@ class LessonProcessorImpl extends BaseProcessor implements LessonProcessor
 
     public function getLocalVideo()
     {
-        $fileId = $this->getParam('targetId');
-        $user = $this->controller->getuserByToken($this->request);
+        $user = $this->getAuthenticatedUser();
 
-        if (!$user->isLogin()) {
+        if (!$user) {
             return $this->createErrorResponse('not_login', '您尚未登录！');
         }
 
-        $file = $this->getUploadFileService()->getFile($fileId);
+        $fileId = filter_var($this->getParam('targetId'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $file = $fileId ? $this->getUploadFileService()->getFile($fileId) : null;
+        if (empty($file) || 'local' !== $file['storage'] || !in_array($file['type'], ['video', 'audio'], true)) {
+            return $this->createErrorResponse('error', '视频文件不存在!');
+        }
 
-        if (empty($file)) {
+        // targetId on an upload is a course set, not proof of access to this file.
+        $materials = $this->getMaterialService()->searchMaterials(
+            ['fileId' => $file['id'], 'source' => 'courseactivity', 'type' => 'course'],
+            ['id' => 'ASC'],
+            0,
+            PHP_INT_MAX
+        );
+        if (empty($materials)) {
+            return $this->createErrorResponse('not_student', '无权访问该视频！');
+        }
+
+        $activities = ArrayToolkit::index($this->getActivityService()->findActivities(ArrayToolkit::column($materials, 'lessonId'), true), 'id');
+        foreach ($materials as $material) {
+            $activity = isset($activities[$material['lessonId']]) ? $activities[$material['lessonId']] : null;
+            if (empty($activity) || $activity['fromCourseId'] != $material['courseId']
+                || !in_array($activity['mediaType'], ['video', 'audio'], true)
+                || !isset($activity['ext']['mediaId'])
+                || ('video' === $activity['mediaType'] && (!isset($activity['ext']['mediaSource']) || 'self' !== $activity['ext']['mediaSource']))
+                || $activity['ext']['mediaId'] != $file['id']) {
+                continue;
+            }
+
+            $task = $this->getTaskService()->getTaskByCourseIdAndActivityId($activity['fromCourseId'], $activity['id']);
+            $course = $this->getCourseService()->getCourse($activity['fromCourseId']);
+            if (empty($task) || empty($course) || $task['courseId'] != $course['id'] || $task['activityId'] != $activity['id']) {
+                continue;
+            }
+
+            if ($this->getLessonAccess($course, $task, $user, true)) {
+                return $this->createLocalMediaResponse($file);
+            }
+        }
+
+        return $this->createErrorResponse('not_student', '无权访问该视频！');
+    }
+
+    private function createLocalMediaResponse($file)
+    {
+        if ('local' !== $file['storage'] || !in_array($file['type'], ['video', 'audio'], true)) {
             return $this->createErrorResponse('error', '视频文件不存在!');
         }
 
@@ -617,6 +676,67 @@ class LessonProcessorImpl extends BaseProcessor implements LessonProcessor
         }
 
         return $response;
+    }
+
+    private function getLessonAccess($course, $task, $user, $allowFree = false)
+    {
+        try {
+            if ($user && $this->getCourseService()->hasCourseManagerRole($course['id'])) {
+                return 'manage';
+            }
+
+            if ('published' !== $task['status'] || empty($course['canLearn'])) {
+                return false;
+            }
+
+            $courseSet = $this->controller->getCourseSetService()->getCourseSet($course['courseSetId']);
+            if (empty($courseSet) || empty($courseSet['canLearn'])) {
+                return false;
+            }
+
+            if ($user && $this->canLearnLesson($course, $task, $user)) {
+                return 'learn';
+            }
+
+            if ($allowFree && !empty($task['isFree']) && 'published' === $course['status']
+                && in_array($courseSet['status'], ['published', 'unpublished'], true)
+                && ($user || $this->getSettingService()->node('course.allowAnonymousPreview', 1))) {
+                return 'preview';
+            }
+        } catch (\Exception $e) {
+            // A failed permission check must never fall through to media or file output.
+            return false;
+        }
+
+        return false;
+    }
+
+    private function canLearnLesson($course, $task, $user)
+    {
+        $member = $this->getCourseMemberService()->getCourseMember($course['id'], $user['id']);
+        if (empty($member) || 'student' !== $member['role'] || !empty($member['locked'])) {
+            return false;
+        }
+
+        $access = $this->getCourseService()->canLearnCourse($course['id']);
+        if (AccessorInterface::SUCCESS !== $access['code'] || !$this->getCourseMemberService()->isMemberNonExpired($course, $member)) {
+            return false;
+        }
+
+        if ('classroom' === $member['joinedType'] && !empty($member['classroomId'])) {
+            $classroomService = $this->controller->getService('Classroom:ClassroomService');
+            $classroomMember = $classroomService->getClassroomMember($member['classroomId'], $user['id']);
+            if (empty($classroomMember) || !empty($classroomMember['locked'])) {
+                return false;
+            }
+
+            $access = $classroomService->canLearnClassroom($member['classroomId']);
+            if (AccessorInterface::SUCCESS !== $access['code']) {
+                return false;
+            }
+        }
+
+        return $this->getTaskService()->canLearnTask($task['id']);
     }
 
     private function getPPTLesson($lesson)

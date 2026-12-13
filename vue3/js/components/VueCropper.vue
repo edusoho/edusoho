@@ -1,6 +1,6 @@
 <template>
-  <div class="cropper-container" style="width: 400px; height: 400px;">
-    <img class="mt-20 w-400 h-400" id="cropper-image" :src="src"/>
+  <div class="cropper-container" :style="{ width: width + 'px', height: height + 'px' }">
+    <img class="mt-20 w-full h-full" id="cropper-image" :src="src"/>
   </div>
 </template>
 
@@ -15,6 +15,14 @@ const props = defineProps({
     required: true
   },
   aspectRatio: {
+    type: Number,
+    required: true
+  },
+  width: {
+    type: Number,
+    required: true
+  },
+  height: {
     type: Number,
     required: true
   }

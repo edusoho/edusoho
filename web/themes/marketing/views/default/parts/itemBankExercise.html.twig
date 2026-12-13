@@ -1,0 +1,116 @@
+{# {% set exercises = data('ItemBankExercises',{count:4, orderBy:'studentNum', categoryId: 0}) %} #}
+{# <pre>{{ dump(exercises) }}</pre> #}
+{# orderBy 有 3 个值： #}
+{# * createdTime： 最新 #}
+{# * studentNum： 最热 #}
+{# * recommendedSeq： 推荐 #}
+
+{# 自定义 #}
+{# {% set exercises = data('ItemBankExercises', {ids: [1,2,3]}) %} #}
+{# <pre>{{ dump(exercises) }}</pre> #}
+
+{% set categories = config.displayCategory|default(false) ? data('ItemBankExerciseCategoriesByIds', {'ids': config.categories}) : [] %}
+{% set currentCategoryId = config.displayCategory|default(false) ? currentCategoryId|default((categories ? categories[0].id : 0)) : 0 %}
+
+{% if config.displayType == '-createdTime' %}
+  {% if config.displayCategory %}
+    {% set exercises = data('ItemBankExercises',{count:5, orderBy:'createdTime', categoryId:currentCategoryId}) %}
+  {% else %}
+    {% set exercises = data('ItemBankExercises',{count:5, orderBy:'createdTime'}) %}
+  {% endif %}
+{% elseif config.displayType == '-studentNum' %}
+  {% if config.displayCategory %}
+    {% set exercises = data('ItemBankExercises',{count:5, orderBy:'studentNum', categoryId:currentCategoryId}) %}
+  {% else %}
+    {% set exercises = data('ItemBankExercises',{count:5, orderBy:'studentNum'}) %}
+  {% endif %}
+{% elseif config.displayType == '-recommendedSeq' %}
+  {% set exercises = data('ItemBankExercises',{count:5, orderBy:'recommendedSeq'}) %}
+{% elseif config.displayType == 'custom' %}
+  {% set exercises = data('ItemBankExercises', {ids:config.displayData, 'count': 5}) %}
+{% endif %}
+
+<div class="mt-content-container" id="item-bank-exercise-{{ index }}-role-container">
+  <div class="mt-content-container__header">
+    <div class="mt-name">{{ config.name }}</div>
+    {% if config.displayCategory %}
+      <div class="mt-category-tabs">
+        {% for category in categories %}
+          <a
+            class="mt-category-tabs__tab-item {% if category.id == currentCategoryId %}active{% endif %} js-item-bank-exercise-category-tab"
+            href="javascript:;"
+            data-id="{{ category.id }}"
+            data-index="{{ index }}"
+          >
+            <div class="mt-category-tabs__tab-item--name">{{ category.name }}</div>
+            <div class="mt-category-tabs__tab-item--icon">
+              <div class="mt-category-tabs__tab-item--icon__under-line"></div>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% endif %}
+    <a class="mt-more" href="{{ path('item_bank_exercise_explore') }}" target="_blank">
+      <div>更多</div>
+      <img src="{{ asset('themes/marketing/static-src/img/more-icon.svg') }}" alt="">
+    </a>
+  </div>
+  {% if config.displayCategory %}
+    <div class="mt-content-container__tabs">
+      {% for category in categories %}
+        <a class="mt-tab {% if category.id == currentCategoryId %}active{% endif %} js-item-bank-exercise-category-tab"
+           href="javascript:;"
+           data-id="{{ category.id }}"
+           data-index="{{ index }}"
+        >
+          {{ category.name }}
+        </a>
+      {% endfor %}
+    </div>
+  {% endif %}
+  <div
+    class="{% if exercises is empty %}mt-content-container__item-bank-exercise-body--empty{% else %}mt-content-container__item-bank-exercise-body{% endif %}">
+    {% if exercises is empty %}
+      <div class="mt-tip">
+        <img class="mt-tip__img" src="{{ asset('themes/marketing/static-src/img/data-empty.png') }}" alt="">
+        <div class="mt-tip__text">暂无数据</div>
+      </div>
+    {% else %}
+      <a class="mt-content-container__item-bank-exercise-body--first" href="{{ path('item_bank_exercise_show', {id: exercises[0].id}) }}" target="_blank">
+        <img class="mt-cover" src="{{ filepath(exercises[0].cover.large|default(null), 'item_bank_exercise.png') }}"
+             alt="">
+        <div class="mt-tabs">
+          {% if 'aiPersonality' in exercises[0].assessmentTypes %}
+            <img class="mt-tabs__ai-personality"
+                 src="{{ asset('themes/marketing/static-src/img/ai-personality-tab.png') }}" alt="">
+          {% endif %}
+          {% if 'random' in exercises[0].assessmentTypes %}
+            <div class="mt-tabs__random">随机卷</div>
+          {% endif %}
+        </div>
+        <div class="mt-info">
+          <div class="mt-info__title">{{ exercises[0].title }}</div>
+          <div class="mt-info__num">
+            <div class="mt-info__num--price">
+              {% if exercises[0].hidePrice != '1' %}
+                <div class="mt-sign">¥</div>
+                <div class="mt-num">{{ exercises[0].price }}</div>
+              {% endif %}
+            </div>
+            <div class="mt-info__num--student">{{ exercises[0].studentNum }} 人加入</div>
+          </div>
+        </div>
+      </a>
+      <div class="mt-content-container__item-bank-exercise-body--other">
+        {% for exercise in exercises|slice(1) %}
+          {% include 'default/widgets/item-bank-exercise-item.html.twig' with {exercise:exercise, config:config} %}
+        {% endfor %}
+      </div>
+      <div class="mt-content-container__item-bank-exercise-body--mobile">
+        {% for exercise in exercises %}
+          {% include 'default/widgets/item-bank-exercise-item.html.twig' with {exercise:exercise, config:config} %}
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</div>

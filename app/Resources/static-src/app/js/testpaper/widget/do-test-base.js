@@ -209,17 +209,19 @@ class DoTestBase
 
     $.post(url,{data:values,usedTime:this.usedTime,attachments:attachments})
       .done((response) => {
-        if (response.result) {
-          emitter.emit('finish', {data: ''});
-        }
+        const finishPromise = response.result ? emitter.emit('finish', {data: ''}) : Promise.resolve();
 
-        if (toUrl != '' || response.goto != '') {
-          window.location.href = toUrl;
-        } else if (response.goto != ''){
-          window.location.href = response.goto;
-        } else if (response.message != '') {
-          notify('error', response.message);
-        }
+        finishPromise.then(() => {
+          if (toUrl != '') {
+            window.location.href = toUrl;
+          } else if (response.goto != '') {
+            window.location.href = response.goto;
+          } else if (response.message != '') {
+            notify('error', response.message);
+          }
+        }).catch((error) => {
+          notify('error', error.message || error);
+        });
       })
       .error(function (response) {
         notify('error', response.error.message);

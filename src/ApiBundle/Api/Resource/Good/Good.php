@@ -43,7 +43,7 @@ class Good extends AbstractResource
         $goods['peopleShowNum'] = $this->getPeopleShowNum($goods);
         $goods['extensions'] = $this->collectGoodsExtensions($goods['product']);
 
-        $this->fetchSpecs($goods, $goodsEntity, $request, $this->getProductTarget($goods['product']));
+        $this->fetchSpecs($goods, $goodsEntity, $request, $this->getProductTarget($goods['product'], $goods, $request));
         if ($this->getCurrentUser()->isLogin()) {
             $goods['isFavorite'] = !empty($this->getFavoriteService()->getUserFavorite($this->getCurrentUser()->getId(), 'goods', $goods['id']));
         }
@@ -52,13 +52,15 @@ class Good extends AbstractResource
 
         if ($request->query->get('targetId')) {
             $goodsSpecs = $this->getGoodsService()->getGoodsSpecsByGoodsIdAndTargetId($goods['id'], $request->query->get('targetId'));
-            $this->getGoodsService()->hitGoodsSpecs($goodsSpecs['id']);
+            if (!empty($goodsSpecs)) {
+                $this->getGoodsService()->hitGoodsSpecs($goodsSpecs['id']);
+            }
         }
 
         return $goods;
     }
 
-    private function getProductTarget($product)
+    private function getProductTarget($product, $goods = [], ApiRequest $request = null)
     {
         $target = '';
         if ('course' == $product['targetType']) {
@@ -68,7 +70,19 @@ class Good extends AbstractResource
             $target = $this->getClassroomService()->getClassroom($product['targetId']);
         }
 
-        return !empty($target) && in_array($target['status'], ['unpublished', 'closed']) ? $target : '';
+        if (empty($target)) {
+            return '';
+        }
+
+        if (in_array($target['status'], ['unpublished', 'closed'])) {
+            return $target;
+        }
+
+        if ('draft' === $target['status'] && $request && 1 == $request->query->get('preview') && !empty($goods['canManage'])) {
+            return $target;
+        }
+
+        return '';
     }
 
     private function collectGoodsExtensions($product)
@@ -103,14 +117,9 @@ class Good extends AbstractResource
     private function fetchSpecs(&$goods, $goodsEntity, $request, $target)
     {
         $user = $this->getCurrentUser();
-        if (1 == $request->query->get('preview') && !empty($target)) {
-            $goods['specs'] = $this->getGoodsService()->findGoodsSpecsByGoodsId($goods['id']);
-        } else {
-            $goods['specs'] = $this->getGoodsService()->findPublishedGoodsSpecsByGoodsId($goods['id']);
-        }
-        if (!empty($target)) {
-            $goods['specs'] = $this->getGoodsService()->findGoodsSpecsByGoodsId($goods['id']);
-        }
+        $goods['specs'] = !empty($target)
+            ? $this->getGoodsService()->findGoodsSpecsByGoodsId($goods['id'])
+            : $this->getGoodsService()->findPublishedGoodsSpecsByGoodsId($goods['id']);
         $goods['isMember'] = false;
         foreach ($goods['specs'] as &$spec) {
             if ('course' === $goods['type']) {

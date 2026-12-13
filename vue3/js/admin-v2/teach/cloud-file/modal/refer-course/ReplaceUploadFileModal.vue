@@ -78,14 +78,14 @@ function transformCategory(res) {
   })
 }
 async function getCategories() {
-  const res = await Api.category.getCategories('course')
+  const res = await Api.category.get('course')
   categoryTreeData.value = transformCategory(res);
 }
 
 const tagId = ref();
 const tagOptions = ref([]);
 async function getTagOptions() {
-  const res = await Api.tag.getTag();
+  const res = await Api.tag.search();
   tagOptions.value = res.map(item => ({
     value: item.id,
     label: item.name,

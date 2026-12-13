@@ -110,6 +110,9 @@ class LogServiceImpl extends BaseService implements LogService
             }
 
             $data = json_encode($data, JSON_UNESCAPED_UNICODE);
+            $data = preg_replace_callback('/[\x{10000}-\x{10FFFF}]/u', function ($matches) {
+                return trim(json_encode($matches[0]), '"');
+            }, $data);
         }
 
         return $this->getLogDao()->create(

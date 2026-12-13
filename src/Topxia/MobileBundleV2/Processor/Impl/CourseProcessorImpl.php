@@ -941,6 +941,11 @@ class CourseProcessorImpl extends BaseProcessor implements CourseProcessor
 
     public function coupon()
     {
+        $user = $this->getAuthenticatedUser();
+        if (!$user) {
+            return $this->createErrorResponse('not_login', '您尚未登录！');
+        }
+
         $code = $this->getParam('code');
         $type = $this->getParam('type');
         $courseId = $this->getParam('courseId');
@@ -1223,12 +1228,22 @@ class CourseProcessorImpl extends BaseProcessor implements CourseProcessor
 
     public function getLearningCourseWithoutToken()
     {
+        $currentUser = $this->getAuthenticatedUser();
+        if (!$currentUser) {
+            return $this->createErrorResponse('not_login', '您尚未登录！');
+        }
+
         $userId = $this->getParam('userId');
 
         if (empty($userId)) {
             return $this->createErrorResponse('userId', 'userId参数错误');
         }
 
+        if (!is_scalar($userId) || (string) $currentUser['id'] !== (string) $userId) {
+            return $this->createErrorResponse('access_denied', '无权查看其他用户的学习课程');
+        }
+
+        $userId = $currentUser['id'];
         $user = $this->getUserService()->getUser($userId);
         $start = (int) $this->getParam('start', 0);
         $limit = (int) $this->getParam('limit', 10);

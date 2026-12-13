@@ -24,11 +24,16 @@ class UserCommonController extends BaseController
 {
     private $keywordType = ['verifiedMobile', 'idcard'];
 
-    public function index($fields, $conditions, $indexTwigUrl)
+    public function index($fields, $conditions, $indexTwigUrl, array $requiredConditions = [], array $viewParameters = [])
     {
         $conditions = array_merge($conditions, $fields);
         $conditions = $this->fillUserStatus($conditions);
         $conditions = $this->fillOrgCode($conditions);
+        if (!empty($conditions['keyword']) && 'truename' == $conditions['keywordType']) {
+            $conditions['userIds'] = $this->getUserService()->findUserIdsByProfileTruename($conditions['keyword']) ?: [0];
+            unset($conditions['keywordType'], $conditions['keyword']);
+        }
+        $conditions = array_merge($conditions, $requiredConditions);
 
         $userCount = $this->getUserService()->countUsers($conditions);
         $paginator = new Paginator(
@@ -94,7 +99,7 @@ class UserCommonController extends BaseController
             $wechatUser['nickname'] = urldecode($wechatUser['nickname']);
         }
 
-        return $this->render($indexTwigUrl, [
+        return $this->render($indexTwigUrl, array_merge([
             'users' => $users,
             'userCount' => $userCount,
             'canExport' => $this->getCurrentUser()->hasPermission('custom_export_permission'),
@@ -103,7 +108,7 @@ class UserCommonController extends BaseController
             'profiles' => $profiles,
             'wechatUsers' => array_column($wechatUsers, null, 'userId'),
             'showUserExport' => $this->showUserExport(),
-        ]);
+        ], $viewParameters));
     }
 
     protected function getAllRoles()
@@ -190,17 +195,19 @@ class UserCommonController extends BaseController
                 return $this->redirect($this->generateUrl($route));
             }
 
-            $user = $this->getAuthService()->register($registration);
+            $staffIds = isset($formData['associatedStaffIds']) ? (array) $formData['associatedStaffIds'] : [];
+            $roles = isset($formData['roles']) ? $formData['roles'] : [];
+            $user = $this->getStudentManagementService()->createStudentWithAssociations($registration, $staffIds, $roles);
 
             $this->get('session')->set('registed_email', $user['email']);
 
-            if (isset($formData['roles'])) {
-                $roles = $formData['roles'];
-                array_push($roles, 'ROLE_USER');
-                $this->getUserService()->changeUserRoles($user['id'], $roles);
-            }
-
             $this->getLogService()->info('user', 'add', "管理员添加新学员 {$user['nickname']} ({$user['id']})");
+
+            if ('admin_v2_my_student' === $route) {
+                return $this->createJsonResponse([
+                    'currentUserAssigned' => $this->getStudentAssociationService()->isStudentAssociatedWithStaff($user['id'], $this->getCurrentUser()->getId()),
+                ]);
+            }
 
             return $this->redirect($this->generateUrl($route));
         }
@@ -266,7 +273,7 @@ class UserCommonController extends BaseController
         }
     }
 
-    public function edit($request, $id, $route, $editTwigUrl)
+    public function edit($request, $id, $route, $editTwigUrl, $manageAssociations = false)
     {
         $user = $this->getUserService()->getUser($id);
 
@@ -275,22 +282,43 @@ class UserCommonController extends BaseController
 
         if ('POST' === $request->getMethod()) {
             $profile = $request->request->all();
+            if ($manageAssociations) {
+                $staffIds = isset($profile['associatedStaffIds']) ? (array) $profile['associatedStaffIds'] : [];
+                unset($profile['associatedStaffIds']);
+            }
 
             if (!((strlen($user['verifiedMobile']) > 0) && isset($profile['mobile']))) {
-                $this->getUserService()->updateUserProfile($user['id'], $profile, false);
+                if ($manageAssociations) {
+                    $this->getStudentManagementService()->updateStudentWithAssociations($user['id'], $profile, $staffIds);
+                } else {
+                    $this->getUserService()->updateUserProfile($user['id'], $profile, false);
+                }
             } else {
                 $this->setFlashMessage('danger', 'user.settings.profile.unable_change_bind_mobile');
+            }
+
+            if ('admin_v2_my_student' === $route) {
+                return $this->createJsonResponse([
+                    'currentUserAssigned' => $this->getStudentAssociationService()->isStudentAssociatedWithStaff($user['id'], $this->getCurrentUser()->getId()),
+                ]);
             }
 
             return $this->redirect($this->generateUrl($route));
         }
 
         $fields = $this->getFields();
+        $associatedStaff = [];
+        if ($manageAssociations) {
+            $associatedStaffIds = $this->getStudentAssociationService()->findStaffIdsByStudentId($user['id']);
+            $associatedStaff = $this->getUserService()->findUsersByIds($associatedStaffIds);
+        }
 
         return $this->render($editTwigUrl, [
             'user' => $user,
             'profile' => $profile,
             'fields' => $fields,
+            'associatedStaff' => $associatedStaff,
+            'manageAssociations' => $manageAssociations,
         ]);
     }
 
@@ -311,7 +339,7 @@ class UserCommonController extends BaseController
         ]);
     }
 
-    public function show($request, $id, $showTwigUrlOne, $showTwigUrlTwo)
+    public function show($request, $id, $showTwigUrlOne, $showTwigUrlTwo, $showAssociations = false)
     {
         $user = $this->getUserService()->getUserByUUID($id);
         if (empty($user)) {
@@ -325,11 +353,17 @@ class UserCommonController extends BaseController
         $profile['title'] = $user['title'];
 
         $fields = $this->getFields();
+        $associatedStaff = [];
+        if ($showAssociations) {
+            $associatedStaffIds = $this->getStudentAssociationService()->findStaffIdsByStudentId($user['id']);
+            $associatedStaff = $this->getUserService()->findUsersByIds($associatedStaffIds);
+        }
 
         return $this->render($showTwigUrlTwo, [
             'user' => $user,
             'profile' => $profile,
             'fields' => $fields,
+            'associatedStaff' => $associatedStaff,
         ]);
     }
 
@@ -765,6 +799,16 @@ class UserCommonController extends BaseController
     protected function getOrgService()
     {
         return $this->createService('Org:OrgService');
+    }
+
+    protected function getStudentAssociationService()
+    {
+        return $this->createService('User:StudentAssociationService');
+    }
+
+    protected function getStudentManagementService()
+    {
+        return $this->createService('User:StudentManagementService');
     }
 
     /**

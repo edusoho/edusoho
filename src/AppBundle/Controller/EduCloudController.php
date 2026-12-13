@@ -5,7 +5,6 @@ namespace AppBundle\Controller;
 use AppBundle\Common\SmsToolkit;
 use Biz\CloudPlatform\CloudAPIFactory;
 use Biz\Sms\SmsException;
-use Biz\Sms\SmsProcessor\SmsProcessorFactory;
 use Biz\SmsDefence\Service\SmsDefenceService;
 use Biz\System\Service\LogService;
 use Biz\System\Service\SettingService;
@@ -13,9 +12,11 @@ use Biz\System\SettingException;
 use Biz\User\CurrentUser;
 use Biz\User\Service\UserService;
 use Biz\User\UserException;
+use Monolog\Handler\StreamHandler;
+use Monolog\Logger;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Encoder\MessageDigestPasswordEncoder;
+use Topxia\Service\Common\ServiceKernel;
 
 class EduCloudController extends BaseController
 {
@@ -29,17 +30,6 @@ class EduCloudController extends BaseController
     public function smsSendRegistrationAction(Request $request)
     {
         $smsType = 'sms_registration';
-        if ($request->isXmlHttpRequest()) {
-            $fields = [
-                'fingerprint' => $request->get('encryptedPoint'),
-                'userAgent' => $request->headers->get('user-agent'),
-                'ip' => $request->getClientIp(),
-                'mobile' => $request->get('to'),
-            ];
-            if ($this->getSmsDefenceService()->validate($fields)) {
-                return $this->createJsonResponse(['ACK' => 'ok', 'allowance' => 0]);
-            }
-        }
         $status = $this->getUserService()->getSmsRegisterCaptchaStatus($request->getClientIp());
         if ('captchaRequired' == $status) {
             $captchaNum = $request->request->get('captcha_num');
@@ -49,10 +39,23 @@ class EduCloudController extends BaseController
                 return $this->createJsonResponse(['error' => '验证码错误']);
             }
         } elseif ('smsUnsendable' == $status) {
-            return;
+            return $this->createJsonResponse(['error' => '无法发送短信']);
         }
 
-        $result = $this->sendSms($request, $smsType);
+        $visit = $this->getSmsDefenceService()->checkVisit([
+            'scene' => $smsType,
+            'mobile' => $request->get('to'),
+            'ip' => $request->getClientIp(),
+            'userAgent' => $request->headers->get('user-agent'),
+            'fingerprint' => $request->get('encryptedPoint'),
+            'checkFingerprint' => !$this->getBiz()['performance_testing.enabled'],
+        ]);
+
+        if ($visit['isDenied'] == '1') {
+            return $this->createJsonResponse(['error' => '短信发送被限制']);
+        }
+
+        $result = $this->sendSms($request, $smsType, $visit);
 
         if (!empty($result['ACK']) && 'ok' == $result['ACK']) {
             $this->getUserService()->updateSmsRegisterCaptchaStatus($request->getClientIp());
@@ -74,19 +77,20 @@ class EduCloudController extends BaseController
                 return $this->createJsonResponse(['error' => '验证码错误']);
             }
         }
-        if ($request->isXmlHttpRequest()) {
-            $fields = [
-                'fingerprint' => $request->get('encryptedPoint'),
-                'userAgent' => $request->headers->get('user-agent'),
-                'ip' => $request->getClientIp(),
-                'mobile' => $request->get('mobile') ?: $request->get('to'),
-            ];
-            if ($this->getSmsDefenceService()->validate($fields)) {
-                return $this->createJsonResponse(['ACK' => 'ok', 'allowance' => 0]);
-            }
+
+        $visit = [
+            'scene' => $smsType,
+            'fingerprint' => $request->get('encryptedPoint'),
+            'userAgent' => $request->headers->get('user-agent'),
+            'ip' => $request->getClientIp(),
+            'mobile' => $request->get('mobile') ?: $request->get('to'),
+        ];
+        $visit = $this->getSmsDefenceService()->checkVisit($visit);
+        if ($visit['isDenied'] == '1') {
+            return $this->createJsonResponse(['error' => '短信发送被限制']);
         }
 
-        $result = $this->sendSms($request, $smsType);
+        $result = $this->sendSms($request, $smsType, $visit);
 
         if (!empty($result['ACK']) && 'ok' == $result['ACK']) {
             $this->getUserService()->getSmsCommonCaptchaStatus($request->getClientIp(), true);
@@ -97,6 +101,14 @@ class EduCloudController extends BaseController
 
     public function smsCheckAction(Request $request, $type)
     {
+        $testing = $this->getBiz()['performance_testing.enabled'];
+        if ($testing) {
+            return $this->createJsonResponse([
+                'success' => true,
+                'message' => 'json_response.verification_code_correct.message',
+            ]);
+        }
+
         $targetSession = $request->getSession()->get($type);
         $targetMobile = $targetSession['to'] ? $targetSession['to'] : '';
         $postSmsCode = $request->query->get('value', '');
@@ -124,6 +136,9 @@ class EduCloudController extends BaseController
         if ($targetSession['sms_code'] == $request->query->get('value')) {
             $response['success'] = true;
             $response['message'] = 'json_response.verification_code_correct.message';
+            if (!empty($targetSession['sms_visit_id'])) {
+                $this->getSmsDefenceService()->markUsed($targetSession['sms_visit_id']);
+            }
         }
 
         return $this->createJsonResponse($response);
@@ -349,23 +364,6 @@ class EduCloudController extends BaseController
             return $errorMsg;
         }
 
-        $currentUser = $this->getCurrentUser();
-
-        if ($currentUser->isLogin()) {
-            $key = $currentUser['email'];
-        } else {
-            $key = $to.$request->getClientIp();
-        }
-
-        // send 6 times in an hour
-        $maxAllowance = $this->getRateLimiter($smsType, 6, 3600)->check($key);
-
-        if (0 == $maxAllowance) {
-            $errorMsg = '暂停发送验证码短信，请稍后再试';
-
-            return $errorMsg;
-        }
-
         return $errorMsg;
     }
 
@@ -398,14 +396,7 @@ class EduCloudController extends BaseController
         return new MessageDigestPasswordEncoder('sha256');
     }
 
-    protected function getRateLimiter($id, $maxAllowance, $period)
-    {
-        $factory = $this->getBiz()->offsetGet('ratelimiter.factory');
-
-        return $factory($id, $maxAllowance, $period);
-    }
-
-    private function sendSms(Request $request, $smsType)
+    private function sendSms(Request $request, $smsType, $visit = null)
     {
         $currentUser = $this->getCurrentUser();
         $currentTime = time();
@@ -425,50 +416,51 @@ class EduCloudController extends BaseController
         }
         try {
             $api = CloudAPIFactory::create('leaf');
-            $result = $api->post("/sms/{$api->getAccessKey()}/sendVerify", [
-                    'mobile' => $to,
-                    'category' => $smsType,
-                    'sendStyle' => 'templateId',
-                    'description' => $description,
-                    'verify' => $smsCode,
-                ]);
+            $sendParams = [
+                'mobile' => $to,
+                'category' => $smsType,
+                'sendStyle' => 'templateId',
+                'description' => $description,
+                'verify' => $smsCode,
+            ];
+
+            if ($this->getBiz()['performance_testing.enabled']) {
+                $result = ['ok' => true];
+            } else {
+                $result = $api->post("/sms/{$api->getAccessKey()}/sendVerify", $sendParams);
+                $this->getLogger()->info("发送短信", $sendParams);
+            }
         } catch (\Exception $e) {
             $message = $e->getMessage();
-
+            if ($visit) {
+                $this->getSmsDefenceService()->markSendStatus($visit['id'], 'FAILED', $message);
+            }
+            $this->getLogger()->info("短信发送失败: ".$message);
             return ['error' => sprintf('发送失败, %s', $message)];
         }
         if (isset($result['error'])) {
+            if ($visit) {
+                $this->getSmsDefenceService()->markSendStatus($visit['id'], 'FAILED', $result['error']);
+            }
+            $this->getLogger()->info("短信发送失败: ".$result['error']);
             return ['error' => sprintf('发送失败, %s', $result['error'])];
         }
         if ('sms_secondary_verification' == $smsTypeOld) {
             $smsType = 'sms_secondary_verification';
         }
 
-        $result['to'] = $to;
-        $result['smsCode'] = $smsCode;
-        $result['userId'] = $currentUser['id'];
-
-        if (0 != $currentUser['id']) {
-            $result['nickname'] = $currentUser['nickname'];
+        if ($visit) {
+            $this->getSmsDefenceService()->markSendStatus($visit['id'], 'SENT');
         }
-
-        $this->getLogService()->info('sms', $smsType, sprintf('userId:%s,对%s发送用于%s的验证短信%s', $currentUser['id'], $to, $smsType, $smsCode), $result);
 
         $request->getSession()->set($smsType, [
             'to' => $to,
             'sms_code' => $smsCode,
             'sms_last_time' => $currentTime,
+            'sms_visit_id' => empty($visit['id']) ? null : $visit['id'],
         ]);
 
-        if ($currentUser->isLogin()) {
-            $key = $currentUser['email'];
-        } else {
-            $key = $to.$request->getClientIp();
-        }
-
-        $maxAllowance = $this->getRateLimiter($smsType, 6, 3600)->getAllow($key);
-
-        return ['ACK' => 'ok', 'allowance' => ($maxAllowance > 3) ? 0 : $maxAllowance];
+        return ['ACK' => 'ok', 'allowance' => 0];
     }
 
     private function validateDragCaptcha(Request $request)
@@ -476,9 +468,16 @@ class EduCloudController extends BaseController
         $biz = $this->getBiz();
         $bizDragCaptcha = $biz['biz_drag_captcha'];
         $captcha = $request->request->get('captcha_num', '');
-        $bizDragCaptcha->check($captcha);
 
-        return true;
+        try {
+            $bizDragCaptcha->check($captcha);
+            return true;
+        } catch (\Exception $e) {
+            if ($this->getBiz()['performance_testing.enabled']) {
+                return true;
+            }
+            return false;
+        }
     }
 
     private function validateCaptcha(Request $request)
@@ -494,5 +493,12 @@ class EduCloudController extends BaseController
     protected function getSmsDefenceService()
     {
         return $this->createService('SmsDefence:SmsDefenceService');
+    }
+
+    protected function getLogger(): Logger
+    {
+        $logger = new Logger('SMS');
+        $logger->pushHandler(new StreamHandler(ServiceKernel::instance()->getParameter('kernel.logs_dir').'/sms.log', Logger::DEBUG));
+        return $logger;
     }
 }

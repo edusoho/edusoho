@@ -616,4 +616,53 @@ class BaseController extends Controller
 
         return 'http';
     }
+
+    /**
+     * 获取用户语言设置
+     *
+     * @param Request|null $request 可选，如果不提供则从request_stack获取
+     * @return string
+     */
+    protected function getUserLocale(Request $request = null)
+    {
+        if (null === $request) {
+            $request = $this->container->get('request_stack')->getCurrentRequest();
+        }
+
+        // 优先从请求中获取语言设置
+        if ($request) {
+            $locale = $request->getLocale();
+            if ($locale) {
+                return $locale;
+            }
+        }
+
+        // 如果无法从请求获取，尝试从当前用户获取
+        $currentUser = $this->getCurrentUser();
+        if ($currentUser && $currentUser->isLogin() && !empty($currentUser['locale'])) {
+            return $currentUser['locale'];
+        }
+
+        // 默认返回配置文件中的语言设置
+        return $this->getDefaultLocale();
+    }
+
+    /**
+     * 获取配置文件中的默认语言
+     *
+     * @return string
+     */
+    protected function getDefaultLocale()
+    {
+        $parametersFile = $this->container->getParameter('kernel.root_dir') . '/config/parameters.yml';
+        if (file_exists($parametersFile)) {
+            $parameters = \Symfony\Component\Yaml\Yaml::parse(file_get_contents($parametersFile));
+            if (isset($parameters['parameters']['locale'])) {
+                return $parameters['parameters']['locale'];
+            }
+        }
+
+        // 最后默认返回中文
+        return 'zh_CN';
+    }
 }

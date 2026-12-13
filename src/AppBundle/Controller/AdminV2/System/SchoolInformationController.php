@@ -2,6 +2,7 @@
 
 namespace AppBundle\Controller\AdminV2\System;
 
+use AppBundle\Common\FileToolkit;
 use AppBundle\Controller\AdminV2\BaseController;
 use Biz\Common\HTMLHelper;
 use Biz\System\Service\SettingService;
@@ -42,12 +43,14 @@ class SchoolInformationController extends BaseController
     public function saveSiteAction(Request $request)
     {
         $site = $request->request->all();
+        $site = FileToolkit::normalizePublicFilePaths($site, ['logo', 'recordPicture']);
 
         if (!empty($site['analytics'])) {
             $helper = new HTMLHelper($this->getBiz());
             $site['analytics'] = $helper->closeTags($site['analytics']);
         }
         $qualifications = $this->getSettingService()->get('qualifications', []);
+        $qualifications = FileToolkit::normalizePublicFilePaths($qualifications, ['recordPicture']);
         $site = array_merge($site, $qualifications);
         $site['recordCode'] = trim($site['recordCode']);
         $this->getSettingService()->set('site', $site);

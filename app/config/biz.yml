@@ -22,6 +22,7 @@ parameters:
         service_proxy_enabled: "%service_proxy_enabled%"
         run_dir: "%kernel.root_dir%/run"
         cache_dir: "%kernel.cache_dir%"
+        performance_testing.enabled: "%performance_testing_enabled%"
 
     biz_db_options:
         dbname: "%database_name%"

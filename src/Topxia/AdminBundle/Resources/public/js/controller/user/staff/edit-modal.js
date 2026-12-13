@@ -41,7 +41,7 @@ define(function(require, exports, module) {
 
         validator.addItem({
             element: '[name="truename"]',
-            rule: 'chinese_alphanumeric byte_minlength{min:4} byte_maxlength{max:36}'
+            rule: 'truename byte_minlength{min:4} byte_maxlength{max:36}'
         });
 
         validator.addItem({

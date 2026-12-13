@@ -45,7 +45,7 @@ class OverviewTaskExporter extends Exporter
             $limit
         );
 
-        $tasks = $this->getReportService()->getCourseTaskLearnData($tasks, $course['id']);
+        $tasks = $this->getReportService()->getCourseTaskLearnData($tasks, $course['id'], $this->parameter['memberStatus']);
         $datas = [];
         foreach ($tasks as $task) {
             $taskTitle = '1' == $task['isOptional'] ? $task['title'].'【选修】' : $task['title'];
@@ -66,6 +66,7 @@ class OverviewTaskExporter extends Exporter
     {
         $parameter = parent::buildParameter($conditions);
         $parameter['courseId'] = $conditions['courseId'];
+        $parameter['memberStatus'] = isset($conditions['memberStatus']) ? ('all' === $conditions['memberStatus'] ? 'all' : 'active') : null;
 
         return $parameter;
     }

@@ -31,6 +31,20 @@ export default [
     method: 'GET',
   },
   {
+    name: 'getAlipayOrder',
+    url: '/orders/{sn}/alipay_payments',
+    method: 'GET',
+    headers: { SessionIgnore: 1 },
+    skipLoginRedirect: true,
+  },
+  {
+    name: 'startAlipayPayment',
+    url: '/orders/{sn}/alipay_payments',
+    method: 'POST',
+    headers: { SessionIgnore: 1 },
+    skipLoginRedirect: true,
+  },
+  {
     // 获取微信支付信息
     name: 'getTrade',
     url: '/trades/{tradesSn}',

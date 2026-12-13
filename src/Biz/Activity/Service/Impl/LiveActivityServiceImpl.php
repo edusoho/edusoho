@@ -87,7 +87,6 @@ class LiveActivityServiceImpl extends BaseService implements LiveActivityService
             ];
         } else {
             $live = $this->createLiveroom($activity);
-
             if (empty($live)) {
                 $this->createNewException(LiveActivityException::CREATE_LIVEROOM_FAILED());
             }
@@ -141,8 +140,8 @@ class LiveActivityServiceImpl extends BaseService implements LiveActivityService
 
                 $liveActivity = $this->getLiveActivityDao()->update($id, $liveActivity);
             }
-        } elseif ($fields['endTime'] > time()) {
-            //直播还未结束的情况下才更新直播房间信息
+        } else {
+            // 直播结束并生成回放后，仍需同步直播标题和简介
             $liveParams = [
                 'liveId' => $liveActivity['liveId'],
                 'summary' => empty($fields['remark']) ? '' : $fields['remark'],
@@ -159,7 +158,7 @@ class LiveActivityServiceImpl extends BaseService implements LiveActivityService
             }
 
             $this->getEdusohoLiveClient()->updateLive($liveParams);
-            if (EdusohoLiveClient::SELF_ES_LIVE_PROVIDER == $liveActivity['liveProvider']) {
+            if ($fields['endTime'] > time() && EdusohoLiveClient::SELF_ES_LIVE_PROVIDER == $liveActivity['liveProvider']) {
                 if (EdusohoLiveClient::LIVE_ROOM_PSEUDO == $fields['roomType']) {
                     if (!empty(array_diff($fields['fileIds'], $liveActivity['fileIds']))) {
                         $client = new EdusohoLiveClient();

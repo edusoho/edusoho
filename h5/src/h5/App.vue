@@ -11,12 +11,16 @@
       :style="{ backgroundColor: $route.meta.bgColor || '#fff'}"
       @click-left="backFn()"
     />
-    <router-view v-if="isRouterAlive" />
+    <router-view v-if="isRouterAlive" ref="routeView" />
   </div>
 </template>
 <script>
 import * as types from '@/store/mutation-types';
 import { mapMutations, mapState } from 'vuex';
+import {
+  getSourceGoodsBackAction,
+  getSourceGoodsQuery,
+} from '@/utils/source-goods-course';
 
 export default {
   data() {
@@ -40,6 +44,24 @@ export default {
     }),
     backFn() {
       const query = this.$route.query;
+      const fromGoodsId = getSourceGoodsQuery(this.$route).fromGoodsId;
+      const view = this.$refs.routeView;
+      const sourceGoods = this.$route.name === 'goods_show'
+        ? view && view.sourceGoodsForRoute && view.sourceGoodsForRoute(this.$route)
+        : this.$store.state.course.details.sourceGoods;
+      const sourceGoodsBackAction = getSourceGoodsBackAction({
+        route: this.$route,
+        sourceGoods,
+        historyState: window.history.state,
+      });
+      if (sourceGoodsBackAction === 'history') {
+        this.$router.go(-1);
+        return;
+      }
+      if (sourceGoodsBackAction === 'replace') {
+        this.$router.replace({ path: `/goods/${fromGoodsId}/show` });
+        return;
+      }
       if (query.backUrl) {
         this.$router.push({ path: query.backUrl });
         return;

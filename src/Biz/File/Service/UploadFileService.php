@@ -193,4 +193,6 @@ interface UploadFileService
     public function updateUsedCount($fileId);
 
     public function batchSetCategoryId($fileIds, $categoryId);
+
+    public function updateTagsByIds($fileIds, $tagIds);
 }

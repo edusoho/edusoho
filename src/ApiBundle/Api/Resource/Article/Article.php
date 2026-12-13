@@ -5,6 +5,7 @@ namespace ApiBundle\Api\Resource\Article;
 use ApiBundle\Api\Annotation\ApiConf;
 use ApiBundle\Api\ApiRequest;
 use ApiBundle\Api\Resource\AbstractResource;
+use AppBundle\Common\ArrayToolkit;
 
 class Article extends AbstractResource
 {
@@ -21,10 +22,19 @@ class Article extends AbstractResource
             $conditions['categoryIds'] = $this->getArticleCategoryService()->findCategoryTreeIds($conditions['categoryId']);
             unset($conditions['categoryId']);
         }
+        if (!empty($conditions['categoryIds'])) {
+            $conditions['categoryIds'] = explode(',', $conditions['categoryIds']);
+        }
         $conditions['status'] = 'published';
 
         $total = $this->getArticleService()->countArticles($conditions);
         $articles = $this->getArticleService()->searchArticles($conditions, $sort, $offset, $limit);
+
+        $categoryIds = ArrayToolkit::column($articles, 'categoryId');
+        $categories = $this->getArticleCategoryService()->findCategoriesByIds($categoryIds);
+        foreach ($articles as &$article) {
+            $article['categoryName'] = isset ($categories[$article['categoryId']]) ? $categories[$article['categoryId']]['name'] : '';
+        }
 
         return $this->makePagingObject($articles, $total, $offset, $limit);
     }

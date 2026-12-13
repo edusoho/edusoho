@@ -1,0 +1,80 @@
+{% extends 'admin-v2/layout.html.twig' %}
+{% import 'admin-v2/macro.html.twig' as admin_macro %}
+
+{% set menu = 'admin_v2_defence_sms_settings' %}
+
+{% do script(['libs/jquery-validation.js','app/js/admin-v2/system/sms-defence/settings/index.js']) %}
+
+{% block main %}
+  <form class="form-horizontal" id="sms-defence-settings-form" method="post" novalidate>
+
+    <div class="form-group">
+      <div class="col-md-3 control-label">
+        <label>短信防御</label>
+      </div>
+      <div class="controls col-md-8 radios">
+        {{ radios('enabled', {'1':'开启', '0':'关闭'}, settings.enabled) }}
+        <div class="help-block">针对用户注册、登录、找回密码等验证类短信发送请求启用拦截策略拦截；关闭后，不会拦截，但仍然会记录日志</div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <div class="col-md-3 control-label">
+        <label>IP黑名单</label>
+      </div>
+      <div class="controls col-md-8 radios">
+        {{ radios('enabled_ip_blacklist', {'1':'开启', '0':'关闭'}, settings.enabled_ip_blacklist) }}
+        <div class="help-block">开启后，试图伪造短信发送请求的行为，自动加入 IP 黑名单，24 小时内来自该 IP 的所有短信请求都将被拦截</div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <div class="col-md-3 control-label">
+        <label>行为检测</label>
+      </div>
+      <div class="controls col-md-8 radios">
+        {{ radios('enabled_behavior', {'1':'开启', '0':'关闭'}, settings.enabled_behavior) }}
+        <div class="help-block">开启后，会检测请求是否是自动化脚本发起的，对可疑的请求进行拦截</div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <div class="col-md-3 control-label">
+        <label>同一设备 60 分钟内最多请求次数</label>
+      </div>
+      <div class="controls col-md-8 radios">
+        <input type="text" name="device_60min_limit" class="form-control" value="{{settings.device_60min_limit}}">
+        <div class="help-block">同一电脑浏览器、手机设备，在 60 分钟内最多请求发送短信的次数</div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <div class="col-md-3 control-label">
+        <label>同一 IP 5 分钟内最多请求次数</label>
+      </div>
+      <div class="controls col-md-8 radios">
+        <input type="text" name="ip_5min_limit" class="form-control" value="{{settings.ip_5min_limit}}">
+        <div class="help-block">同一 IP ，在 5 分钟内最多请求发送短信的次数</div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <div class="col-md-3 control-label">
+        <label>同一 IP 60 分钟内最多请求次数</label>
+      </div>
+      <div class="controls col-md-8 radios">
+        <input type="text" name="ip_60min_limit" class="form-control" value="{{settings.ip_60min_limit}}">
+        <div class="help-block">同一 IP ，在 60 分钟内最多请求发送短信的次数</div>
+      </div>
+    </div>
+
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token('site') }}">
+    <div class="form-group">
+      <div class="col-md-offset-3 col-md-8">
+        <a class="btn btn-primary mtl pll prl js-save-btn"
+           data-loading-text="{{ 'form.btn.save.submiting'|trans }}">{{ 'form.btn.submit'|trans }}</a>
+      </div>
+    </div>
+
+  </form>
+{% endblock %}

@@ -172,6 +172,7 @@ import * as types from '@/store/mutation-types';
 import {Toast, Dialog} from 'vant';
 import Api from '@/api';
 import {closedToast} from '@/utils/on-status.js';
+import { getSourceGoodsQuery } from '@/utils/source-goods-course';
 
 export default {
   name: 'LessonDirectory',
@@ -248,6 +249,9 @@ export default {
     }
   },
   methods: {
+    sourceGoodsQuery() {
+      return getSourceGoodsQuery(this.$route);
+    },
     ...mapMutations('course', {
       setSourceType: types.SET_SOURCETYPE,
       setTaskStatus: types.SET_TASK_SATUS
@@ -358,6 +362,11 @@ export default {
       if (task.type === 'live' || task.type === 'video') {
         const media = await this.getData(task.id);
 
+        if (media.isCloudVideoBrowserBlacklisted) {
+          Toast('当前浏览器不支持云视频播放');
+          return;
+        }
+
         if (media.isEncryptionPlus && media.securityVideoPlayer) {
           Toast('请在APP学习');
           return;
@@ -444,6 +453,7 @@ export default {
             courseId: this.selectedPlanId,
             taskId: task.id,
             type: task.type,
+            ...this.sourceGoodsQuery(),
           },
         });
         break;

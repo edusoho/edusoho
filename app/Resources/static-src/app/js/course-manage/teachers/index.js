@@ -18,9 +18,21 @@ $('[data-toggle="tooltip"]').tooltip({
 });
 
 $('.js-btn-save').on('click', function(event){
-  if($('input[name=teachers]').val() !== '[]'){
-    $('#teachers-form').submit();
-  }else{
+  const teachersValue = $('input[name=teachers]').val();
+  if (teachersValue === '[]') {
     cd.message({ type: 'warning', message: Translator.trans('course.manage.min_teacher_num_error_hint')});
+    return;
   }
+
+  const canceledTeacherIds = ($('#course-teachers').data('init-value') || [])
+    .filter(teacher => teacher.isCanceledTeacherRoles)
+    .map(teacher => `${teacher.id}`);
+  const teachers = JSON.parse(teachersValue);
+  const hasVisibleCanceledTeacher = teachers.some(teacher => teacher.isVisible == 1 && canceledTeacherIds.indexOf(`${teacher.id}`) > -1);
+  if (hasVisibleCanceledTeacher) {
+    cd.message({ type: 'warning', message: Translator.trans('course.manage.invalid_teacher_visible_error_hint') });
+    return;
+  }
+
+  $('#teachers-form').submit();
 });

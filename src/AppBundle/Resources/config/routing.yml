@@ -3,6 +3,63 @@ homepage:
     defaults:
         _controller: 'AppBundle:Default:index'
     h5: true
+registration_index:
+    path: '/registrations'
+    defaults:
+        _controller: 'AppBundle:Registration:index'
+    methods: [GET]
+registration_type:
+    path: '/registrations/{typeCode}'
+    defaults:
+        _controller: 'AppBundle:Registration:type'
+    methods: [GET]
+    requirements:
+        typeCode: '[a-z][a-z0-9-]{1,63}'
+registration_show:
+    path: '/registrations/{typeCode}/{slug}'
+    defaults:
+        _controller: 'AppBundle:Registration:show'
+    methods: [GET]
+    requirements:
+        typeCode: '[a-z][a-z0-9-]{1,63}'
+        slug: '[a-z0-9](?:[a-z0-9-]{0,126}[a-z0-9])?'
+my_registration_records:
+    path: '/my/registration-records'
+    defaults:
+        _controller: 'AppBundle:My/RegistrationRecord:index'
+    methods: [GET]
+registration_record_attachment_download:
+    path: '/registration-records/{recordNo}/files/{fieldKey}/download'
+    defaults:
+        _controller: 'AppBundle:RegistrationRecord:downloadAttachment'
+    methods: [GET]
+    requirements:
+        recordNo: 'REG-[0-9]{6}-[0-9]{6,}'
+my_registration_record_show:
+    path: '/my/registration-records/{recordNo}'
+    defaults:
+        _controller: 'AppBundle:My/RegistrationRecord:show'
+    methods: [GET]
+    requirements:
+        recordNo: 'REG-[0-9]{6}-[0-9]{6,}'
+edusoho_integration_session_assertion:
+    path: '/api_v3/auth/session-assertion'
+    defaults:
+        _controller: 'AppBundle:Integration/Session:assertion'
+    methods:
+        - POST
+edusoho_integration_token_assertion:
+    path: '/api_v3/auth/token-assertion'
+    defaults:
+        _controller: 'AppBundle:Integration/Token:assertion'
+    methods:
+        - POST
+edusoho_integration_session_logout:
+    path: '/api_v3/auth/session-logout'
+    defaults:
+        _controller: 'AppBundle:Integration/Session:logout'
+    methods:
+        - POST
 ltc:
     path: '/ltc/{endpoint}'
     defaults:
@@ -486,6 +543,16 @@ settings_security:
     path: '/settings/security'
     defaults:
         _controller: 'AppBundle:Settings:security'
+settings_destroy_account:
+    path: '/settings/destroy_account'
+    defaults:
+        _controller: 'AppBundle:Settings:destroyAccount'
+settings_cancel_destroy_account:
+    path: '/settings/destroy_account/cancel'
+    defaults:
+        _controller: 'AppBundle:Settings:cancelDestroyAccount'
+    methods:
+        - POST
 settings_set_password:
     path: '/settings/set_password'
     defaults:
@@ -1221,6 +1288,37 @@ cashier_wechat_js_pay_h5:
     path: '/pay/center/wxpay_h5'
     defaults:
         _controller: 'AppBundle:Cashier/Wechat:wechatJsPayH5'
+cashier_alipay_handoff:
+    path: '/pay/center/alipay_h5/{sn}'
+    defaults:
+        _controller: 'AppBundle:Cashier/CashierH5:alipayHandoff'
+    requirements:
+        sn: '[a-zA-Z0-9_-]{1,64}'
+    methods:
+        - GET
+cashier_alipay_web_handoff:
+    path: '/pay/center/alipay_web/{sn}'
+    defaults:
+        _controller: 'AppBundle:Cashier/CashierH5:alipayHandoff'
+        webCheckout: true
+    requirements:
+        sn: '[a-zA-Z0-9_-]{1,64}'
+    methods:
+        - GET
+cashier_alipay_browser_handoff:
+    path: '/pay/center/alipay/continue/{token}'
+    defaults:
+        _controller: 'AppBundle:Cashier/CashierH5:alipayBrowser'
+    requirements:
+        token: '[a-f0-9]{48}'
+    methods:
+        - GET
+cashier_alipay_browser_result:
+    path: '/pay/center/alipay/result'
+    defaults:
+        _controller: 'AppBundle:Cashier/CashierH5:alipayBrowserResult'
+    methods:
+        - GET
 cashier_wechat_mweb_app_trade:
     path: '/pay/center/wxpay_mweb_app_trade'
     defaults:
@@ -1820,6 +1918,12 @@ course_manage_activity_content_modal:
     path: '/course/{courseId}/manage/activity_{type}/{activityId}/content_modal'
     defaults:
         _controller: 'AppBundle:Activity/Activity:contentModal'
+course_manage_upload_file_batch_tag_add:
+    path: '/course/{courseId}/manage/upload-file/batch-tag-add'
+    defaults:
+        _controller: 'AppBundle:Activity/Activity:batchTagAdd'
+    methods:
+        - POST
 course_manage_activity_finish_modal:
     path: '/course/{courseId}/manage/activity_{type}/{activityId}/finish_modal'
     defaults:
@@ -1832,6 +1936,7 @@ course_task_show:
     path: '/course/{courseId}/task/{id}/show'
     defaults:
         _controller: 'AppBundle:Task:show'
+    h5: true
 course_task_download_app_show:
   path: '/course/task/downloadAppShow'
   defaults:
@@ -1938,6 +2043,10 @@ course_manage_student_learn_detail_modal:
     path: '/course/{courseId}/student/{userId}/learn/detail'
     defaults:
         _controller: 'AppBundle:TaskLearnData:studentDataDetailModal'
+course_manage_student_video_watch_detail_modal:
+    path: '/course/{courseId}/student/{userId}/task/{taskId}/video_watch/detail'
+    defaults:
+        _controller: 'AppBundle:TaskLearnData:studentVideoWatchDetailModal'
 task_live_entry:
     path: '/course/{courseId}/activity/{activityId}/live_entry'
     defaults:
@@ -3938,6 +4047,11 @@ item_bank_exercise_manage_student_records:
     path: '/item_bank_exercise/{exerciseId}/manage/students/{type}/records'
     defaults:
         _controller: 'AppBundle:ItemBankExercise/StudentManage:studentRecords'
+item_bank_exercise_manage_students_learning_data:
+    path: '/item_bank_exercise/{exerciseId}/manage/students/{userId}/learning-data'
+    defaults:
+        _controller: 'AppBundle:ItemBankExercise/StudentManage:learningData'
+
 item_bank_exercise_manage_students_show:
     path: '/item_bank_exercise/{exerciseId}/manage/students/{userId}/show'
     defaults:
@@ -4207,6 +4321,13 @@ classroom_live_task_statistic_export:
     path: '/classroom/{classroomId}/live_statistic/export'
     defaults:
         _controller: 'AppBundle:LiveStatisticExport:classroomLiveStatisticExport'
+classroom_today_learn_time_export:
+    path: '/classroom/{classroomId}/today-learn-time/export'
+    defaults:
+        _controller: 'AppBundle:LiveStatisticExport:classroomTodayLearnTimeExport'
+    requirements:
+        classroomId: '\d+'
+    methods: [GET]
 
 unified_payment_notify:
     path: '/callback/unified_payment/{payment}/notify'
@@ -4226,3 +4347,22 @@ secondary_verification:
     path: '/secondary/verification'
     defaults:
         _controller: 'AppBundle:SecondaryVerification/SecondaryVerification:index'
+
+theme_marketing_courses:
+  path: '/theme/marketing/courses'
+  defaults:
+    _controller: 'AppBundle:Theme/MarketingTheme:courses'
+
+theme_marketing_classrooms:
+  path: '/theme/marketing/classrooms'
+  defaults:
+    _controller: 'AppBundle:Theme/MarketingTheme:classrooms'
+
+theme_marketing_openCourses:
+  path: '/theme/marketing/openCourses'
+  defaults:
+    _controller: 'AppBundle:Theme/MarketingTheme:openCourses'
+theme_marketing_itemBankExercise:
+  path: '/theme/marketing/itemBankExercise'
+  defaults:
+    _controller: 'AppBundle:Theme/MarketingTheme:itemBankExercise'

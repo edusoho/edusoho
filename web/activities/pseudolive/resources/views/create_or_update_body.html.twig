@@ -69,7 +69,7 @@
         </div>
       </div>
 
-      <div class="form-group video-choose {% if liveAccount.provider|default() != 'liveCloud' %} hidden {% endif %}">
+      <div class="form-group video-choose {% if liveAccount.status|default() != 'activate' %} hidden {% endif %}">
         <div class="col-sm-2 control-label">
           <label for="materials" class="control-label-required style">{{ 'course.plan_task.activity_manage.live_video.choose_file'|trans }}</label>
         </div>

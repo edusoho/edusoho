@@ -4,6 +4,7 @@ namespace Biz\Common;
 
 use AppBundle\Common\Exception\UnexpectedValueException;
 use AppBundle\Common\TimeMachine;
+use Biz\SmsDefence\Service\SmsDefenceService;
 use Codeages\Biz\Framework\Context\BizAware;
 
 class BizSms extends BizAware
@@ -24,7 +25,7 @@ class BizSms extends BizAware
 
     public function send($smsType, $mobile, $options = [], $unique = 1)
     {
-        $options = array_merge(['duration' => TimeMachine::HALF_HOUR, 'times' => 10, 'userId' => 0], $options);
+        $options = array_merge(['duration' => TimeMachine::HALF_HOUR, 'times' => 10, 'userId' => 0, 'visitId' => null], $options);
         $result = $this->getSmsService()->sendVerifySms($smsType, $mobile, 0, $unique);
 
         if (isset($result['error'])) {
@@ -38,6 +39,7 @@ class BizSms extends BizAware
             'data' => [
                 'code' => $result['captcha_code'],
                 'mobile' => $mobile,
+                'visitId' => $options['visitId'],
             ],
         ]);
 
@@ -61,7 +63,19 @@ class BizSms extends BizAware
             return self::STATUS_INVALID;
         }
 
+        if (!empty($token['data']['visitId'])) {
+            $this->getSmsDefenceService()->markUsed($token['data']['visitId']);
+        }
+
         return self::STATUS_SUCCESS;
+    }
+
+    /**
+     * @return SmsDefenceService
+     */
+    protected function getSmsDefenceService()
+    {
+        return $this->biz->service('SmsDefence:SmsDefenceService');
     }
 
     /**

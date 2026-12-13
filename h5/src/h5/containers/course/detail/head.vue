@@ -137,6 +137,12 @@ import {getLanguage} from '@/lang/index.js'
 import {closedToast} from '@/utils/on-status.js';
 import {getTaskWatermark} from '@/utils/watermark';
 import openAppDialog from '../components/openAppDialog.vue'
+import { getSourceGoodsQuery } from '@/utils/source-goods-course';
+import {
+  bindPlayerPlaybackRateChange,
+  guardPlayerSelectModalOwner,
+  normalizePlayerTextTrackIndex,
+} from '@/utils/utils';
 
 export default {
   components: {
@@ -196,11 +202,12 @@ export default {
       jsPlayer: '',
       playKey: '',
       taskResult: null,
+      unbindPlaybackRateChange: null,
     };
   },
   inject: ['getDetailsContent'],
   computed: {
-    ...mapState(['DrpSwitch', 'cloudSdkCdn', 'courseSettings', 'course']),
+    ...mapState(['DrpSwitch', 'cloudSdkCdn', 'cloudPlayServer', 'courseSettings', 'course', 'storageSetting']),
     ...mapState('course', {
       course: state => state,
       sourceType: state => state.sourceType,
@@ -212,8 +219,25 @@ export default {
       allTask: state => state.allTask,
       nextStudy: state => state.nextStudy,
     }),
+    canReportLearning() {
+      return !!this.joinStatus && this.$route.name !== 'course_try';
+    },
+
+    isPlaybackRatesEnabled() {
+      return Number(this.storageSetting?.enablePlaybackRates) === 1;
+    },
+
+    shouldDisableProgressControl() {
+      return (
+        this.canReportLearning &&
+        this.activity?.finishType === 'end' &&
+        String(this.activity?.finishData) === '1' &&
+        this.taskResult?.status !== 'finish'
+      );
+    },
+
     showLearnBtn() {
-      return this.joinStatus && ['video', 'audio', 'ppt'].includes(this.sourceType);
+      return this.canReportLearning && ['video', 'audio', 'ppt'].includes(this.sourceType);
     },
 
     continueLearningText() {
@@ -254,10 +278,14 @@ export default {
     if (this.player && this.player.destory) {
       this.player.destory();
     }
+    this.clearPlaybackRateChange();
     // 清除计时器
     this.clearComputeWatchTime();
   },
   methods: {
+    sourceGoodsQuery() {
+      return getSourceGoodsQuery(this.$route);
+    },
     ...mapActions(['setCloudAddress']),
     ...mapMutations('course', {
       setSourceType: types.SET_SOURCETYPE,
@@ -284,7 +312,7 @@ export default {
     initHead() {
       if (['video', 'audio', 'ppt'].includes(this.sourceType)) {
         window.scrollTo(0, 0);
-        if (this.joinStatus) {
+        if (this.canReportLearning) {
           this.initReport();
           this.clearComputeWatchTime();
           this.lastWatchTime = 0;
@@ -306,6 +334,7 @@ export default {
     },
     // 直播视频回放刚进入课程就算学习完成
     IsLivePlayback() {
+      if (!this.canReportLearning) return;
       if (this.allTask[this.taskId].type === 'live' && this.finishCondition.type === 'join') {
         this.reprtData({eventName: 'finish'});
       }
@@ -358,6 +387,7 @@ export default {
       if (this.player && this.player.destory) {
         this.player.destory();
       }
+      this.clearPlaybackRateChange();
       this.getData();
     },
     async getData() {
@@ -370,8 +400,16 @@ export default {
           } = res;
 
           this.media = res.media
+          if (res.activity) {
+            this.activity = Object.assign({}, res.activity, this.activity || {});
+          }
+          if (!this.taskResult && res.taskResult) {
+            this.taskResult = res.taskResult;
+          }
           this.lastLearnTime = res.lastLearnTime
-          this.playKey = `playback_${this.user.id}_${res.media.resNo}`;
+          // 游客时 user 为 {},使用 'guest' 占位避免拼出 undefined
+          const userKey = this.user && this.user.id ? this.user.id : 'guest';
+          this.playKey = `playback_${userKey}_${res.media.resNo}`;
           localStorage.setItem(this.playKey, this.lastLearnTime);
           this.jsPlayer = res.media.jsPlayer
           if (resNo === '0') {
@@ -405,9 +443,10 @@ export default {
             this.$router.push({
               name: 'login',
               query: {
-                redirect: `/course/${courseId}`,
+                redirect: this.$route.fullPath || `/course/${courseId}`,
               },
             });
+            return;
           }
           Toast.fail(err.message);
         });
@@ -500,6 +539,12 @@ export default {
         return;
       }
 
+      if (media.isCloudVideoBrowserBlacklisted) {
+        Toast('当前浏览器不支持云视频播放');
+        this.isShowVedioIframe = true;
+        return;
+      }
+
       this.isEncryptionPlus = media.isEncryptionPlus;
 
       if (media.isEncryptionPlus && securityVideoPlayer) {
@@ -529,7 +574,6 @@ export default {
           html: player.fingerPrintSetting?.video_fingerprint,
           duration: player.fingerPrintSetting?.video_fingerprint_time * 100
         },
-        playbackRates: [0.75, 1, 1.25, 1.5, 2, 3],
         resNo: media.resNo,
         disableDataUpload: true,
         watermark: {
@@ -552,10 +596,13 @@ export default {
         delete options.pluck;
       }
 
-      const {finishType, finishData} = this.activity;
-      if (finishType === 'end' && finishData == '1' && this.taskResult?.status !== 'finish') {
+      if (this.shouldDisableProgressControl) {
         options.disableProgressBar = true;
         options.disableSeek = 'forward';
+      }
+
+      if (this.isPlaybackRatesEnabled && !this.shouldDisableProgressControl) {
+        options.playbackRates = [0.75, 1, 1.25, 1.5, 2, 3];
       }
 
       this.$store.commit('UPDATE_LOADING_STATUS', true);
@@ -580,6 +627,7 @@ export default {
           id: 'course-detail__head--video',
           resNo: media.resNo,
           token: media.token,
+          playServer: this.cloudPlayServer,
           source: {
             type: playerParams.mediaType,
             args: media,
@@ -592,18 +640,21 @@ export default {
             alpha: this.watermark.alpha,
           };
         }
+        guardPlayerSelectModalOwner(window.QiQiuYun.Player);
         const player = new window.QiQiuYun.Player(options);
         this.player = player;
         player.on('ready', () => {
-          this.initReportData(
-            this.selectedPlanId,
-            this.taskId,
-            this.sourceType,
-            this.playKey,
-          );
+          if (this.canReportLearning) {
+            this.initReportData(
+              this.selectedPlanId,
+              this.taskId,
+              this.sourceType,
+              this.playKey,
+            );
+          }
         });
         player.on('pagechanged', e => {
-          if (e.page === e.total) {
+          if (this.canReportLearning && e.page === e.total) {
             if (this.finishCondition && this.finishCondition.type === 'end') {
               this.reprtData({eventName: 'finish'});
             }
@@ -616,6 +667,7 @@ export default {
       if (!this.cloudSdkCdn) {
         await this.setCloudAddress();
       }
+      options.playServer = this.cloudPlayServer;
       const playerSDKUri =
         `//${this.cloudSdkCdn}/js-sdk-v2/sdk-v1.js?` +
         ~~(Date.now() / 1000 / 60);
@@ -634,8 +686,11 @@ export default {
           };
         }
 
+        guardPlayerSelectModalOwner(window.QiQiuYun.Player);
         const player = new window.QiQiuYun.Player(options);
         this.player = player;
+        this.clearPlaybackRateChange();
+        this.unbindPlaybackRateChange = bindPlayerPlaybackRateChange(player);
         player.on('unablePlay', () => {
           // 加密模式下在不支持的浏览器下提示
           this.$refs.video.innerHTML = '';
@@ -646,18 +701,23 @@ export default {
           });
         });
         player.on('ready', () => {
-          this.initReportData(
-            this.selectedPlanId,
-            this.taskId,
-            this.sourceType,
-            this.playKey,
-          );
-          this.IsLivePlayback();
+          normalizePlayerTextTrackIndex(player);
+          if (this.canReportLearning) {
+            this.initReportData(
+              this.selectedPlanId,
+              this.taskId,
+              this.sourceType,
+              this.playKey,
+            );
+            this.IsLivePlayback();
+          }
         });
         player.on('playing', () => {
           this.isPlaying = true;
-          this.clearComputeWatchTime();
-          this.computeWatchTime();
+          if (this.canReportLearning) {
+            this.clearComputeWatchTime();
+            this.computeWatchTime();
+          }
         });
         player.on('timeupdate', (data) => {
           const { currentTime, duration } = data;
@@ -670,14 +730,20 @@ export default {
         player.on('paused', e => {
           this.isPlaying = false;
           this.clearComputeWatchTime();
-          this.reprtData({
-            eventName: 'doing',
-            ContinuousReport: true,
-          });
+          if (this.canReportLearning) {
+            this.reprtData({
+              eventName: 'doing',
+              ContinuousReport: true,
+            });
+          }
         });
         player.on('ended', () => {
           this.clearComputeWatchTime();
-          if (this.finishCondition && this.finishCondition.type === 'end') {
+          if (
+            this.canReportLearning &&
+            this.finishCondition &&
+            this.finishCondition.type === 'end'
+          ) {
             this.reprtData({eventName: 'finish'});
           }
         });
@@ -699,6 +765,12 @@ export default {
 
     isCloudVideoPalyer() {
       return 'balloon-cloud-video-player' === this.jsPlayer;
+    },
+    clearPlaybackRateChange() {
+      if (this.unbindPlaybackRateChange) {
+        this.unbindPlaybackRateChange();
+        this.unbindPlaybackRateChange = null;
+      }
     },
     isCloudAudioPlayer() {
       return 'audio-player' === this.jsPlayer;
@@ -775,6 +847,7 @@ export default {
       });
     },
     toLearned() {
+      if (!this.canReportLearning) return;
       this.reprtData({eventName: 'finish'}).then(res => {
         this.finishResult = res;
         this.finishDialog = true;
@@ -860,6 +933,7 @@ export default {
               courseId: this.selectedPlanId,
               taskId: task.id,
               type: task.type,
+              ...this.sourceGoodsQuery(),
             },
           });
           break;
@@ -901,6 +975,7 @@ export default {
               type: task.type,
               title: task.title,
               replay,
+              ...this.sourceGoodsQuery(),
             },
           });
           break;
@@ -911,6 +986,7 @@ export default {
             query: {
               testId: testId,
               targetId: task.id,
+              ...this.sourceGoodsQuery(),
             },
           });
           break;
@@ -920,6 +996,7 @@ export default {
             query: {
               courseId: this.selectedPlanId,
               taskId: task.id,
+              ...this.sourceGoodsQuery(),
             },
           });
           break;
@@ -929,6 +1006,7 @@ export default {
             query: {
               courseId: this.selectedPlanId,
               taskId: task.id,
+              ...this.sourceGoodsQuery(),
             },
           });
           break;
@@ -951,6 +1029,7 @@ export default {
             query: {
               sourceType: 'video',
               taskId: task.id,
+              ...this.sourceGoodsQuery(),
             },
           });
         }
@@ -972,6 +1051,7 @@ export default {
           query: {
             sourceType: 'audio',
             taskId: task.id,
+            ...this.sourceGoodsQuery(),
           },
         });
       }

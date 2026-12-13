@@ -7,6 +7,13 @@ export default [
     disableLoading: true,
   },
   {
+    // 获取首个免费或试看任务
+    name: 'getCourseTrialTask',
+    url: '/courses/{courseId}/trial_tasks/first',
+    method: 'GET',
+    disableLoading: true,
+  },
+  {
     // 获取计划目录
     name: 'getCourseLessons',
     url: '/courses/{courseId}/item_with_lessons',

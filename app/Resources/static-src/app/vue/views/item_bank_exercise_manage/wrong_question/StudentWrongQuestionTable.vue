@@ -96,7 +96,7 @@ export default {
         testpaper: '试卷练习',
         homework: '作业任务',
         exercise: '练习任务',
-        chapter: '章节练习',
+        chapter: '题库练习',
         wrong_question_exercise: '错题练习',
       }
     }

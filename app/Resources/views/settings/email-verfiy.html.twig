@@ -22,7 +22,9 @@
   <button type="button" class="btn cd-btn cd-btn-flat-default cd-btn-lg" data-dismiss="modal">
     {{'user.settings.email.not_verifiy'|trans}}
   </button>
-  <a href="{{ get_login_email_address(data.email) }}" target="_blank"  class="btn cd-btn cd-btn-primary cd-btn-lg">
-    {{'user.settings.email.goto_verifiy'|trans}}
-  </a>
+  {% include 'common/email-login-link.html.twig' with {
+    url: get_login_email_address(data.email),
+    label: 'user.settings.email.goto_verifiy',
+    buttonClass: 'btn cd-btn cd-btn-primary cd-btn-lg'
+  } only %}
 {% endblock %}

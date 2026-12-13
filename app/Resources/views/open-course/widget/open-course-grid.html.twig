@@ -9,13 +9,13 @@
       {{ lazy_img(filepath(course.largePicture, 'course.png'), 'img-responsive', course.title) }}
     </a>
     {% set lessons = data('OpenCourseLessons',{courseId:course.id,count:1}) %}
-    {% if course.type == 'liveOpen' %}
+    {% if course.type == 'liveOpen' and lessons is not empty %}
       <div class="open-starttime">{{'open_course.live'|trans({'%live%' : lessons[0].startTime|date('Y-m-d H:i') })}}</div>
     {% endif %}
   </div>
   <div class="course-info">
     <div class="title">
-      {% if course.type == 'liveOpen' %}
+      {% if course.type == 'liveOpen' and lessons is not empty %}
         {% if "now"|date("U") >= lessons[0].startTime and "now"|date("U") <= lessons[0].endTime %}
           <span class="label label-primary mrm">{{'open_course.status.live'|trans}}</span>
         {% elseif "now"|date("U") < lessons[0].startTime %}

@@ -1,3 +1,7 @@
+const questionCount = function(n) {
+  return `${n} Question${Number(n) > 1 ? 's' : ''}`;
+};
+
 const lang = {
   otherScore1: 'Missed Selection Score',
   locale: 'en-US',
@@ -97,7 +101,7 @@ const lang = {
     exitTips: 'The test is still timed after leaving, please do not leave for a long time',
     exitTips1: 'The time after leaving the test is not counted as test time',
     submit: 'submit',
-    saveTips: 'answer saved',
+    saveTips: 'Answer Saved',
     mode0: 'mock exam',
     mode1: 'practice exam',
     timeTips: 'exam duration: ',
@@ -129,6 +133,7 @@ const lang = {
     stemErrorMessage: 'Missing stem, please click Edit" to set.',
     stemAnsweringArea: 'There is no answer area, please click "Edit" to set it',
     answerErrorMessage: 'Missing answer, please click "Edit" to set.',
+    multipleAnswerErrorMessage: 'Invalid number of answers, please click "Edit" to set.',
     subQuestions: 'Missing subtitle, please click "Edit" to set',
     rightAnswerErrorMessage:
       'This blank missing answer, please click "Edit" to set.',
@@ -146,14 +151,14 @@ const lang = {
     collect: 'Bookmark',
     questionIsDeleted: 'The question is deleted',
     itemIsDeleted: 'The item is deleted',
-    card: 'Answer card',
-    toggleCard: 'Toggle card >>',
+    card: 'Answer Card',
+    toggleCard: 'Toggle Card',
     remainReview: 'To be review',
     undo: 'Not Start',
     showError: 'Wrong answers only',
     doAagin: 'Do again',
     doCountUsed: 'Answers are exhausted',
-    saveProgress: 'Save answer',
+    saveProgress: 'Save Answer',
     submit: 'Submit',
     FinishReview: 'Complete the approval',
     confirmSubmit_title: 'Sure you want to submit it?',
@@ -165,16 +170,16 @@ const lang = {
     formulaSaved: 'Formula saved successfully',
     cancel: 'Cancel',
     confirm: 'Confirm',
-    exit: 'exit',
-    goThenDo: 'Continue to do',
+    exit: 'Exit',
+    goThenDo: 'Continue to Do',
     itemAnalysis: 'question Analysis:',
     manCount: 'person-time',
-    standard_answer: 'Reference answer:',
+    standard_answer: 'Reference Answer:',
     rightAnswerShow: 'The correct answer is',
     rightAnswer: 'Correct answer:',
     memberAnswer: 'Your answer:',
-    studentAnswer: 'Student answer:',
-    answerResult: 'Answer result:',
+    studentAnswer: 'Student Answer:',
+    answerResult: 'Answer Result:',
     answerStatus: {
       right: 'Answer is correct',
       wrong: 'Wrong answer',
@@ -201,8 +206,9 @@ const lang = {
     reviewRedioRule: 'Please judge the result of the question',
     reviewPlaceholder: 'Please enter',
     reviewErrorTips: 'Please select the question to determine the result or enter the score',
+    questionCount,
     Number_of_topics: function(n) {
-      return `${n} questions in total`;
+      return `${questionCount(n)} in Total`;
     },
     allScore: function(n) {
       return `, ${n} scores in total`;
@@ -242,7 +248,7 @@ const lang = {
     gapFilling: 'Gap Filling',
     essayQuestion: 'Essay Question',
     materialQuestion: 'Material Question',
-    seekSolution: 'Seeking the solution strategy from Teacher Xiao Zi～',
+    seekSolution: 'Ask {assistantName} for a solution approach～',
   },
   attachmentPreview: {
     File_not_supported: 'Can not preview this type of file',
@@ -335,7 +341,7 @@ const lang = {
     Cell_Score: 'Score',
     Title_tip: 'Please enter the testpaper name',
     Order_Error: function(n) {
-      return `Question ${n} has violations`;
+      return `Question ${n} has errors, please fix before importing.`;
     }
   },
   itemReport: {
@@ -346,6 +352,7 @@ const lang = {
     no_comment: 'no comment'
   },
   itemReview: {
+    imageUploadingTips: 'Images in the comment are still uploading. Please wait until the upload finishes before submitting.',
     FinishReview: 'Complete the approval',
     Student_score: 'Student Grade',
     Total_score: 'Total Score:',
@@ -366,7 +373,7 @@ const lang = {
     rank_1: 'good',
     rank_2: 'passed',
     rank_3: 'unpassed',
-    review_results: 'judgment result',
+    review_results: 'Judgment Result',
     right: 'right',
     wrong: 'wrong',
     mastered: 'mastered',

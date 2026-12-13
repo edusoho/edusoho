@@ -8,12 +8,14 @@ use AppBundle\Common\FileToolkit;
 use AppBundle\Common\SmsToolkit;
 use AppBundle\Component\OAuthClient\OAuthClientFactory;
 use Biz\Content\Service\FileService;
+use Biz\DestroyAccount\Service\DestroyAccountRecordService;
 use Biz\MultiClass\Service\MultiClassService;
 use Biz\SCRM\Service\SCRMService;
 use Biz\Sensitive\Service\SensitiveService;
 use Biz\System\Service\LogService;
 use Biz\System\Service\SettingService;
 use Biz\System\SettingException;
+use Biz\User\RealNameAgreement;
 use Biz\User\Service\AuthService;
 use Biz\User\Service\UserFieldService;
 use Biz\User\Support\PasswordValidator;
@@ -68,7 +70,20 @@ class SettingsController extends BaseController
         $profile['idcard'] = substr_replace($profile['idcard'], '************', 4, 12);
         $approval = $this->getUserService()->getLastestApprovalByUserIdAndStatus($user['id'], $user['approvalStatus']);
 
+        $realNameAgreement = RealNameAgreement::normalize($this->getSettingService()->get('real_name_agreement', []));
+        $viewParameters = [
+            'profile' => $profile,
+            'approval' => $approval,
+            'realNameAgreement' => $realNameAgreement,
+        ];
+
         if ('POST' === $request->getMethod()) {
+            if (!empty($realNameAgreement['enabled']) && '1' !== $request->request->get('agreementAccepted')) {
+                $viewParameters['agreementError'] = $this->trans('user.settings.verification.agreement_required', ['%title%' => $realNameAgreement['title']]);
+
+                return $this->render('settings/approval.html.twig', $viewParameters);
+            }
+
             $faceImg = $request->files->get('faceImg');
             $backImg = $request->files->get('backImg');
 
@@ -77,15 +92,15 @@ class SettingsController extends BaseController
                 || false == getimagesize($faceImg) || false == getimagesize($backImg)) {
                 $this->setFlashMessage('danger', 'user.settings.verification.photo_require_tips');
 
-                return $this->render('settings/approval.html.twig', [
-                    'profile' => $profile,
-                ]);
+                return $this->render('settings/approval.html.twig', $viewParameters);
             }
 
             $directory = $this->container->getParameter('topxia.upload.private_directory').'/approval';
+            $approvalFields = $request->request->all();
+            unset($approvalFields['agreementAccepted']);
             $this->getUserService()->applyUserApproval(
                 $user['id'],
-                $request->request->all(),
+                $approvalFields,
                 $faceImg,
                 $backImg,
                 $directory
@@ -94,10 +109,7 @@ class SettingsController extends BaseController
             return $this->redirect($this->generateUrl('setting_approval_submit'));
         }
 
-        return $this->render('settings/approval.html.twig', [
-            'profile' => $profile,
-            'approval' => $approval,
-        ]);
+        return $this->render('settings/approval.html.twig', $viewParameters);
     }
 
     public function qualificationAction()
@@ -250,7 +262,91 @@ class SettingsController extends BaseController
             'hasEmail' => $hasEmail,
             'email' => $email,
             'hasVerifiedEmail' => $hasVerifiedEmail,
+            'destroyAccountRecord' => $this->getDestroyAccountRecordService()->getLastDestroyAccountRecordByUserId($user['id']),
         ]);
+    }
+
+    public function destroyAccountAction(Request $request)
+    {
+        $user = $this->getCurrentUser();
+        $lastAuditRecord = $this->getDestroyAccountRecordService()->getLastAuditDestroyAccountRecordByUserId($user['id']);
+
+        if ('POST' === $request->getMethod()) {
+            if (!empty($lastAuditRecord)) {
+                return $this->createJsonResponse(['message' => 'user.settings.security.destroy_account.audit_record_exist'], 403);
+            }
+
+            if (empty($user['password'])) {
+                return $this->createJsonResponse(['message' => 'user.settings.security.destroy_account.password_not_set'], 403);
+            }
+
+            $password = $request->request->get('currentPassword', '');
+            if (!$this->getAuthService()->checkPassword($user['id'], $password)) {
+                return $this->createJsonResponse(['message' => 'user.settings.security.password_modify.incorrect_password'], 403);
+            }
+
+            $reason = $this->getDestroyAccountReason($request);
+            if (empty($reason)) {
+                return $this->createJsonResponse(['message' => 'user.settings.security.destroy_account.reason_required'], 400);
+            }
+
+            if (mb_strlen($reason, 'UTF-8') > 200) {
+                return $this->createJsonResponse(['message' => 'exception.destroy_account.reason_too_long'], 400);
+            }
+
+            $userProfile = $this->getUserService()->getUserAndProfile($user['id']);
+            $this->getDestroyAccountRecordService()->createDestroyAccountRecord([
+                'userId' => $userProfile['id'],
+                'nickname' => $userProfile['nickname'],
+                'mobile' => empty($userProfile['verifiedMobile']) ? $userProfile['mobile'] : $userProfile['verifiedMobile'],
+                'email' => $userProfile['email'],
+                'reason' => $reason,
+                'ip' => $request->getClientIp(),
+            ]);
+
+            return $this->createJsonResponse(['message' => 'user.settings.security.destroy_account.apply_success']);
+        }
+
+        return $this->render('settings/destroy-account-modal.html.twig', [
+            'lastAuditRecord' => $lastAuditRecord,
+        ]);
+    }
+
+    public function cancelDestroyAccountAction(Request $request)
+    {
+        if (!$request->isMethod('POST')) {
+            return $this->createJsonResponse(['message' => 'site.bad_request'], 400);
+        }
+
+        $this->getDestroyAccountRecordService()->cancelDestroyAccountRecord();
+
+        return $this->createJsonResponse(['message' => 'user.settings.security.destroy_account.cancel_success']);
+    }
+
+    private function getDestroyAccountReason(Request $request)
+    {
+        $reasonType = trim($request->request->get('reason', ''));
+        $detail = trim($request->request->get('reasonDetail', ''));
+        $reasons = [
+            'mobile' => '释放手机号',
+            'email' => '释放邮箱',
+            'extra_account' => '这是个多余的账号',
+            'other' => '其他',
+        ];
+
+        if (empty($reasonType) || !isset($reasons[$reasonType])) {
+            return '';
+        }
+
+        if ('other' == $reasonType) {
+            return $detail;
+        }
+
+        if (!empty($detail)) {
+            return $reasons[$reasonType].'：'.$detail;
+        }
+
+        return $reasons[$reasonType];
     }
 
     public function payPasswordAction(Request $request)
@@ -1233,6 +1329,14 @@ class SettingsController extends BaseController
     protected function getAccountService()
     {
         return $this->getBiz()->service('Pay:AccountService');
+    }
+
+    /**
+     * @return DestroyAccountRecordService
+     */
+    protected function getDestroyAccountRecordService()
+    {
+        return $this->getBiz()->service('DestroyAccount:DestroyAccountRecordService');
     }
 
     /**

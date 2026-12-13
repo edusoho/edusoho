@@ -1412,11 +1412,12 @@ class UploadFileServiceTest extends BaseTestCase
             'targetId' => 1,
             'targetType' => 'video',
             'hash' => 'materiallib-1/20160418040438-d11n060aceo8g8ws',
-            'id' => 1,
-            'fileName' => 'test',
+            'resumeNo' => 3,
+            'name' => 'test',
             'fileSize' => 1024,
         ]);
-        $this->assertEquals('no', $result['resumed']);
+        $this->assertEquals('ok', $result['resumed']);
+        $this->assertEquals(3, $result['fileId']);
 
         $result = $this->getUploadFileService()->initUpload([
             'targetId' => 1,
@@ -1424,6 +1425,7 @@ class UploadFileServiceTest extends BaseTestCase
             'hash' => 'materiallib-1/20160418040438-d11n060aceo8g8ws',
         ]);
         $this->assertEquals(2, $result['globalId']);
+        $this->assertEquals(1, $result['fileId']);
     }
 
     /**

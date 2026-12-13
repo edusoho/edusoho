@@ -22,7 +22,7 @@ const lessons = reactive({
 
 async function fetchLessons() {
   lessons.loading = true;
-  lessons.data = await Api.openCourse.fetchLessons(props.course.id);
+  lessons.data = await Api.openCourse.searchLesson(props.course.id);
   lessons.ids = lessons.data.map(item => item.id);
   lessons.loading = false;
 }
@@ -40,7 +40,7 @@ async function changeLessonSort() {
   if (lessons.ids.every((value, index) => value === newIds[index])) {
     return;
   }
-  await Api.openCourse.changeLessonSort(props.course.id, { ids: newIds });
+  await Api.openCourse.addLessonSort(props.course.id, { ids: newIds });
   await fetchLessons();
 }
 

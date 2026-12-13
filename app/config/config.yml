@@ -25,6 +25,8 @@ imports:
     -
         resource: theme_jianmo_parameters.yml
     -
+        resource: theme_marketing_parameters.yml
+    -
         resource: '@CustomBundle/Resources/config/services.yml'
     - { resource: "@MarketingMallBundle/Resources/config/services.yml" }
     - { resource: "@AgentBundle/Resources/config/services.yml" }

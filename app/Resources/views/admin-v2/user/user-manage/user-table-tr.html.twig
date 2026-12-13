@@ -1,8 +1,15 @@
 {% import 'admin-v2/macro.html.twig' as admin_macro %}
+{% set isMyStudent = isMyStudent|default(app.request.attributes.get('_route')|slice(0, 19) == 'admin_v2_my_student') %}
 <tr id="user-table-tr-{{ user.id }}">
   {% include 'org/parts/table-body-checkbox.html.twig' %}
   <td style="vertical-align: middle;width: 212px">
-    <strong>{{ admin_macro.user_link(user) }}</strong>
+    <strong>
+      {% if isMyStudent %}
+        <a href="javascript:;" data-toggle="modal" data-target="#modal" data-url="{{ path('admin_v2_my_student_detail', {id:user.uuid}) }}">{{ user.nickname }}</a>
+      {% else %}
+        {{ admin_macro.user_link(user) }}
+      {% endif %}
+    </strong>
     {% if user.locked %}
       <label class="label label-danger">{{'admin.user.manage.fields.forbid_label'|trans}}</label>
     {% endif %}
@@ -65,9 +72,8 @@
   </td>
   <td>
     <div class="btn-group">
-      <a href="#modal" data-toggle="modal" data-url="{{  path('admin_v2_user_show', {id:user.uuid}) }}" data-url="" class="btn btn-default btn-sm">{{ 'admin.user.btn.show_btn'|trans }}</a>
-      {% include 'admin-v2/widget/group-button.html.twig' with {parentCode: 'admin_v2_user_manage', group:'groupButton', user: user} %}
+      <a href="#modal" data-toggle="modal" data-url="{{ path(isMyStudent ? 'admin_v2_my_student_detail' : 'admin_v2_user_show', {id:user.uuid}) }}" class="btn btn-default btn-sm">{{ 'admin.user.btn.show_btn'|trans }}</a>
+      {% include 'admin-v2/widget/group-button.html.twig' with {parentCode: isMyStudent ? 'admin_v2_my_student_manage' : 'admin_v2_user_manage', group:'groupButton', user: user} %}
     </div>
   </td>
 </tr>
-

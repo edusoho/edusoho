@@ -12,6 +12,7 @@ class ArticleFilter extends Filter
         'id',
         'title',
         'categoryId',
+        'categoryName',
         'tagIds',
         'sourceUrl',
         'publishedTime',
@@ -36,9 +37,9 @@ class ArticleFilter extends Filter
     protected function publicFields(&$data)
     {
         $data['publishedTime'] = date('c', $data['publishedTime']);
-        $data['thumb'] = AssetHelper::getFurl($data['thumb']);
-        $data['originalThumb'] = AssetHelper::getFurl($data['originalThumb']);
-        $data['picture'] = AssetHelper::getFurl($data['picture']);
+        $data['thumb'] = empty($data['thumb']) ? '' : AssetHelper::getFurl($data['thumb']);
+        $data['originalThumb'] = empty($data['originalThumb']) ? '' : AssetHelper::getFurl($data['originalThumb']);
+        $data['picture'] = empty($data['picture']) ? '' : AssetHelper::getFurl($data['picture']);
         $data['body'] = $this->convertAbsoluteUrl($data['body']);
         $data['tags'] = TagUtil::buildTags('article', $data['id']);
     }

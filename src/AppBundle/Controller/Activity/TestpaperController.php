@@ -146,21 +146,22 @@ class TestpaperController extends BaseActivityController implements ActivityActi
     {
         $activity = $this->getActivityService()->getActivity($task['activityId'], true);
 
-        $conditions = [
-            'courseTaskId' => $task['id'],
-        ];
+        $memberStatus = $request->query->get('memberStatus', 'all');
+        $rosterOnly = $request->query->has('memberStatus');
+        $studentData = $this->createService('Course:StudentLearningDataService');
 
         $paginator = new Paginator(
             $request,
-            $this->getTaskResultService()->countTaskResults($conditions),
+            $studentData->countTaskResults($task, $memberStatus, $rosterOnly),
             20
         );
 
-        $taskResults = $this->getTaskResultService()->searchTaskResults(
-            $conditions,
-            ['createdTime' => 'ASC'],
+        $taskResults = $studentData->searchTaskResults(
+            $task,
+            $memberStatus,
             $paginator->getOffsetCount(),
-            $paginator->getPerPageCount()
+            $paginator->getPerPageCount(),
+            $rosterOnly
         );
 
         $userIds = ArrayToolkit::column($taskResults, 'userId');
@@ -170,6 +171,7 @@ class TestpaperController extends BaseActivityController implements ActivityActi
         return $this->render('activity/testpaper/learn-data-detail-modal.html.twig', [
             'task' => $task,
             'taskResults' => $taskResults,
+            'memberStatus' => $memberStatus,
             'users' => $users,
             'testpaperResults' => $testpaperResults,
             'paginator' => $paginator,
@@ -196,11 +198,14 @@ class TestpaperController extends BaseActivityController implements ActivityActi
 
     protected function getAnswerRecords($answerSceneId, $userIds)
     {
+        if (!$userIds) {
+            return [];
+        }
         $answerReports = $this->getAnswerReportService()->search(
-            ['answer_scene_id' => $answerSceneId],
+            ['answer_scene_id' => $answerSceneId, 'user_ids' => $userIds],
             [],
             0,
-            $this->getAnswerReportService()->count(['answer_scene_id' => $answerSceneId]),
+            $this->getAnswerReportService()->count(['answer_scene_id' => $answerSceneId, 'user_ids' => $userIds]),
             ['score', 'user_id', 'answer_record_id']
         );
         $answerReports = ArrayToolkit::index($answerReports, 'answer_record_id');
@@ -218,7 +223,7 @@ class TestpaperController extends BaseActivityController implements ActivityActi
             ['user_id', 'used_time', 'id']
         );
         foreach ($answerRecords as &$answerRecord) {
-            $answerRecord['score'] = $answerReports[$answerRecord['id']]['score'];
+            $answerRecord['score'] = $answerReports[$answerRecord['id']]['score'] ?? 0;
         }
         $answerRecords = ArrayToolkit::group($answerRecords, 'user_id');
 

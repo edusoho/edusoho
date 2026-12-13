@@ -25,7 +25,7 @@
               :unit-num="item[slideIndex].unitNum"
               v-bind="$attrs"
               v-on="$listeners"
-              :goods="goods"
+              :goods="goods" :plan-course="planCourse"
             />
           </div>
         </template>
@@ -37,7 +37,7 @@
             :unit-num="item[slideIndex].unitNum"
             v-bind="$attrs"
             v-on="$listeners"
-            :goods="goods"
+            :goods="goods" :plan-course="planCourse"
           />
         </div>
       </div>
@@ -45,7 +45,7 @@
 
     <div v-if="nodata && lessonNum == 0" class="noneItem">
       <img src="static/images/none.png" class="nodata" />
-      <p>{{ $t('goods.noCoursesYet') }}</p>
+      <p>{{ $t('goods.thereIsNoClassYet') }}</p>
     </div>
   </div>
 </template>
@@ -54,7 +54,6 @@ import swiperDirectory from './swiper-directory.vue';
 import utilDirectory from './util-directory.vue';
 import lessonDirectory from './lesson-directory.vue';
 // import Api from "@/api";
-import { mapState } from 'vuex';
 import * as types from '@/store/mutation-types';
 export default {
   name: 'AfterjoinDirectory',
@@ -64,6 +63,7 @@ export default {
     lessonDirectory,
   },
   props: {
+    planCourse: { type: Object, default: null },
     goods: {
       type: Object,
       default: () => {},
@@ -95,14 +95,24 @@ export default {
   //   });
   // },
   computed: {
-    ...mapState('course', {
-      nextStudy: state => state.nextStudy,
-      selectedPlanId: state => state.selectedPlanId,
-      OptimizationCourseLessons: state => state.OptimizationCourseLessons,
-      details: state => state.details,
-      // allTask: state => state.allTask,
-      taskStatus: state => state.taskStatus,
-    }),
+    directoryCourse() {
+      return this.planCourse || this.$store.state.course;
+    },
+    nextStudy() {
+      return this.directoryCourse.nextStudy;
+    },
+    details() {
+      return this.directoryCourse.details;
+    },
+    OptimizationCourseLessons() {
+      return this.directoryCourse.OptimizationCourseLessons;
+    },
+    selectedPlanId() {
+      return this.planCourse ? this.details.id : this.directoryCourse.selectedPlanId;
+    },
+    taskStatus() {
+      return this.directoryCourse.taskStatus;
+    },
     hasChapter: function() {
       return this.chapterNum > 0;
     },
@@ -121,8 +131,15 @@ export default {
       handler: 'changeTaskStatus',
       immediate: false,
     },
+    OptimizationCourseLessons: {
+      handler: 'onChangeOptimizationCourseLessons',
+      immediate: false,
+    },
   },
   methods: {
+    onChangeOptimizationCourseLessons() {
+      this.processItem();
+    },
     getNextStudy() {
       if (this.nextStudy.nextTask) {
         this.taskId = Number(this.nextStudy.nextTask.id);
@@ -150,7 +167,9 @@ export default {
       this.mapChild(this.item);
       this.startScroll();
       console.log(this.allTask);
-      this.$store.commit(`course/${types.SET_ALL_TASK}`, this.allTask);
+      if (!this.planCourse || this.$store.state.course.selectedPlanId == this.selectedPlanId) {
+        this.$store.commit(`course/${types.SET_ALL_TASK}`, this.allTask);
+      }
     },
     resetData() {
       this.chapterNum = 0; // 章节数

@@ -8,7 +8,7 @@
       :touchable="touchable"
       :loop="false"
       :duration="100"
-      :lazy-render="true"
+      :lazy-render="false"
       @change="changeSwiper"
     >
       <van-swipe-item
@@ -17,7 +17,7 @@
         :style="{ height: height + 'px' }"
         :class="canDo && iscando[index] ? 'exercise-do' : 'exercise-analysis'"
       >
-        <div :ref="`paper${index}`" class="paper-item">
+        <div :ref="`paper${index}`" v-if="shouldRenderSlide(index)" class="paper-item">
           <head-top
             :all="all"
             :can-do="canDo"
@@ -204,9 +204,18 @@ import determineType from '../component/determine';
 import aiAgent from '@/mixins/aiAgent';
 import { Toast } from 'vant';
 import _ from 'lodash';
+import {
+  getQuestionPositionKey,
+  getStoredQuestionIndex,
+  normalizeQuestionIndex,
+  rememberQuestionIndex,
+  shouldRenderQuestion,
+} from '@/utils/question-position';
 
 const NAVBARHEIGHT = 44;
 const WINDOWHEIGHT = document.documentElement.clientHeight - NAVBARHEIGHT;
+const QUESTION_RENDER_BUFFER = 1;
+const SWITCH_LOCK_DURATION = 140;
 
 export default {
   name: 'ItemBank',
@@ -306,6 +315,9 @@ export default {
       questionIndex: 0,
       question: {},
       aiAgentSdk: null,
+      questionPositionKey: '',
+      isSwitching: false,
+      switchTimer: null,
     };
   },
   computed: {
@@ -317,17 +329,22 @@ export default {
     },
     isWrongMode(val) {
       // 更改为错题模式时需要手动改变当前的currentIndex,并跳转过去
-      this.currentIndex = this.current - 1;
+      const targetIndex = normalizeQuestionIndex(this.current - 1, this.info.length, 0);
+      this.currentIndex = targetIndex;
+      this.rememberCurrentIndex(targetIndex);
       // 设置 immediate: true后可以关闭动画,解决点错题的时候会闪一下的问题
-      this.$refs.swipe.swipeTo(this.current - 1, { immediate: true });
+      if (this.$refs.swipe) {
+        this.$refs.swipe.swipeTo(targetIndex, { immediate: true });
+      }
     },
     current(val, oldval) {
       // 答题卡定位
-      const index = Number(val);
-      if (index - 1 === this.currentIndex) {
+      const index = normalizeQuestionIndex(Number(val) - 1, this.info.length, this.currentIndex);
+      if (index === this.currentIndex || !this.$refs.swipe) {
         return;
       }
-      this.$refs.swipe.swipeTo(index - 1);
+      this.rememberCurrentIndex(index);
+      this.$refs.swipe.swipeTo(index);
     },
     reviewedCount() {
       if (this.reviewedCount === this.info.length) {
@@ -357,6 +374,8 @@ export default {
 
   },
   async mounted() {
+    this.questionPositionKey = getQuestionPositionKey(this.$route);
+    this.restoreQuestionPosition();
     this.tryInitAIAgentSdk();
   },
   mixins: [aiAgent],
@@ -374,7 +393,9 @@ export default {
           domainId: res.aiTeacherDomain,
           courseId: res.courseId,
           courseName:res.courseSetTitle,
-          lessonId: this.$route.query.targetId
+          lessonId: this.$route.query.targetId,
+          assistantName: res.assistantName,
+          assistantAvatar: res.assistantAvatar,
         }, 80, 20);
         if (res.studyPlanGenerated) {
           this.aiAgentSdk.setVariable('studyPlanGenerated' ,true)
@@ -384,14 +405,14 @@ export default {
         this.aiAgentSdk.boot();
         if (this.canDo) {
           this.aiAgentSdk.showReminder({
-            title: "Hi，我是小知老师～",
+            title: `Hi，我是${res.assistantName || '小知老师'}～`,
             content: "我将在你答题过程中随时为你答疑解惑",
             duration: 5000,
           });
         } else {
           this.aiAgentSdk.showReminder({
             title: "战绩新鲜出炉！",
-            content: "别独自琢磨，快找小知老师唠唠，一起解锁答题背后的奥秘～",
+            content: `别独自琢磨，快来找${res.assistantName || '小知老师'}，一起解锁答题背后的奥秘～`,
             duration: 5000,
           });
         }
@@ -400,7 +421,7 @@ export default {
           await this.getQuestion();
           this.aiAgentSdk.showReminder({
             title: "遇到问题啦？",
-            content: "小知老师来为你理清解题思路～",
+            content: `${res.assistantName || '小知老师'}来为你理清解题思路～`,
             buttonContent: 'teacher.question',
             duration: 5000,
             workflow: {
@@ -431,20 +452,21 @@ export default {
       this.currentIndex = index;
       this.$emit('update:current', index + 1);
       this.$emit('update:slideIndex', index);
+      this.rememberCurrentIndex(index);
     },
     // 左滑动
     async last() {
-      if (this.currentIndex == 0 || !this.touchable) {
+      if (this.currentIndex == 0 || !this.touchable || this.isSwitching) {
         return;
       }
-      this.$refs.swipe.swipeTo(this.currentIndex - 1);
+      this.switchToQuestion(this.currentIndex - 1);
     },
     // 右滑动
     async next() {
-      if (this.currentIndex == this.info.length - 1 || !this.touchable) {
+      if (this.currentIndex == this.info.length - 1 || !this.touchable || this.isSwitching) {
         return;
       }
-      this.$refs.swipe.swipeTo(this.currentIndex + 1);
+      this.switchToQuestion(this.currentIndex + 1);
     },
     // 题目类型过滤
     subject(paper) {
@@ -562,9 +584,73 @@ export default {
 
     goResults() {
       this.$emit('goResults');
+    },
+    switchToQuestion(index) {
+      if (!this.$refs.swipe) {
+        return;
+      }
+
+      const targetIndex = normalizeQuestionIndex(index, this.info.length, this.currentIndex);
+
+      this.isSwitching = true;
+      this.rememberCurrentIndex(targetIndex);
+      this.$refs.swipe.swipeTo(targetIndex);
+      this.releaseSwitchLock();
+    },
+    releaseSwitchLock() {
+      if (this.switchTimer) {
+        clearTimeout(this.switchTimer);
+      }
+
+      this.switchTimer = setTimeout(() => {
+        this.isSwitching = false;
+        this.switchTimer = null;
+      }, SWITCH_LOCK_DURATION);
+    },
+    getPositionStorage() {
+      if (typeof window === 'undefined') {
+        return null;
+      }
+
+      return window.sessionStorage;
+    },
+    rememberCurrentIndex(index = this.currentIndex) {
+      rememberQuestionIndex(
+        this.getPositionStorage(),
+        this.questionPositionKey || getQuestionPositionKey(this.$route),
+        index,
+        this.info.length,
+      );
+    },
+    restoreQuestionPosition() {
+      this.$nextTick(() => {
+        if (!this.info.length || !this.$refs.swipe) {
+          return;
+        }
+
+        const restoredIndex = getStoredQuestionIndex(
+          this.getPositionStorage(),
+          this.questionPositionKey,
+          this.info.length,
+          this.currentIndex,
+        );
+
+        this.currentIndex = restoredIndex;
+        this.questionIndex = restoredIndex;
+        this.$emit('update:current', restoredIndex + 1);
+        this.$emit('update:slideIndex', restoredIndex);
+        this.$refs.swipe.swipeTo(restoredIndex, { immediate: true });
+      });
+    },
+    // Only keep nearby question content mounted; van-swipe-item shells remain for positioning.
+    shouldRenderSlide(index) {
+      return shouldRenderQuestion(index, this.currentIndex, this.info.length, QUESTION_RENDER_BUFFER);
     }
   },
   destroyed(){
+    if (this.switchTimer) {
+      clearTimeout(this.switchTimer);
+    }
     this.$store.commit(types.DESTROY_CLOUD_SDK);
   }
 };

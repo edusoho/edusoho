@@ -48,6 +48,14 @@ user.settings.security.mobile_bind.fail: Bind mobile fail
 
 site.modify.success: Modify successfully
 user.settings.security.password_modify.incorrect_password: Incorrect password
+user.settings.security.destroy_account.reason_required: Please choose a reason
+user.settings.security.destroy_account.reason_detail_required: Please add your cancellation reason
+user.settings.security.destroy_account.current_password_required: Please enter your current account password
+user.settings.security.destroy_account.apply_success: Cancellation request submitted. Please wait for administrator review.
+user.settings.security.destroy_account.audit_record_exist: You already have a cancellation request under review.
+user.settings.security.destroy_account.password_not_set: Please set a login password before applying for account cancellation.
+exception.destroy_account.reason_too_long: Write off reason limit 200 words
+site.save.fail: Save fail
 
 site.audio.quality.quota: Audio
 site.audio.quality.low: Smooth
@@ -340,6 +348,10 @@ activity.testpaper_manage.generate_mode_hint: Please select the generation metho
 activity.testpaper_manage.max_error_hint: The maximum value can not exceed 1000000000
 activity.testpaper_manage.pass_score_hint: 'Criteria Score: pass score: % passScore%'
 activity.testpaper_manage.qualified_score_hint: 'pass score: %passScore%'
+activity.testpaper_manage.mock_duration_error_hint: The mock examination duration must be greater than 0
+activity.testpaper_manage.practise_duration_error_hint: The practice examination duration must be greater than 0
+activity.testpaper_manage.duration_hours_minutes: 'Test duration: %hours% hours %minutes% minutes'
+activity.testpaper_manage.duration_minutes: 'Test duration: %minutes% minutes'
 activity.testpaper_manage.setting_pass_score_error_hint: Pass score (% passedScore%) can not be higher than the total score (% totalScore%).
 activity.testpaper_manage.pass_score_error_hint: Pass score is greater than 0 and less than 1000, keep a decimal
 activity.testpaper_manage.question_required_error_hint: Please select the question
@@ -476,6 +488,10 @@ created.question.confirm.close.btn: Direct creation
 created.question.confirm.import.close.btn: Direct import
 created.question.confirm.title: The same topic already exists. Do you want to create another one?
 created.question.confirm.import.title: If the same topic already exists, determine whether to continue importing?
+created.question.save.failed: Save failed, please try again later
+created.question.import.check.failed: Failed to check duplicated questions, please try again later
+created.question.import.save.failed: Import failed, please check the file content or try again later
+created.question.import.no.redirect: Import finished, please go back to the question list
 
 
 course.thread_replay_failed_hint: Posted reply failed, please try again
@@ -523,7 +539,7 @@ course_set.title_required_error_hint: Please enter a title
 course_set.learn_progress: Learning Progress
 course_set.manage.tag_required_hint: Please enter a label
 course_set.manage.publish_hint: Are you sure you want to post the course?
-course_set.manage.publish_title: 发布课程
+course_set.manage.publish_title: Publish Course
 course_set.manage.publish_success_hint: The course was published successfully
 course_set.manage.publish_fail_hint: Course release failed
 course_set.manage.next_label: Continue to learn
@@ -599,6 +615,8 @@ course.manage.student_delete_hint: Are you sure you want to delete the student?
 course.manage.students_delete_hint: Are you sure you want to delete these students?
 course.manage.min_teacher_num_error_hint: Program requires at least one teacher
 course.manage.teacher_display_label: display
+course.manage.teacher_display_disabled_hint: This user is no longer a teacher and cannot be displayed.
+course.manage.invalid_teacher_visible_error_hint: Some course teachers are no longer teachers or have been deleted. Hide or remove them before saving.
 course.manage.sort_cancel: Cancel current sort
 course.manage.student.add_expiry_day.select_tips: Please select at least one item
 course.manage.student.batch_remove.select_tips: Please select at least one item
@@ -676,6 +694,24 @@ item_bank_exercise.assessment_module.module_delete: Sure you want to remove the 
 item_bank_exercise.assessment_module.module_delete.has_assessment_hint: Sure you continue to remove papers that exist under the current module?
 item_bank_exercise.assessment_module.module_delete.least_module_count_hint: lease keep at least one module
 item_bank_exercise.module.switch.danger: At the time of publication of the item bank exercise, at least one chapter exercise or assessment exercise must be enabled
+
+question_bank.question_pick.search_form.all_difficulty: All Difficulty
+question_bank.question_pick.search_form.difficulty_simple: Easy
+question_bank.question_pick.search_form.difficulty_normal: Normal
+question_bank.question_pick.search_form.difficulty_hard: Hard
+question_bank.question_pick.search_form.all_type: All Types
+question_bank.question_pick.search_form.type_single_choice: Single Choice
+question_bank.question_pick.search_form.type_choice: Multiple Choice
+question_bank.question_pick.search_form.type_uncertain_choice: Uncertain Choice
+question_bank.question_pick.search_form.type_essay: Essay
+question_bank.question_pick.search_form.type_determine: True/False
+question_bank.question_pick.search_form.type_fill: Fill in the Blank
+question_bank.question_pick.search_form.type_material: Material
+question_bank.question_pick.search_form.keyword_placeholder: Enter keyword
+question_bank.question_pick.search_form.filter_tag: Filter Tags
+question_bank.question_pick.search_form.filter_tag_with_count: Filter Tags (%count%)
+question_bank.question_pick.search_form.search_button: Search
+question_bank.question_pick.clear_selected: Clear Selected
 
 classroom.manage.tag_required_hint: Please enter a tag
 classroom.manage.delete_course_hint: Do you want to remove the course from the class?
@@ -813,6 +849,7 @@ validate.valid_rangetime.required: Please select a date range
 validate.valid_starttime.required: Please select a start time
 validate.valid_fixedtime.required: Please select the start and end times of the exam
 validate.valid_maxDuration: The fixed examination duration should not exceed 10 hours
+validate.valid_minDuration: The examination duration must be greater than 0
 validate.valid_endtime.required: Please select an end time
 validate.valid_email_input.message: Please enter a valid email address.
 validate.valid_idcard_formate.message: Please enter a valid ID card number.
@@ -863,6 +900,7 @@ validate.limit_size.message: Size can not exceed 2M
 validate.next_day.message: The start time should be later than the current time
 validate.chinese_alphanumeric.message: Only supports Chinese characters, English letters, numbers and _ . ·
 validate.truename_chinese_alphanumeric.message: Names do not support special symbols
+validate.truename.message: Names only support Chinese characters, English letters, numbers and _ . ·, spaces are allowed in the middle but not at both ends
 validate.alphanumeric.message: Must be English letters, numbers and underscores
 validate.only_alphanumeric.message: Please enter numbers or English letters
 validate.raty_star.message: Please score
@@ -1001,6 +1039,7 @@ validate_old.chinese_limit.message: %display% must be less than or equal to% max
 validate_old.chinese.message: %display% must be Chinese
 validate_old.phone.message: Please enter a valid %display% (only mainland China phone number).
 validate_old.chinese_alphanumeric.message: %display% supports Chinese characters, letters, numbers and _ . ·
+validate_old.truename.message: %display% only supports Chinese characters, letters, numbers and _ . ·, spaces are allowed in the middle but not at the beginning or end
 validate_old.reg_invite_code.message: %display% must be a 5-digit alphabet
 validate_old.alphanumeric.message: %display% must be alphabetical, numeric, and underlined
 validate_old.alphabet_underline.message: %display% must begin with an English letter or an underscore
@@ -1695,6 +1734,7 @@ course_manage.live_statistics.data_not_valid: The data is abnormal
 
 admin_v2.user.nickname_modify_success_hint: Nickname modified successfully
 admin_v2.user.nickname_modify_error_hint: operation failed
+admin_v2.staff.nickname_modify_success_hint: Staff name modified successfully
 
 admin_v2.developer.plumber_operate_hint: In operation, it may take a while, please wait ...
 admin_v2.developer.plumber_operate_error_hint: Success
@@ -1913,7 +1953,7 @@ course.marketing_setup.preview.not.support.try_watch: Do not support trial
 course.info.video.convert.audio.start: 'Open'
 course.info.video.convert.audio.close: 'Close'
 course.marketing_setup.rule.watch_time_limit.watch_limit_tips: 'Eg.: The total video duration of the course is 100 minutes. If you set 5 times, then students can watch videos for 500 minutes. 0 means no limits.<br/>It only affect the video upload manually. It won''t affect record live or videos saved on third party live platform.'
-goods.show_page.tab.intro: Goods Intro
+goods.show_page.tab.intro: Course Overview
 goods.show_page.tab.question_bank: Question Bank
 goods.show_page.tab.question_bank.show: View All
 goods.show_page.tab.question_bank.empty: There is no bound question bank for now~
@@ -1932,7 +1972,7 @@ goods.show_page.tab.exercise.closed_tip: Question bank is closed, unable to purc
 goods.show_page.authentication_certificate: Authentication Certificate
 site.favorited: Favorited
 site.favorite: Favorite
-goods.show_page.components.recommends: Recommends Goods
+goods.show_page.components.recommends: Recommended For You
 goods.show_page.load_more: Load more
 goods.show_page.more: More
 goods.show_page.goto_school: Goto homepage
@@ -1947,7 +1987,7 @@ site.course_plan: Plan
 goods.show_page.components.services: Services
 site.share: Share
 site.manage: Manage
-goods.show_page.goto_learn: Goto Learn
+goods.show_page.goto_learn: Start Learning
 goods.show_page.vip_free_learn: Vip Free Learn
 goods.show_page.vip_free_learn_new: Free exchange for vip
 goods.show_page.vip_buy: %vipName% free learn
@@ -2369,6 +2409,35 @@ question.bank.paper.publish: Publish
 question.bank.paper.publish.success: Successfully published
 question.bank.paper.close.success: Successfully Closed
 question.bank.paper.batch.delete: Batch Delete
+question.bank.paper.list: Test Paper List
+question.bank.paper.personality: Personalized
+question.bank.paper.create: Create Test Paper
+question.bank.paper.import.regular: Import Regular Paper
+question.bank.paper.delete.confirm: Are you sure you want to delete this test paper?
+question.bank.paper.delete.success: Deleted successfully
+question.bank.paper.delete.failed: Delete failed
+question.bank.paper.batch.delete.confirm: Are you sure you want to delete %count% test papers?
+question.bank.paper.random.edit.tip: Random test papers can only be edited in draft status
+question.bank.paper.regenerate: Regenerate
+question.bank.paper.delete: Delete
+question.bank.paper.export: Export
+question.bank.paper.edit.confirm.title: Are you sure you want to edit?
+question.bank.paper.edit.confirm.content: This test paper may have been used in exams. Modifying the test paper content may affect student answer records, scores, etc.
+question.bank.paper.modal.title: Create Test Paper
+question.bank.paper.modal.cancel: Cancel
+question.bank.paper.modal.ok: Enter Edit
+question.bank.paper.modal.select.type: Select Type
+question.bank.paper.modal.name.label: Test Paper Name
+question.bank.paper.modal.name.placeholder: Please enter test paper name
+question.bank.paper.modal.name.required: Please enter test paper name
+question.bank.paper.type.fixed.manual: Fixed Paper - Manual
+question.bank.paper.type.fixed.manual.desc: Students get the same test paper, suitable for course exams without anti-cheating requirements and question bank mock exams with fixed questions
+question.bank.paper.type.fixed.auto: Fixed Paper - Auto
+question.bank.paper.type.fixed.auto.desc: Questions can be drawn by question type, students get the same test paper
+question.bank.paper.type.random.title: Random Paper
+question.bank.paper.type.random.desc: Students get different test papers, suitable for course exams with anti-cheating requirements and random question bank mock exams
+question.bank.paper.type.personal.title: AI Personalized Paper
+question.bank.paper.type.personal.desc: Test paper is not generated in advance, AI generates based on student's answer performance, suitable for use after students have a certain amount of practice
 
 classroom.category.choose.text: Please select a classroom category,
 course.category.choose.text: Please select a course category,
@@ -2509,3 +2578,121 @@ components.wrong_question.question_element.right_answer.your_answer: Your answer
 components.wrong_question.question_element.right_answer.not_answered: Not answered
 components.wrong_question.question_element.right_answer.your_answer_is: Your answer is
 components.wrong_question.question_element.right_answer.answered_incorrectly: You answered incorrectly.
+
+question_bank.list_header.title: Question Bank
+question_bank.list_header.duplicate_check: Duplicate Check
+question_bank.list_header.export_questions: Export Questions
+question_bank.list_header.add_question: Add Question
+question_bank.list_header.import_questions: Import Questions
+question_bank.list_header.keyword_placeholder: Enter keyword
+question_bank.list_header.filter_tag: Filter Tags
+question_bank.list_header.filter_tag_with_count: Filter Tags (%count%)
+question_bank.list_header.reset: Reset
+question_bank.list_header.search: Search
+question_bank.list_header.no_questions_in_category: No questions in this category
+question_bank.list_header.checking_duplicates: Checking for duplicates...
+question_bank.list_header.no_duplicate_questions: No duplicate questions found
+question_bank.list_header.add_question.single_choice: Single Choice
+question_bank.list_header.add_question.choice: Multiple Choice
+question_bank.list_header.add_question.uncertain_choice: Uncertain Choice
+question_bank.list_header.add_question.essay: Essay
+question_bank.list_header.add_question.determine: True/False
+question_bank.list_header.add_question.fill: Fill in the Blank
+question_bank.list_header.add_question.material: Material
+question_bank.list_header.difficulty.all: All Difficulty
+question_bank.list_header.difficulty.simple: Easy
+question_bank.list_header.difficulty.normal: Normal
+question_bank.list_header.difficulty.hard: Hard
+question_bank.list_header.type.all: All Types
+question_bank.list_header.type.single_choice: Single Choice
+question_bank.list_header.type.choice: Multiple Choice
+question_bank.list_header.type.uncertain_choice: Uncertain Choice
+question_bank.list_header.type.essay: Essay
+question_bank.list_header.type.determine: True/False
+question_bank.list_header.type.fill: Fill in the Blank
+question_bank.list_header.type.material: Material
+course.manage.students.title: Student Management
+course.manage.students.bulk_import: Bulk Import
+course.manage.students.add_student: Add Student
+course.manage.students.search_placeholder: Enter student name/real name/email/phone
+course.manage.students.join_time: Join Time
+course.manage.students.join_channel: Join Method
+course.manage.students.learn_deadline: Learning Validity Period
+course.manage.students.search: Search
+course.manage.students.reset: Reset
+course.manage.students.export_results: Export Search Results
+course.manage.students.batch_remove: Batch Remove
+course.manage.students.batch_update_expiry: Batch Update Expiry Date
+course.manage.students.update_all_expiry: Update All Expiry Dates
+course.manage.students.update_expiry: Update Expiry Date
+course.manage.students.send_message: Send Message
+course.manage.students.view_profile: View Profile
+course.manage.students.remark: Remark
+course.manage.students.follow: Follow
+course.manage.students.unfollow: Unfollow
+course.manage.students.remove: Remove
+course.manage.students.select_all: Select All
+course.manage.students.selected_count: Selected %count% items
+course.manage.students.permanent_valid: Permanent Valid
+course.manage.students.follow_success: Followed successfully
+course.manage.students.unfollow_success: Unfollowed successfully
+course.manage.students.export_error: Export failed, please try again
+course.manage.students.tabs.students: Students
+course.manage.students.tabs.join_records: Join Records
+course.manage.students.tabs.exit_records: Exit Records
+course.manage.students.channel.buy_join: Purchase Join
+course.manage.students.channel.free_join: Free Join
+course.manage.students.channel.vip_join: VIP Join
+course.manage.students.channel.import_join: Teacher Added
+course.manage.students.deadline.within: Within Validity Period
+course.manage.students.deadline.expired: Expired
+course.manage.students.table.student: Student
+course.manage.students.table.mobile_channel: Mobile/Join Method
+course.manage.students.table.join_time_deadline: Join Time/Validity Period
+course.manage.students.table.join_time_tooltip: Takes the longest validity period among join methods
+course.manage.students.table.learn_progress: Learning Progress
+course.manage.students.table.operation: Operation
+
+# Course Manage Wrong Question
+course.manage.wrong_question.search.source: Question Source
+course.manage.wrong_question.search.task_name: Task Name
+course.manage.wrong_question.search.wrong_times: Wrong Times
+course.manage.wrong_question.search.desc: High to Low
+course.manage.wrong_question.search.asc: Low to High
+course.manage.wrong_question.search.type: Question Type
+course.manage.wrong_question.search.keyword_placeholder: Enter question keywords
+course.manage.wrong_question.search.button: Search
+course.manage.wrong_question.search.no_data: No data
+course.manage.wrong_question.search.source_unavailable: No question sources available
+course.manage.wrong_question.search.task_unavailable: No tasks available
+course.manage.wrong_question.search.source.testpaper: Exam Task
+course.manage.wrong_question.search.source.homework: Homework Task
+course.manage.wrong_question.search.source.exercise: Exercise Task
+course.manage.wrong_question.search.source.wrong_question_exercise: Wrong Question Exercise
+course.manage.wrong_question.search.type.single_choice: Single Choice
+course.manage.wrong_question.search.type.choice: Multiple Choice
+course.manage.wrong_question.search.type.uncertain_choice: Uncertain Choice
+course.manage.wrong_question.search.type.determine: True/False
+course.manage.wrong_question.search.type.fill: Fill in the Blank
+course.manage.wrong_question.search.type.material: Material Question
+course.manage.wrong_question.table.question: Question
+course.manage.wrong_question.table.task_name: Task Name
+course.manage.wrong_question.table.source: Source
+course.manage.wrong_question.table.wrong_times: Wrong Times
+course.manage.wrong_question.table.operation: Operation
+course.manage.wrong_question.table.view_detail: View Details
+course.manage.wrong_question.modal.title: Details
+
+my.learning.ai_learning: AI Learning
+
+admin.system.real_name_agreement_setting: 'Identity Verification Agreement Settings'
+admin.system.real_name_agreement: 'Identity Verification Agreement'
+admin.system.real_name_agreement.content_empty: 'Please enter the identity verification agreement content.'
+admin.system.real_name_agreement.load_failed: 'Unable to load the agreement. Please refresh the page and try again.'
+
+student.learning_status.all: 'All learners'
+student.learning_status.active: 'Enrolled'
+student.learning_status.exited: 'Withdrawn'
+student.learning_status.unknown: 'Not recorded'
+student.learning_status.history: 'View practice history'
+student.learning_status.exit_time: 'Withdrawal time'

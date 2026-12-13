@@ -407,6 +407,7 @@ class ClassroomManageController extends BaseController
             'deadlineAfter',
             'deadlineBefore',
             'userKeyword',
+            'memberStatus',
         ]);
         if (isset($condition['userKeyword']) && '' != $condition['userKeyword']) {
             $condition['userIds'] = $this->getUserService()->getUserIdsByKeyword($condition['userKeyword']);
@@ -419,17 +420,17 @@ class ClassroomManageController extends BaseController
             'classroomId' => $classroom['id'],
             'role' => 'student' == $role ? 'student' : 'auditor',
         ]);
-        $classroomMemberCount = $this->getClassroomService()->searchMemberCount($condition);
+        $studentDataDao = 'student' === $role && isset($condition['memberStatus']) ? $this->getBiz()->dao('Classroom:StudentLearningDataDao') : null;
+        $classroomMemberCount = $studentDataDao
+            ? $studentDataDao->countStudents($id, $condition)
+            : $this->getClassroomService()->searchMemberCount($condition);
         $classroomMemberCount = ($classroomMemberCount > $exportAllowCount) ? $exportAllowCount : $classroomMemberCount;
         if ($classroomMemberCount < ($start + $limit + 1)) {
             $limit = $classroomMemberCount - $start;
         }
-        $classroomMembers = $this->getClassroomService()->searchMembers(
-            $condition,
-            ['createdTime' => 'DESC'],
-            $start,
-            $limit
-        );
+        $classroomMembers = $studentDataDao
+            ? $studentDataDao->searchStudents($id, $condition, ['createdTime' => 'DESC'], $start, $limit)
+            : $this->getClassroomService()->searchMembers($condition, ['createdTime' => 'DESC'], $start, $limit);
         $userFields = $this->getUserFieldService()->getEnabledFieldsOrderBySeq();
         $fields['weibo'] = '微博';
         foreach ($userFields as $userField) {
@@ -440,8 +441,20 @@ class ClassroomManageController extends BaseController
         $users = ArrayToolkit::index($users, 'id');
         $profiles = $this->getUserService()->findUserProfilesByIds($studentUserIds);
         $profiles = ArrayToolkit::index($profiles, 'id');
-        $this->appendLearningProgress($classroomMembers, $id);
+        if ($studentDataDao) {
+            $classroomMembers = $this->getReportService()->addStudentLearningData($id, $classroomMembers);
+            foreach ($classroomMembers as &$classroomMember) {
+                $classroomMember['learningProgressPercent'] = $classroomMember['rate'] ?? $this->trans('student.learning_status.unknown');
+                $classroomMember['learningTime'] = round($classroomMember['learnedTime'] / 60);
+            }
+            unset($classroomMember);
+        } else {
+            $this->appendLearningProgress($classroomMembers, $id);
+        }
         $str = '用户名,Email,加入学习时间,加入方式,学习进度,学习有效期,姓名,性别,QQ号,微信号,手机号,公司,职业,头衔,累加学习时长';
+        if ($studentDataDao) {
+            $str .= ','.$this->trans('student.learning_status');
+        }
         foreach ($fields as $key => $value) {
             $str .= ','.$value;
         }
@@ -452,13 +465,17 @@ class ClassroomManageController extends BaseController
                 $users[$classroomMember['userId']]['nickname']
             ) ? $users[$classroomMember['userId']]['nickname']."\t".',' : $users[$classroomMember['userId']]['nickname'].',';
             $member .= $users[$classroomMember['userId']]['email'].',';
-            $member .= date('Y-n-d H:i:s', $classroomMember['createdTime']).',';
+            $member .= ($classroomMember['createdTime'] ? date('Y-n-d H:i:s', $classroomMember['createdTime']) : $this->trans('student.learning_status.unknown')).',';
             $member .= $this->transJoinChannel($classroomMember).',';
             $member .= $classroomMember['learningProgressPercent'].',';
-            $member .= (empty($classroomMember['deadline']) ? $this->trans('course.expiry_date.forever_mode') : date(
+            if (isset($classroomMember['memberStatus']) && null === $classroomMember['deadline']) {
+                $member .= $this->trans('student.learning_status.unknown').',';
+            } else {
+                $member .= (empty($classroomMember['deadline']) ? $this->trans('course.expiry_date.forever_mode') : date(
                     'Y-n-d H:i',
                     $classroomMember['deadline']
                 )).',';
+            }
             $member .= $profiles[$classroomMember['userId']]['truename'] ? $profiles[$classroomMember['userId']]['truename'].',' : '-'.',';
             $member .= $gender[$profiles[$classroomMember['userId']]['gender']].',';
             $member .= $profiles[$classroomMember['userId']]['qq'] ? $profiles[$classroomMember['userId']]['qq'].',' : '-'.',';
@@ -468,6 +485,9 @@ class ClassroomManageController extends BaseController
             $member .= $profiles[$classroomMember['userId']]['job'] ? $profiles[$classroomMember['userId']]['job'].',' : '-'.',';
             $member .= $users[$classroomMember['userId']]['title'] ? $users[$classroomMember['userId']]['title'].',' : '-'.',';
             $member .= $classroomMember['learningTime'] ? $classroomMember['learningTime'].',' : '-'.',';
+            if (isset($classroomMember['memberStatus'])) {
+                $member .= $this->trans('student.learning_status.'.$classroomMember['memberStatus']).',';
+            }
             foreach ($fields as $key => $value) {
                 $member .= $profiles[$classroomMember['userId']][$key] ? '"'.str_replace(
                         [PHP_EOL, '"'],
@@ -596,16 +616,26 @@ class ClassroomManageController extends BaseController
         $fields = [];
         if ('POST' == $request->getMethod()) {
             $data = $request->request->all();
-            if (isset($data['teacherIds'])) {
-                $teacherIds = $data['teacherIds'];
-                $fields = ['teacherIds' => $teacherIds];
-            }
-            if (isset($data['headTeacherId'])) {
-                $fields['headTeacherId'] = $data['headTeacherId'];
-                $this->getClassroomService()->addHeadTeacher($id, $fields['headTeacherId']);
-            }
-            if ($fields) {
-                $classroom = $this->getClassroomService()->updateClassroom($id, $fields);
+            try {
+                if (array_key_exists('teacherIds', $data)) {
+                    $fields['teacherIds'] = $this->getClassroomService()->validateTeacherIds($data['teacherIds'], $id);
+                }
+                if (isset($data['headTeacherId'])) {
+                    $fields['headTeacherId'] = $data['headTeacherId'];
+                    $this->getClassroomService()->addHeadTeacher($id, $fields['headTeacherId']);
+                }
+                if ($fields) {
+                    $classroom = $this->getClassroomService()->updateClassroom($id, $fields);
+                }
+            } catch (ClassroomException $e) {
+                if (Response::HTTP_BAD_REQUEST !== (int) $e->getStatusCode()) {
+                    throw $e;
+                }
+
+                return $this->createJsonResponse(['error' => [
+                    'message' => $this->trans($e->getMessage()),
+                    'code' => $e->getCode(),
+                ]], $e->getStatusCode());
             }
             $this->setFlashMessage('success', 'site.save.success');
         }
@@ -702,12 +732,24 @@ class ClassroomManageController extends BaseController
         $class = $request->request->all();
         $class['service'] = empty($class['service']) ? [] : $class['service'];
         $class['tagIds'] = $this->getTagIdsFromRequest($request);
-        if ('date' === $class['expiryMode']) {
+        $expiryMode = $class['expiryMode'] ?? null;
+        if ('date' === $expiryMode) {
             $class['expiryValue'] = strtotime(date('Y-m-d 23:59:59', $class['expiryValue'] / 1000));
-        } elseif ('forever' === $class['expiryMode']) {
+        } elseif ('forever' === $expiryMode) {
             $class['expiryValue'] = 0;
         }
-        $this->getClassroomService()->updateClassroomInfo($id, $class);
+        try {
+            $this->getClassroomService()->updateClassroomInfo($id, $class);
+        } catch (ClassroomException $e) {
+            if (Response::HTTP_BAD_REQUEST !== (int) $e->getStatusCode()) {
+                throw $e;
+            }
+
+            return $this->createJsonResponse(['error' => [
+                'message' => $this->trans($e->getMessage()),
+                'code' => $e->getCode(),
+            ]], $e->getStatusCode());
+        }
         if ($this->isPluginInstalled('Vip')) {
             $this->setVipRight($id, $class);
         }
@@ -829,31 +871,16 @@ class ClassroomManageController extends BaseController
 
     public function statisticsAction(Request $request, $id)
     {
-        $this->getClassroomService()->tryHandleClassroom($id);
+        $memberStatus = $this->getStatisticsMemberStatus($request);
+        $overview = $this->getReportService()->getStatisticsOverview($id, $memberStatus);
         $classroom = $this->getClassroomService()->getClassroom($id);
-        $overview['studentCount'] = $this->getClassroomService()->searchMemberCount([
-            'classroomId' => $classroom['id'],
-            'role' => 'student',
-        ]);
-        $overview['auditorCount'] = $this->getClassroomService()->searchMemberCount([
-            'classroomId' => $classroom['id'],
-            'role' => 'auditor',
-        ]);
-        $overview['finishedStudentNum'] = $this->getClassroomService()->searchMemberCount([
-            'classroomId' => $classroom['id'],
-            'role' => 'student',
-            'isFinished' => 1,
-        ]);
-        $courses = $this->getClassroomService()->findCoursesByClassroomId($classroom['id']);
-        $courseIds = ArrayToolkit::column($courses, 'id');
-        $overview['sumLearnedTime'] = empty($overview['studentCount']) ? 0 : $this->getCoursePlanLearnDataDailyStatisticsService()->sumLearnedTimeByCourseIds($courseIds);
-        $overview['averageLearnedTime'] = empty($overview['studentCount']) ? 0 : $overview['sumLearnedTime'] / $overview['studentCount'];
 
         return $this->render(
             'classroom-manage/statistics.html.twig',
             [
                 'classroom' => $classroom,
                 'overview' => $overview,
+                'memberStatus' => $memberStatus,
             ]
         );
     }
@@ -873,6 +900,7 @@ class ClassroomManageController extends BaseController
         $classroom = $this->getClassroomService()->getClassroom($id);
         $conditions = $request->query->all();
         unset($conditions['page']);
+        $conditions['memberStatus'] = $this->getStatisticsMemberStatus($request);
         $studentDetailCount = $this->getReportService()->getStudentDetailCount($id, $conditions);
         $paginator = new Paginator(
             $request,
@@ -882,7 +910,7 @@ class ClassroomManageController extends BaseController
         $membersDetail = $this->getReportService()->getStudentDetailList(
             $id,
             $conditions,
-            $conditions['orderBy'],
+            $conditions['orderBy'] ?? 'joinTimeDesc',
             $paginator->getOffsetCount(),
             $paginator->getPerPageCount()
         );
@@ -902,11 +930,12 @@ class ClassroomManageController extends BaseController
 
     public function studentDetailModalAction(Request $request, $classroomId, $userId)
     {
+        $this->getClassroomService()->tryHandleClassroom($classroomId);
         $classroom = $this->getClassroomService()->getClassroom($classroomId);
-        $member = $this->getReportService()->getStudentDetail($classroomId, $userId);
+        $member = $this->getReportService()->getStudentDetail($classroomId, $userId, true);
         $user = $this->getUserService()->getUser($userId);
         $classroomCourses = ArrayToolkit::index(
-            $this->getClassroomService()->findCoursesByClassroomId($classroomId),
+            $this->getCourseService()->findCoursesByIds(array_keys($member['courseMembers'])),
             'id'
         );
 
@@ -923,9 +952,11 @@ class ClassroomManageController extends BaseController
 
     public function courseDetailListAction(Request $request, $id)
     {
+        $this->getClassroomService()->tryHandleClassroom($id);
         $classroom = $this->getClassroomService()->getClassroom($id);
         $conditions['nameLike'] = $request->query->get('titleLike');
         $conditions['orderBy'] = $request->query->get('orderBy');
+        $conditions['memberStatus'] = $this->getStatisticsMemberStatus($request);
         $count = $this->getReportService()->getCourseDetailCount($id, $conditions);
         $paginator = new Paginator(
             $request,
@@ -943,15 +974,22 @@ class ClassroomManageController extends BaseController
             'classroom' => $classroom,
             'paginator' => $paginator,
             'tasks' => $courseDetailList,
+            'memberStatus' => $conditions['memberStatus'],
         ]);
     }
 
     public function courseDetailModalAction(Request $request, $id, $courseId)
     {
+        $this->getClassroomService()->tryHandleClassroom($id);
         $classroom = $this->getClassroomService()->getClassroom($id);
         $filter = $request->query->get('filter', 'all');
+        $memberStatus = $this->getStatisticsMemberStatus($request);
         $course = $this->getCourseService()->getCourse($courseId);
-        $count = $this->getReportService()->getCourseLearnDetailCount($classroom['id'], $courseId, ['filter' => $filter]);
+        if (!$course || !$this->getClassroomService()->getClassroomCourse($id, $courseId)) {
+            throw $this->createNotFoundException();
+        }
+        $conditions = ['filter' => $filter, 'memberStatus' => $memberStatus];
+        $count = $this->getReportService()->getCourseLearnDetailCount($classroom['id'], $courseId, $conditions);
         $paginator = new Paginator(
             $request,
             $count,
@@ -960,7 +998,7 @@ class ClassroomManageController extends BaseController
         $membersDataList = $this->getReportService()->getCourseLearnDetail(
             $classroom['id'],
             $courseId,
-            ['filter' => $filter],
+            $conditions,
             $paginator->getOffsetCount(),
             $paginator->getPerPageCount()
         );
@@ -972,8 +1010,14 @@ class ClassroomManageController extends BaseController
             'classroom' => $classroom,
             'course' => $course,
             'members' => $membersDataList,
+            'memberStatus' => $memberStatus,
             'users' => $users,
         ]);
+    }
+
+    private function getStatisticsMemberStatus(Request $request)
+    {
+        return 'all' === $request->query->get('memberStatus') ? 'all' : 'active';
     }
 
     public function courseItemsSortAction(Request $request, $id)
@@ -1328,7 +1372,15 @@ class ClassroomManageController extends BaseController
     private function transJoinChannel($member)
     {
         if ('import_join' === $member['joinedChannel']) {
-            $records = $this->getMemberOperationService()->searchRecords(['target_type' => 'classroom', 'target_id' => $member['classroomId'], 'user_id' => $member['userId'], 'operate_type' => 'join'], ['id' => 'DESC'], 0, 1);
+            $filters = ['target_type' => 'classroom', 'target_id' => $member['classroomId'], 'user_id' => $member['userId'], 'operate_type' => 'join'];
+            $memberId = $member['currentMemberId'] ?? $member['historyMemberId'] ?? null;
+            if ($memberId) {
+                $filters['member_id'] = $memberId;
+            }
+            if (!empty($member['exitedAt'])) {
+                $filters['operate_time_LT'] = $member['exitedAt'] + 1;
+            }
+            $records = $this->getMemberOperationService()->searchRecords($filters, ['operate_time' => 'DESC', 'id' => 'DESC'], 0, 1);
             if (!empty($records)) {
                 $operator = $this->getUserService()->getUser($records[0]['operator_id']);
 

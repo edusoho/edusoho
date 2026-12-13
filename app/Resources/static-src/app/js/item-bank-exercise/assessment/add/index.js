@@ -12,6 +12,7 @@ const routes = [
         exerciseId: document.getElementById('exerciseId').value,
         moduleId: document.getElementById('moduleId').value,
         itemBankId: document.getElementById('itemBankId').value,
+        questionBankId: document.getElementById('questionBankId').value,
       }
     },
   },
@@ -22,6 +23,7 @@ const routes = [
     props: function (route) {
       return {
         itemBankId: document.getElementById('itemBankId').value,
+        questionBankId: document.getElementById('questionBankId').value,
         id: route.params.id
       }
     },

@@ -8,7 +8,7 @@
 {% endblock %}
 {% block body %}
   <form id="mobile-bind-form" data-user-id="{{app.user.id}}">
-    {% if exportFileName == 'user' or exportFileName == 'order' %}
+    {% if exportFileName in ['user', 'my-user', 'order'] %}
       <p>{{ 'admin_v2.secondary.verification.security_verification.tips'|trans }}</p>
     {% endif %}
     <div class="form-group cd-form-group">
@@ -40,7 +40,7 @@
     <input type="hidden" name="_csrf_token" value="{{ csrf_token('site') }}">
     <input class="form-control" type="hidden" id="mobile" name="mobile" value="{{ mobile }}"/>
     <input class="form-control" type="hidden" id="params" name="params" value="{{ params|json_encode|e('html_attr') }}">
-    {% if exportFileName == 'user' %}
+    {% if exportFileName in ['user', 'my-user'] %}
       <a class="btn cd-btn cd-btn-lg mobile-bind-form__btn js-export-user-btn cd-btn-primary" id="user-export" data-toggle="modal" data-target="#modal"
          >{{ 'form.btn.submit'|trans }}</a>
     {% elseif exportFileName == 'classroomStudent' %}
@@ -99,4 +99,3 @@
 
   </style>
 {% endblock %}
-

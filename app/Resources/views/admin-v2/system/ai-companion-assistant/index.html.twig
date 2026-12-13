@@ -1,0 +1,58 @@
+{% extends 'admin-v2/layout.html.twig' %}
+
+{% set menu = 'admin_v2_ai_companion_assistant' %}
+{% set page_title = 'AI伴学助手设置' %}
+{% do script(['app/js/admin-v2/system/ai-companion-assistant/index.js']) %}
+
+{% block stylesheets %}
+  {{ parent() }}
+  <style>
+    .ai-companion-setting { max-width: 860px; }
+    .ai-companion-setting .form-control { max-width: 560px; }
+    .assistant-avatar-editor { display: flex; align-items: center; min-height: 104px; }
+    .assistant-avatar-preview { width: 96px; height: 96px; flex: 0 0 96px; overflow: hidden; border: 1px solid #e1e1e1; border-radius: 50%; background: #f5f5f5; }
+    .assistant-avatar-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .assistant-avatar-actions { min-width: 0; margin-left: 20px; }
+    .assistant-avatar-actions .btn + .btn { margin-left: 8px; }
+    .assistant-avatar-actions .help-block { margin: 10px 0 0; }
+    .assistant-avatar-file { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
+    @media (max-width: 767px) {
+      .assistant-avatar-editor { align-items: flex-start; }
+      .assistant-avatar-actions { margin-left: 16px; }
+    }
+  </style>
+{% endblock %}
+
+{% block page_title %}AI伴学助手设置{% endblock %}
+
+{% block main %}
+  {{ web_macro.flash_messages() }}
+  <form class="form-horizontal ai-companion-setting" id="ai-companion-assistant-form" method="post" data-save-url="{{ path('admin_v2_ai_companion_assistant_save') }}">
+    <div class="alert alert-info">设置 AI 伴学助手在学员端展示的名称和头像。保存后将在 PC 网校和微网校 H5 的课程、题库伴学场景生效。</div>
+    <div class="form-group">
+      <div class="col-md-2 control-label"><label for="assistant-name">助手名称</label></div>
+      <div class="col-md-8 controls">
+        <input id="assistant-name" name="assistantName" class="form-control" maxlength="20" value="{{ assistantName }}" required>
+        <p class="help-block">请输入 1-20 个字符，前台将按填写内容展示。</p>
+      </div>
+    </div>
+    <div class="form-group">
+      <div class="col-md-2 control-label"><label>助手头像</label></div>
+      <div class="col-md-8 controls">
+        <div class="assistant-avatar-editor">
+          <div class="assistant-avatar-preview" id="assistant-avatar-container">
+            <img src="{{ assistantAvatar }}" data-default-src="{{ defaultAvatar }}" alt="助手头像">
+          </div>
+          <div class="assistant-avatar-actions" id="assistant-avatar-upload">
+            <label class="btn btn-default" for="assistant-avatar-file"><i class="cd-icon cd-icon-camera cd-mr8"></i><span class="js-upload-text">更换头像</span></label>
+            <input class="assistant-avatar-file" id="assistant-avatar-file" type="file" name="assistantAvatarFile" accept="image/jpeg,image/png" data-upload-url="{{ path('admin_v2_ai_companion_assistant_avatar_upload') }}">
+            <button class="btn btn-link text-danger" id="assistant-avatar-remove" type="button" data-url="{{ path('admin_v2_ai_companion_assistant_avatar_remove') }}"{% if isDefaultAvatar %} style="display:none;"{% endif %}><i class="es-icon es-icon-delete mrs"></i>删除</button>
+            <p class="help-block">JPG、PNG，最大 2MB，建议使用 200×200px 的 1:1 方图。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="form-group"><div class="col-md-offset-2 col-md-8 controls"><button type="button" class="btn btn-primary" id="save-ai-companion-assistant">保存</button></div></div>
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token('site') }}">
+  </form>
+{% endblock %}

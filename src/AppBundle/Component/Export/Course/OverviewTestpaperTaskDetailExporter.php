@@ -23,19 +23,34 @@ class OverviewTestpaperTaskDetailExporter extends Exporter
 
     public function getCount()
     {
+        if (isset($this->conditions['memberStatus'])) {
+            $task = $this->getTaskService()->getTask($this->parameter['courseTaskId']);
+
+            return $this->getBiz()->service('Course:StudentLearningDataService')->countTaskResults($task, $this->conditions['memberStatus'], true);
+        }
+
         return $this->getTaskResultService()->countTaskResults($this->conditions);
     }
 
     public function getTitles()
     {
-        return [
-            'task.learn_data_detail.nickname',
+        return array_merge($this->studentStatusTitles(), [
             'task.learn_data_detail.createdTime',
             'course.task.finish_time',
             'task.learn_data_detail.testpaper_firstUsedTime',
             'task.learn_data_detail.testpaper_firstScore',
             'task.learn_data_detail.testpaper_maxScore',
-        ];
+        ]);
+    }
+
+    private function studentStatusTitles()
+    {
+        $titles = ['task.learn_data_detail.nickname'];
+        if (isset($this->conditions['memberStatus'])) {
+            $titles[] = 'student.learning_status';
+        }
+
+        return $titles;
     }
 
     public function getContent($start, $limit)
@@ -43,12 +58,9 @@ class OverviewTestpaperTaskDetailExporter extends Exporter
         $task = $this->getTaskService()->getTask($this->parameter['courseTaskId']);
         $activity = $this->getActivityService()->getActivity($task['activityId'], true);
 
-        $taskResults = $this->getTaskResultService()->searchTaskResults(
-            $this->conditions,
-            ['createdTime' => 'ASC'],
-            $start,
-            $limit
-        );
+        $taskResults = isset($this->conditions['memberStatus'])
+            ? $this->getBiz()->service('Course:StudentLearningDataService')->searchTaskResults($task, $this->conditions['memberStatus'], $start, $limit, true)
+            : $this->getTaskResultService()->searchTaskResults($this->conditions, ['createdTime' => 'ASC'], $start, $limit);
 
         $userIds = ArrayToolkit::column($taskResults, 'userId');
         $users = $this->getUserService()->findUsersByIds($userIds);
@@ -61,11 +73,14 @@ class OverviewTestpaperTaskDetailExporter extends Exporter
             $testpaperResult = empty($testpaperResults[$taskResult['userId']]) ? [] : $testpaperResults[$taskResult['userId']];
             $data = [];
             $data[] = is_numeric($user['nickname']) ? $user['nickname']."\t" : $user['nickname'];
+            if (isset($taskResult['memberStatus'])) {
+                $data[] = $this->container->get('translator')->trans('student.learning_status.'.$taskResult['memberStatus']);
+            }
             $data[] = empty($taskResult['createdTime']) ? '-' : date('Y-m-d H:i:s', $taskResult['createdTime']);
             $data[] = empty($taskResult['finishedTime']) ? '-' : date('Y-m-d H:i:s', $taskResult['finishedTime']);
             $data[] = empty($testpaperResult['usedTime']) ? '-' : $testpaperResult['usedTime'];
-            $data[] = empty($testpaperResult['firstScore']) ? '-' : $testpaperResult['firstScore'];
-            $data[] = empty($testpaperResult['maxScore']) ? '-' : $testpaperResult['maxScore'];
+            $data[] = $testpaperResult['firstScore'] ?? '-';
+            $data[] = $testpaperResult['maxScore'] ?? '-';
 
             $datas[] = $data;
         }
@@ -132,7 +147,7 @@ class OverviewTestpaperTaskDetailExporter extends Exporter
 
     public function buildCondition($conditions)
     {
-        return ArrayToolkit::parts($conditions, ['courseTaskId']);
+        return ArrayToolkit::parts($conditions, ['courseTaskId', 'memberStatus']);
     }
 
     protected function getReportService()

@@ -3,6 +3,9 @@
     <input class="select-time-input" type="text" name="titleLike" placeholder="{{ 'course.dashboard.study_detail.name'|trans({'%taskName%':setting('course.task_name')|default('admin.setting_course.task'|trans)}) }}">
     <i class="es-icon es-icon-search cursor-pointer js-task-detail-search"></i>
     <input type="hidden" name="courseId" value="{{ course.id }}">
+    {% if memberStatus is defined %}
+      <input type="hidden" name="memberStatus" value="{{ memberStatus }}">
+    {% endif %}
   </form>
 </span>
 {% set smsSetting = setting('cloud_sms.sms_secondary_verification_export')|default('on') %}

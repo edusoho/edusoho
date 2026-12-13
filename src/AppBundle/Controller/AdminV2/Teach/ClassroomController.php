@@ -6,6 +6,7 @@ use AppBundle\Common\ArrayToolkit;
 use AppBundle\Common\Paginator;
 use AppBundle\Controller\AdminV2\BaseController;
 use Biz\Activity\Service\ActivityService;
+use Biz\Classroom\ClassroomException;
 use Biz\Classroom\Service\ClassroomService;
 use Biz\Course\Service\CourseService;
 use Biz\System\Service\SettingService;
@@ -17,6 +18,7 @@ use Biz\Visualization\Service\CoursePlanLearnDataDailyStatisticsService;
 use Codeages\Biz\ItemBank\Answer\Service\AnswerSceneService;
 use MarketingMallBundle\Biz\ProductMallGoodsRelation\Service\ProductMallGoodsRelationService;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class ClassroomController extends BaseController
 {
@@ -161,7 +163,22 @@ class ClassroomController extends BaseController
                 $classroom['orgCode'] = $myClassroom['orgCode'];
             }
 
-            $classroom = $this->getClassroomService()->addClassroom($classroom);
+            if (array_key_exists('teacherIds', $myClassroom)) {
+                $classroom['teacherIds'] = $myClassroom['teacherIds'];
+            }
+
+            try {
+                $classroom = $this->getClassroomService()->addClassroom($classroom);
+            } catch (ClassroomException $e) {
+                if (Response::HTTP_BAD_REQUEST !== (int) $e->getStatusCode()) {
+                    throw $e;
+                }
+
+                return $this->createJsonResponse(['error' => [
+                    'message' => $this->trans($e->getMessage()),
+                    'code' => $e->getCode(),
+                ]], $e->getStatusCode());
+            }
 
             return $this->redirect($this->generateUrl('classroom_manage', ['id' => $classroom['id']]));
         }

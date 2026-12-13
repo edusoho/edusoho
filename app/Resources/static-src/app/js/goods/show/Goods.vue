@@ -160,9 +160,9 @@
           <div v-if="goods.product.targetType === 'course'" id="info-left-3"
                class="content-item js-content-item" style="scroll-margin-top: 100px;">
             <h3 class="content-item__title">{{ 'goods.show_page.tab.catalogue'|trans }}</h3>
-            <course-tasks v-show="currentSku.taskDisplay == 1" :sku="currentSku" :i18n="i18n"
+            <course-tasks v-if="hasValidSku && currentSku.taskDisplay == 1" :sku="currentSku" :i18n="i18n"
                           :activity-metas="activityMetas"></course-tasks>
-            <div v-show="currentSku.taskDisplay != 1" class="goods-empty-content">
+            <div v-else class="goods-empty-content">
               <img src="/static-dist/app/img/vue/goods/empty-content.png" alt="">
               <p>{{ 'goods.show_page.tab.catalogue.empty' | trans }}</p>
             </div>
@@ -324,6 +324,9 @@ export default {
     drawerHeight() {
       return window.innerWidth <= 992 ? '80vh' : '100vh';
     },
+    hasValidSku() {
+      return Boolean(this.currentSku && this.currentSku.targetId);
+    },
     alertMessage() {
       if (this.goods.type === 'classroom') {
         return Translator.trans('goods.show_page.tab.classroom.closed_tip');
@@ -373,10 +376,15 @@ export default {
       });
     },
     getBindItemBankExercise() {
+      if (!this.hasValidSku) {
+        this.bindItemBankExerciseList = [];
+        return;
+      }
+
       axios.get('/api/itemBankExerciseBind', {
         params: {
           bindType: this.goods.type,
-          bindId: this.goods.type === 'course' ? this.targetId : this.goods.product.target.id,
+          bindId: this.currentSku.targetId,
         }
       }).then((res) => {
         this.bindItemBankExerciseList = res.data;
@@ -397,15 +405,63 @@ export default {
     closeItemBanKDrawer() {
       this.bindItemBankDrawerVisible = false;
     },
-    changeSku(targetId) {
-      for (const key in this.goods.specs) {
-        this.$set(this.goods.specs[key], 'active', false);
-        if (targetId == this.goods.specs[key]['targetId']) {
-          this.$set(this.goods.specs[key], 'active', true);
-          this.currentSku = this.goods.specs[key];
+    getSkuByTargetId(targetId) {
+      const specs = this.goods.specs || {};
+      for (const key in specs) {
+        if (targetId == specs[key]['targetId']) {
+          return specs[key];
         }
       }
+
+      return null;
+    },
+    getFirstSku() {
+      const specs = this.goods.specs || {};
+      for (const key in specs) {
+        return specs[key];
+      }
+
+      return null;
+    },
+    changeSku(targetId) {
+      const sku = this.getSkuByTargetId(targetId);
+
+      const specs = this.goods.specs || {};
+      for (const key in specs) {
+        this.$set(specs[key], 'active', false);
+      }
+
+      if (!sku) {
+        this.currentSku = {};
+        this.getBindItemBankExercise();
+        return;
+      }
+
+      this.$set(sku, 'active', true);
+      this.currentSku = sku;
       this.getBindItemBankExercise();
+    },
+    initCurrentSku() {
+      if (this.goods.type == 'classroom') {
+        return this.changeSku(this.goods.product.target.id);
+      }
+
+      if (this.goods.type == 'course') {
+        if (this.targetId && this.getSkuByTargetId(this.targetId)) {
+          return this.changeSku(this.targetId);
+        }
+
+        if (this.goods.product.target.defaultCourseId && this.getSkuByTargetId(this.goods.product.target.defaultCourseId)) {
+          return this.changeSku(this.goods.product.target.defaultCourseId);
+        }
+      }
+
+      const firstSku = this.getFirstSku();
+      if (firstSku) {
+        return this.changeSku(firstSku.targetId);
+      }
+
+      this.currentSku = {};
     },
     handleScroll() {
       let eleTop = this.$refs.infoLeftNav.offsetTop + this.$refs.infoLeftNav.offsetHeight;
@@ -453,18 +509,7 @@ export default {
   },
   created() {
     window.addEventListener('scroll', this.handleScroll);
-
-    if (this.goods.type == 'classroom') {
-      return this.changeSku(this.goods.product.target.id);
-    }
-
-    if (this.goods.type == 'course' && this.targetId) {
-      return this.changeSku(this.targetId);
-    }
-
-    if (this.goods.product.target.defaultCourseId) {
-      return this.changeSku(this.goods.product.target.defaultCourseId);
-    }
+    this.initCurrentSku();
   },
   beforeMount() {
     this.getBindItemBankExercise();

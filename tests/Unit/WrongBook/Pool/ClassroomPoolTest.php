@@ -11,9 +11,37 @@ use Biz\Classroom\Dao\ClassroomCourseDao;
 use Biz\Classroom\Service\ClassroomService;
 use Biz\Course\Service\CourseService;
 use Biz\WrongBook\Dao\WrongQuestionBookPoolDao;
+use Doctrine\DBAL\Logging\DebugStack;
 
 class ClassroomPoolTest extends BaseTestCase
 {
+    public function testBuildConditionsSkipsWrongQuestionTableWhenAllItemsAreCorrected()
+    {
+        $classroom = $this->getClassroomService()->addClassroom(['title' => 'Classroom A']);
+        $pool = $this->createPool(['target_id' => $classroom['id'], 'item_num' => 0]);
+        $this->createDao('WrongBook:WrongQuestionCollectDao')->create([
+            'pool_id' => $pool['id'],
+            'item_id' => 1,
+            'status' => 'correct',
+            'last_submit_time' => time(),
+        ]);
+
+        $configuration = $this->biz['db']->getConfiguration();
+        $previousLogger = $configuration->getSQLLogger();
+        $logger = new DebugStack();
+        $configuration->setSQLLogger($logger);
+        try {
+            $conditions = $this->biz['wrong_question.classroom_pool']->buildConditions($pool, []);
+        } finally {
+            $configuration->setSQLLogger($previousLogger);
+        }
+
+        $this->assertSame(['courseSets' => [], 'mediaTypes' => [], 'tasks' => [], 'title' => 'Classroom A'], $conditions);
+        $sql = implode("\n", array_column($logger->queries, 'sql'));
+        $this->assertContains('biz_wrong_question_collect', $sql);
+        $this->assertNotRegExp('/\bbiz_wrong_question\b/i', $sql);
+    }
+
     public function testPrepareSceneIds()
     {
         $pool = $this->createPool();
@@ -41,6 +69,7 @@ class ClassroomPoolTest extends BaseTestCase
     protected function createClassroomAndCourse()
     {
         $classroom = $this->getClassroomService()->addClassroom(['title' => 'test']);
+        $this->createDao('Course:CourseSetDao')->create(['title' => 'course set']);
 
         $this->createCourse(1, 1);
         $this->createCourse(2, 1);

@@ -16,7 +16,7 @@ async function getBindItemBankExercise() {
     bindType: props.bindType,
     bindId: props.bindId,
   }
-  bindItemBankList.value = await Api.itemBank.getBindItemBankExercise(params);
+  bindItemBankList.value = await Api.itemBankExerciseBind.search(params);
 }
 
 onBeforeMount(async () => {

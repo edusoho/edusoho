@@ -7,6 +7,7 @@ use Biz\Crontab\SystemCrontabInitializer;
 use Biz\Task\Traits\SyncJobErrorTrait;
 use Codeages\Biz\Framework\Scheduler\AbstractJob;
 
+// Keep supporting jobs persisted before batch activity deletion became synchronous.
 class DeleteActivityJob extends AbstractJob
 {
     use SyncJobErrorTrait;

@@ -464,6 +464,9 @@ class ExploreController extends BaseController
         $orderBy = empty($setting['explore_default_orderBy']) ? 'createdTime' : $setting['explore_default_orderBy'];
 
         $orderBy = empty($conditions['orderBy']) ? $orderBy : $conditions['orderBy'];
+        if (!is_string($orderBy) || !in_array($orderBy, ['createdTime', 'hitNum', 'rating', 'studentNum', 'recommendedSeq', 'hotSeq'], true)) {
+            $orderBy = 'createdTime';
+        }
         unset($conditions['orderBy']);
 
         return [$conditions, $orderBy];

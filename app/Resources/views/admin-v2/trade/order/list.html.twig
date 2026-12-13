@@ -64,7 +64,7 @@
         {% if (smsSetting == 'on' or smsSetting == 1) %}
           <button class="btn btn-primary mhs js-export-with-sms-btn" type="button" data-toggle="modal"
                   data-target="#modal"
-                  data-url="{{ path('admin_v2_secondary_verification', {exportFileName:'order', targetFormId: 'order'}) }}">
+                  data-url="{{ path('admin_v2_secondary_verification', app.request.query.all|merge({exportFileName:'order', targetFormId: 'order-search-form'})) }}">
             {{ 'form.btn.export'|trans }}</button>
           {% include 'export/export-modal.html.twig' %}
         {% else %}

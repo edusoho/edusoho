@@ -50,6 +50,12 @@
 </template>
 
 <script>
+import { Toast } from 'vant';
+import Api from '@/api';
+import {
+  buildSourceCourseGoodsRoute,
+} from '@/utils/source-goods-course';
+
 const PAGE_NUM = 5;
 export default {
   data() {
@@ -70,13 +76,42 @@ export default {
     hidePrice: {
       type: String,
       default: '0'
+    },
+    goodsId: {
+      type: [Number, String],
+      default: 0,
     }
   },
   methods: {
-    gotoCourse: function(course) {
-      this.$router.push({
-        path: `/course/${course.id}`,
-      });
+    gotoCourse: async function(course) {
+      const fromGoodsId = Number(this.goodsId);
+      if (!Number.isInteger(fromGoodsId) || fromGoodsId <= 0) {
+        return;
+      }
+
+      try {
+        const courseDetail = await Api.getCourseDetail({
+          query: {
+            courseId: course.id,
+          },
+          params: {
+            fromGoodsId,
+          },
+        });
+        const route = buildSourceCourseGoodsRoute({
+          courseGoodsId: courseDetail.courseGoodsId || courseDetail.goodsId,
+          fromGoodsId,
+        });
+
+        if (!courseDetail.sourceGoods || !courseDetail.sourceGoods.valid || !route) {
+          Toast(this.$t('goods.pleaseJoinTheCourses'));
+          return;
+        }
+
+        this.$router.push(route);
+      } catch (e) {
+        Toast(this.$t('goods.pleaseJoinTheCourses'));
+      }
     },
     loadMore: function() {
       const start = this.page * PAGE_NUM;

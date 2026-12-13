@@ -34,7 +34,7 @@ class SecondaryVerificationController extends BaseController
 
     private function getMobile($exportFileName)
     {
-        $useCurrentUser = !in_array($exportFileName, ['user', 'order'], true);
+        $useCurrentUser = !in_array($exportFileName, ['user', 'my-user', 'order'], true);
 
         if ($useCurrentUser) {
             return $this->getUser()['verifiedMobile'] ?? '';

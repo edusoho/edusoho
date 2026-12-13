@@ -27,6 +27,8 @@ class Certificate
      */
     protected $certificateContent = '';
 
+    protected $certificateContentVariables = [];
+
     /**
      * @var string 证书编码
      */
@@ -57,7 +59,7 @@ class Certificate
      */
     protected $certificate = [];
 
-    public function setCertificateParams($params)
+    public function setCertificateParams($params, array $contentVariables = [])
     {
         $fields = [
             'certificateTitle',
@@ -78,6 +80,8 @@ class Certificate
         $this->certificateQrCodeUrl = $params['certificateQrCodeUrl'];
         $this->certificateRecipient = $params['certificateRecipient'];
         $this->certificateContent = $params['certificateContent'];
+        $this->certificateContentVariables = $contentVariables;
+        $this->certificate['certificateContent'] = $this->getCertificateContent();
         $this->certificateCode = $params['certificateCode'];
         $this->certificateDeadline = $params['certificateExpiryTime'];
         $this->certificateIssueTime = $params['certificateIssueTime'];
@@ -107,7 +111,17 @@ class Certificate
 
     public function getCertificateContent()
     {
+        return strtr($this->certificateContent, $this->certificateContentVariables);
+    }
+
+    public function getCertificateContentTemplate()
+    {
         return $this->certificateContent;
+    }
+
+    public function getCertificateContentVariables()
+    {
+        return $this->certificateContentVariables;
     }
 
     public function getCertificateCode()

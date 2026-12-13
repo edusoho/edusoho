@@ -92,7 +92,7 @@
             class="ibs-danger-color"
             v-if="question.errors && question.errors.answers"
           >
-            {{ t("itemEngine.answerErrorMessage") }}
+            {{ answersErrorMessage }}
           </div>
 
           <template v-else>
@@ -171,6 +171,13 @@ export default {
     };
   },
   computed: {
+    answersErrorMessage() {
+      const error = this.question.errors && this.question.errors.answers;
+      // 单选答案缺失是 100003，解析出多个答案才是 100005，两种文案要区分
+      return error && error.code == 100005
+        ? this.t("itemEngine.multipleAnswerErrorMessage")
+        : this.t("itemEngine.answerErrorMessage");
+    },
     countNumList() {
       if (this.analysisQuestionInfo.response_points_report) {
         return this.analysisQuestionInfo.response_points_report || [];

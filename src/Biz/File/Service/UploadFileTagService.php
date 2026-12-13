@@ -13,6 +13,8 @@ interface UploadFileTagService
 
     public function edit($fileIds, $tagIds);
 
+    public function batchAdd($fileIds, $tagIds);
+
     public function deleteByFileId($fileId);
 
     public function deleteByTagId($tagId);

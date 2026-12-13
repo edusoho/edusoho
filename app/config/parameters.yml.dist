@@ -7,6 +7,10 @@ parameters:
     database_password: ~
     locale:            zh_CN
     secret:            ThisTokenIsNotSoSecretChangeIt
+    # 是否开启LMS站点
+    lms_integration_enabled: false
+    # 开启性能测试模式，性能测试模式下用户注册不会发送短信，验证码固定为 123456
+    performance_testing_enabled: false
 
     #    school_mode: #网校模式（默认不需要设置）
     #        type: default/merchant #default,默认缺省值EduSoho网校；merchant,经销商网校

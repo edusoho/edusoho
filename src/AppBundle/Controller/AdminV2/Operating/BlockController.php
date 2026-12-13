@@ -131,6 +131,9 @@ class BlockController extends BaseController
         $user = $this->getUser();
         if ('POST' == $request->getMethod()) {
             $condation = $request->request->all();
+            if (isset($condation['data'])) {
+                $condation['data'] = FileToolkit::normalizePublicFilePaths($condation['data'], ['src', 'coversrc', 'videosrc']);
+            }
             if (isset($condation['data']['honorText'][0]['value']) && !empty($condation['data']['honorText'][0]['value'])) {
                 $themeConfig = $this->getThemeService()->getCurrentThemeConfig();
                 foreach ($themeConfig['confirmConfig']['blocks']['left'] as  &$value) {

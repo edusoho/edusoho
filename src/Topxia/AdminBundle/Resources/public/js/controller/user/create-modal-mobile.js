@@ -2,8 +2,10 @@ define(function (require, exports, module) {
   let Validator = require('bootstrap.validator');
   let Notify = require('common/bootstrap-notify');
   require('common/validator-rules').inject(Validator);
+  var AssociatedStaffSelect = require('./associated-staff-select');
 
   exports.run = function () {
+    AssociatedStaffSelect.init();
     console.log('run');
     let $modal = $('#user-create-form').parents('.modal');
 
@@ -14,13 +16,21 @@ define(function (require, exports, module) {
         if (error) {
           return false;
         }
+        if (!AssociatedStaffSelect.confirmCurrentUserAssignment()) {
+          return false;
+        }
 
         $('#user-create-btn').button('submiting').addClass('disabled');
 
-        $.post($form.attr('action'), $form.serialize(), function (html) {
+        $.post($form.attr('action'), $form.serialize(), function (response) {
           $modal.modal('hide');
-          Notify.success(Translator.trans('admin.user.create_new_user_success_hint'));
-          window.location.reload();
+          if (response && response.currentUserAssigned === false) {
+            Notify.warning(Translator.trans('admin.user.associated_staff.current_user_unassigned'));
+            setTimeout(function() { window.location.reload(); }, 1500);
+          } else {
+            Notify.success(Translator.trans('admin.user.create_new_user_success_hint'));
+            window.location.reload();
+          }
         }).error(function (response) {
           if (response.responseJSON){
             Notify.danger(response.responseJSON.error.message);

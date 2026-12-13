@@ -56,7 +56,6 @@ class OpenCourse extends AbstractResource
         $total = $this->getOpenCourseService()->countLiveCourses($request->query->all());
 
         $courses = $this->getOpenCourseService()->searchAndSortLiveCourses($request->query->all(), $offset, $limit);
-
         $this->getOCUtil()->multiple($courses, array('userId', 'teacherIds'));
 
         return $this->makePagingObject($courses, $total, $offset, $limit);

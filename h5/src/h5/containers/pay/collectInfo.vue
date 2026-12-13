@@ -1,6 +1,8 @@
 <template>
   <div class="">
-    <e-loading v-if="isLoading" />
+    <e-loading v-if="isLoading">
+      <e-loading-state :label="$t(returning ? 'checkoutLoading.returning' : 'checkoutLoading.readingForm')" />
+    </e-loading>
     <div v-if="Object.keys(userInfoCollectForm).length">
       <info-collection
         :userInfoCollectForm="this.userInfoCollectForm"
@@ -8,6 +10,9 @@
         @submitForm="handleSubmit"
       ></info-collection>
     </div>
+    <p v-if="returning && !isLoading" class="text-center" role="status">
+      {{ $t('checkoutLoading.returning') }}
+    </p>
   </div>
 </template>
 
@@ -16,14 +21,17 @@ import { mapState, mapMutations } from 'vuex';
 import infoCollection from '@/components/info-collection.vue';
 import collectUserInfoMixins from '@/mixins/collectUserInfo/index.js';
 import * as types from '@/store/mutation-types';
+import ELoadingState from '&/components/e-loading-state/e-loading-state.vue';
 export default {
   mixins: [collectUserInfoMixins],
   components: {
+    ELoadingState,
     infoCollection,
   },
   data() {
     return {
       isLoading: true,
+      returning: false,
     };
   },
   computed: {
@@ -52,6 +60,7 @@ export default {
         });
     },
     handleSubmit() {
+      this.returning = true;
       if (this.$route.query.payWay === 'WechatPay_H5' && this.wechatSwitch) {
         this.toWxNotify();
         return;

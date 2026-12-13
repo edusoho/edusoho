@@ -267,7 +267,7 @@ class ActivityServiceImpl extends BaseService implements ActivityService
         return $updatedActivity;
     }
 
-    public function deleteActivity($id)
+    public function deleteActivity($id, $asyncDeleteLearnLogs = false)
     {
         $activity = $this->getActivity($id);
         $course = $this->getCourseService()->getCourse($activity['fromCourseId']);
@@ -281,7 +281,7 @@ class ActivityServiceImpl extends BaseService implements ActivityService
             $this->getMaterialService()->deleteMaterialsByLessonId($activity['id']);
 
             $this->getActivityConfig($activity['mediaType'])->delete($activity['mediaId']);
-            $this->getActivityLearnLogService()->deleteLearnLogsByActivityId($id);
+            $this->getActivityLearnLogService()->deleteLearnLogsByActivityId($id, $asyncDeleteLearnLogs);
             $result = $this->getActivityDao()->delete($id);
             if (empty($activity['copyId'])) {
                 $this->getLogService()->info(LogModule::COURSE, LogAction::DELETE_ACTIVITY, '删除教学活动成功', ['id' => $id]);
@@ -823,7 +823,7 @@ class ActivityServiceImpl extends BaseService implements ActivityService
         if (empty($ids)) {
             return;
         }
-        $this->getActivityDao()->update(['ids' => $ids, 'mediaTypes' => ['audio', 'video']], ['length' => $media['length'], 'content' => $media]);
+        $this->getActivityDao()->update(['ids' => $ids, 'mediaTypes' => ['audio', 'video']], ['length' => $media['length'], 'content' => json_encode($media)]);
         $activities = $this->getActivityDao()->findByIds($ids);
         if (empty($activities)) {
             return;

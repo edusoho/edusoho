@@ -56,7 +56,7 @@ class AssessmentExercise extends AbstractResource
         $total = $this->getAssessmentExerciseService()->count($conditions);
         $assessmentExercises = $this->getAssessmentExerciseService()->search(
             ['moduleId' => $moduleId],
-            ['createdTime' => 'ASC'],
+            ['createdTime' => 'ASC', 'id' => 'ASC'],
             $offset,
             $limit
         );
@@ -75,7 +75,7 @@ class AssessmentExercise extends AbstractResource
             return $exercise;
         }, $assessmentExercises);
 
-        return $this->makePagingObject($assessmentExercises, $total, $limit, $offset);
+        return $this->makePagingObject($assessmentExercises, $total, $offset, $limit);
     }
 
     public function remove(ApiRequest $request)

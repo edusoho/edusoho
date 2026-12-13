@@ -538,7 +538,8 @@ class ClassroomController extends BaseController
 
         $this->getClassroomService()->removeStudent(
             $id,
-            $user['id']);
+            $user['id']
+        );
 
         return $this->redirect($this->generateUrl('classroom_show', ['id' => $id]));
     }

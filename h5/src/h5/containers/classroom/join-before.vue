@@ -82,6 +82,7 @@
         v-model="isShowForm"
         class="minHeight50"
         :title="userInfoCollectForm.formTitle"
+        :closeable="!!userInfoCollectForm.allowSkip"
         :close-on-click-overlay="false"
         :safe-area-inset-bottom="true"
       >
@@ -431,7 +432,7 @@ export default {
       });
       this.getParamsList();
       this.getInfoCollectionEvent(this.paramsList).then(res => {
-        if (Object.keys(res).length) {
+        if (Object.keys(res).length && !res.isSubmited) {
           this.userInfoCollect = res;
           this.getInfoCollectionForm(res.id).then(res => {
             this.isShowForm = true;
@@ -439,6 +440,7 @@ export default {
           });
           return;
         }
+        Toast.clear();
         this.joinFreeClass();
       });
     },

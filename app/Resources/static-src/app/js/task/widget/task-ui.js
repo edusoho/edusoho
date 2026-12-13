@@ -5,6 +5,15 @@ export default class TaskUi {
     this.learnedPrompt = this.element.find('.js-learned-prompt');
     this.learnprompt = this.element.find('.js-learn-prompt');
     this.btnLearn = this.element.find('.js-btn-learn');
+
+    this.learnedPrompt.on('inserted.bs.popover', function() {
+      // Restore progress sizing after Bootstrap strips inline styles.
+      const $progress = $(this).data('bs.popover').tip().find('.progress-bar');
+      $progress.css({
+        width: $progress.attr('aria-valuenow') + '%',
+        minWidth: '20%'
+      });
+    });
   }
 
   learnedWeakPrompt() {

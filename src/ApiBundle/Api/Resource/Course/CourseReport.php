@@ -43,7 +43,7 @@ class CourseReport extends AbstractResource
         $startDate = $request->query->get('startDate', date('Y-m-d', strtotime('-6 days')));
         $endDate = $request->query->get('endDate', date('Y-m-d'));
 
-        return $this->getReportService()->getCompletionRateTrend($courseId, $startDate, $endDate);
+        return $this->getReportService()->getCompletionRateTrend($courseId, $startDate, $endDate, $this->getOverviewMemberStatus($request));
     }
 
     private function getStudentTrend(ApiRequest $request, $courseId)
@@ -51,7 +51,14 @@ class CourseReport extends AbstractResource
         $startDate = $request->query->get('startDate', date('Y-m-d', strtotime('-6 days')));
         $endDate = $request->query->get('endDate', date('Y-m-d'));
 
-        return $this->getReportService()->getStudentTrend($courseId, array('startDate' => $startDate, 'endDate' => $endDate));
+        return $this->getReportService()->getStudentTrend($courseId, ['startDate' => $startDate, 'endDate' => $endDate], $this->getOverviewMemberStatus($request));
+    }
+
+    private function getOverviewMemberStatus(ApiRequest $request)
+    {
+        $status = $request->query->get('memberStatus');
+
+        return null === $status ? null : ('all' === $status ? 'all' : 'active');
     }
 
     private function getStudentDetail(ApiRequest $request, $courseId)
@@ -59,6 +66,16 @@ class CourseReport extends AbstractResource
         list($offset, $limit) = $this->getOffsetAndLimit($request);
         $sort = $request->query->get('sort', 'createdTimeDesc');
         $filter = $request->query->get('filter', 'all');
+        if ($request->query->has('memberStatus')) {
+            $service = $this->service('Course:StudentLearningDataService');
+            $conditions = $this->getReportService()->prepareCourseIdAndFilter($courseId, $filter);
+            $conditions['memberStatus'] = $request->query->get('memberStatus');
+            $students = $service->searchStudents($courseId, $conditions, $this->getReportService()->prepareSort($sort), $offset, $limit);
+            $data = $this->getReportService()->getStudentDetail($courseId, array_column($students, 'userId'));
+            $data[] = array_column($students, 'memberStatus', 'userId');
+
+            return $data;
+        }
         $userIds = $this->getReportService()->searchUserIdsByCourseIdAndFilterAndSortAndKeyword($courseId, $filter, $sort, $offset, $limit);
 
         return $this->getReportService()->getStudentDetail($courseId, $userIds);

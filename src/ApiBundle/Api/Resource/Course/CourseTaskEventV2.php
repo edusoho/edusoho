@@ -71,6 +71,15 @@ class CourseTaskEventV2 extends AbstractResource
         }
         $flow = $this->getDataCollectService()->createLearnFlow($user['id'], $activity['id'], $sign);
         $currentTime = time();
+        $recordData = [
+            'userAgent' => $request->headers->get('user-agent'),
+        ];
+        if ('video' === $task['type'] && isset($data['lastLearnTime'])) {
+            $recordData['data'] = [
+                'lastLearnTime' => $data['lastLearnTime'],
+            ];
+        }
+
         $record = $this->getDataCollectService()->push([
             'userId' => $user['id'],
             'activityId' => $task['activityId'],
@@ -84,9 +93,7 @@ class CourseTaskEventV2 extends AbstractResource
             'duration' => 0,
             'mediaType' => $activity['mediaType'],
             'flowSign' => $flow['sign'],
-            'data' => [
-                'userAgent' => $request->headers->get('user-agent'),
-            ],
+            'data' => $recordData,
         ]);
 
         $active = $request->request->get('release', 0) ? 0 : 1;

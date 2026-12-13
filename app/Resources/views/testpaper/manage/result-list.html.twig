@@ -22,7 +22,7 @@
     {% for answerRecord in answerRecords %}
       {% set student = users[answerRecord.user_id]|default(null) %}
       <tr>
-        <td>{% if student %}{{ student.nickname }}{% else %}{{'site.data.empty'|trans}}{% endif %}</td>
+        <td>{% if student %}{{ student.nickname }} {% if studentStatuses[answerRecord.user_id]|default('') == 'exited' %}<span class="label label-default">{{ 'student.learning_status.exited'|trans }}</span>{% endif %}{% else %}{{'site.data.empty'|trans}}{% endif %}</td>
         <td>
           {% if answerRecord.status == 'finished' %}
             {% if activity.mediaType == 'testpaper' %}

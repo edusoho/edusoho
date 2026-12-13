@@ -5,6 +5,7 @@ namespace ApiBundle\Api\Resource\Course;
 use ApiBundle\Api\Annotation\ApiConf;
 use ApiBundle\Api\ApiRequest;
 use ApiBundle\Api\Resource\AbstractResource;
+use AppBundle\Common\ArrayToolkit;
 use Biz\Course\CourseException;
 use Biz\Course\Service\CourseService;
 use Biz\Course\Service\LearningDataAnalysisService;
@@ -22,6 +23,10 @@ class CourseMember extends AbstractResource
     public function search(ApiRequest $request, $courseId)
     {
         $conditions = $request->query->all();
+        if ($request->query->has('memberStatus')) {
+            return $this->searchManagedStudents($request, $courseId);
+        }
+
         $conditions['courseId'] = $courseId;
         $conditions['locked'] = 0;
         if (isset($conditions['userKeyword']) && '' != $conditions['userKeyword']) {
@@ -47,6 +52,32 @@ class CourseMember extends AbstractResource
         $this->getOCUtil()->multiple($members, ['userId']);
 
         return $this->makePagingObject($members, $total, $offset, $limit);
+    }
+
+    private function searchManagedStudents(ApiRequest $request, $courseId)
+    {
+        $course = $this->getCourseService()->tryManageCourse($courseId);
+        $conditions = ArrayToolkit::parts($request->query->all(), ['memberStatus', 'startTimeGreaterThan',
+            'startTimeLessThan', 'joinedChannel', 'deadlineAfter', 'deadlineBefore']);
+        $keyword = $request->query->get('userKeyword', '');
+        if ('' !== $keyword) {
+            $conditions['userIds'] = $this->getUserService()->getUserIdsByKeyword($keyword);
+        }
+
+        list($offset, $limit) = $this->getOffsetAndLimit($request);
+        $service = $this->service('Course:StudentLearningDataService');
+        $students = $service->searchStudents($courseId, $conditions, ['createdTime' => 'DESC'], $offset, $limit);
+        foreach ($students as &$student) {
+            $student['role'] = 'student';
+            $progress = $this->getLearningDataAnalysisService()->makeProgress($student['learnedCompulsoryTaskNum'], $course['compulsoryTaskNum']);
+            $student['learningProgressPercent'] = $progress['percent'];
+            $student['remark'] = in_array($student['remark'], ['site.join_by_free', 'site.join_by_purchase']) ? '' : $student['remark'];
+        }
+
+        $students = $this->convertJoinedChannel($students);
+        $this->getOCUtil()->multiple($students, ['userId']);
+
+        return $this->makePagingObject($students, $service->countStudents($courseId, $conditions), $offset, $limit);
     }
 
     /**
@@ -103,10 +134,15 @@ class CourseMember extends AbstractResource
     {
         foreach ($members as &$member) {
             if ('import_join' === $member['joinedChannel']) {
-                $records = $this->getMemberOperationService()->searchRecords(['target_type' => 'course', 'target_id' => $member['courseId'], 'user_id' => $member['userId'], 'operate_type' => 'join'], ['id' => 'DESC'], 0, 1);
+                $conditions = ['target_type' => 'course', 'target_id' => $member['courseId'], 'user_id' => $member['userId'], 'operate_type' => 'join'];
+                $memberId = $member['currentMemberId'] ?? $member['historyMemberId'] ?? null;
+                if ($memberId) {
+                    $conditions['member_id'] = $memberId;
+                }
+                $records = $this->getMemberOperationService()->searchRecords($conditions, ['id' => 'DESC'], 0, 1);
                 if (!empty($records)) {
                     $operator = $this->getUserService()->getUser($records[0]['operator_id']);
-                    $member['joinedChannelText'] = "{$operator['nickname']}添加";
+                    $member['joinedChannelText'] = $this->formatJoinedChannelText($operator['nickname']);
                 }
             } else {
                 $member['joinedChannelText'] = ['free_join' => '免费加入', 'buy_join' => '购买加入', 'vip_join' => '会员加入'][$member['joinedChannel']] ?? '';
@@ -114,6 +150,11 @@ class CourseMember extends AbstractResource
         }
 
         return $members;
+    }
+
+    protected function formatJoinedChannelText($nickname)
+    {
+        return $nickname.' '.$this->trans('course.members_manage.official_student.add');
     }
 
     /**

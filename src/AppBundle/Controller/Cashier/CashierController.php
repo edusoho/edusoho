@@ -5,6 +5,7 @@ namespace AppBundle\Controller\Cashier;
 use AppBundle\Common\MathToolkit;
 use AppBundle\Controller\BaseController;
 use Biz\Order\OrderException;
+use Biz\OrderFacade\AlipayBrowserPayment;
 use Biz\OrderFacade\Service\OrderFacadeService;
 use Biz\System\Service\SettingService;
 use Biz\User\UserException;
@@ -59,6 +60,7 @@ class CashierController extends BaseController
                 'order' => $order,
                 'product' => $product,
                 'payments' => $payments,
+                'preferredPayment' => 'alipay' === $request->query->get('payment') && isset($payments['alipay']) ? 'alipay' : null,
                 'unablePay' => $unablePay,
             ]
         );
@@ -88,6 +90,9 @@ class CashierController extends BaseController
     {
         $tradeSn = $request->query->get('trade_sn');
         $trade = $this->getPayService()->getTradeByTradeSn($tradeSn);
+        if (AlipayBrowserPayment::usesResultPage($trade)) {
+            return $this->redirectToRoute(AlipayBrowserPayment::RESULT_ROUTE);
+        }
 
         return $this->forward("AppBundle:Cashier/Cashier:{$trade['type']}Success", [
             'trade' => $trade,

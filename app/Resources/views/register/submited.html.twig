@@ -12,11 +12,11 @@
 
       <div id="email-send-success">
         <p class="color-success">
-          {{ 'user.register.email_verify_tips'|trans({'%email%':user.email})|trans }}
+          {{ 'user.register.email_verify_tips'|trans({'%email%':user.email}) }}
         </p>
 
         <p class="mvl">
-          <a class="btn btn-primary" href="{{ emailLoginUrl }}" target="_blank">{{'user.register.receive_email_btn'|trans}}</a>
+          {% include 'common/email-login-link.html.twig' with {url: emailLoginUrl, label: 'user.register.receive_email_btn'} only %}
         </p>
 
         <div class="alert">

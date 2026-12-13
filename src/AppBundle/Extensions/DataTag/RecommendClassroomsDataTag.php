@@ -2,7 +2,7 @@
 
 namespace AppBundle\Extensions\DataTag;
 
-class RecommendClassroomsDataTag extends CourseBaseDataTag implements DataTag
+class RecommendClassroomsDataTag extends ClassroomBaseDataTag implements DataTag
 {
     /**
      * 获取推荐班级列表.
@@ -23,6 +23,9 @@ class RecommendClassroomsDataTag extends CourseBaseDataTag implements DataTag
             'showable' => 1,
             'recommended' => 1,
         ];
+        if (!empty($arguments['categoryId'])) {
+            $conditions['categoryId'] = $arguments['categoryId'];
+        }
 
         $classrooms = $this->getClassroomService()->searchClassrooms(
             $conditions,
@@ -50,16 +53,8 @@ class RecommendClassroomsDataTag extends CourseBaseDataTag implements DataTag
             $classroom['users'] = $teachers;
         }
 
-        return $this->getWebExtension()->filterClassroomsVipRight($classrooms);
-    }
-
-    protected function getClassroomService()
-    {
-        return $this->getServiceKernel()->getBiz()->service('Classroom:ClassroomService');
-    }
-
-    protected function getUserService()
-    {
-        return $this->getServiceKernel()->getBiz()->service('User:UserService');
+        $classrooms =  $this->getWebExtension()->filterClassroomsVipRight($classrooms);
+        $this->appendVipInfo($classrooms);
+        return $classrooms;
     }
 }

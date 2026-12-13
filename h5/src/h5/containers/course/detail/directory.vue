@@ -180,6 +180,7 @@ import { Toast } from 'vant';
 import { formatCompleteTime } from '@/utils/date-toolkit';
 import * as types from '@/store/mutation-types';
 import redirectMixin from '@/mixins/saveRedirect';
+import { getSourceGoodsQuery } from '@/utils/source-goods-course';
 
 export default {
   mixins: [redirectMixin],
@@ -274,6 +275,9 @@ export default {
     },
   },
   methods: {
+    sourceGoodsQuery() {
+      return getSourceGoodsQuery(this.$route);
+    },
     ...mapMutations('course', {
       setSourceType: types.SET_SOURCETYPE,
     }),
@@ -350,7 +354,8 @@ export default {
       if (
         Number(this.details.tryLookable) &&
         task.type === 'video' &&
-        task.activity.mediaStorage
+        task.activity &&
+        task.activity.mediaStorage === 'cloud'
       ) {
         return 'is-tryLook';
       }
@@ -373,53 +378,96 @@ export default {
       }
 
       const details = this.details;
+      const isLoggedIn = !!this.$store.state.token;
 
-      !details.allowAnonymousPreview &&
-        this.$router.push({
-          name: 'login',
-          query: {
-            redirect: this.redirect,
-          },
-        });
-      if (
-        !this.joinStatus &&
-        ['is-tryLook', 'is-free'].includes(task.tagStatus)
-      ) {
-        // trylook and free video click
+      // 1) 已登录课程学员 → 进入正常学习页
+      if (this.joinStatus) {
+        if (isLoggedIn) {
+          return this.$router.push({
+            name: 'course_task_show',
+            params: {
+              id: this.selectedPlanId,
+              taskId: task.id,
+            },
+            query: this.sourceGoodsQuery(),
+          });
+        }
+        return this.showTypeDetail(task);
+      }
+
+      // 2) 判断任务是否为免费任务或可试看的云视频(与后端 checkPreview 严格一致)
+      const isTaskFree = Number(task.isFree) === 1;
+      const isCourseTryLookableVideo =
+        Number(details.tryLookable) === 1 &&
+        task.type === 'video' &&
+        task.activity &&
+        task.activity.mediaStorage === 'cloud';
+
+      // 3) 合法预览任务:免费 或 可试看的云视频
+      if (isTaskFree || isCourseTryLookableVideo) {
+        // 3.1 游客 + 站点关闭匿名试看 → 跳登录
+        if (!isLoggedIn && !Number(details.allowAnonymousPreview)) {
+          return this.$router.push({
+            name: 'login',
+            query: {
+              redirect: this.redirect,
+            },
+          });
+        }
+
         switch (task.type) {
           case 'video':
           case 'audio':
           case 'ppt':
-            this.$router.push({
+            // 在试看页内切换任务 → 同步更新 URL(支持刷新)
+            if (this.$route.name === 'course_try') {
+              return this.$router.replace({
+                name: 'course_try',
+                query: {
+                  courseId: this.selectedPlanId,
+                  taskId: task.id,
+                  sourceType: task.type,
+                  ...this.sourceGoodsQuery(),
+                },
+              });
+            }
+            return this.$router.push({
               name: 'course_try',
+              query: {
+                courseId: this.selectedPlanId,
+                taskId: task.id,
+                sourceType: task.type,
+                ...this.sourceGoodsQuery(),
+              },
             });
-
-            this.setSourceType({
-              sourceType: task.type,
-              taskId: task.id,
-            });
-            break;
           case 'doc':
           case 'text':
-            this.$router.push({
+            return this.$router.push({
               name: 'course_web',
               query: {
                 courseId: this.selectedPlanId,
                 taskId: task.id,
                 type: task.type,
                 preview: 1,
+                ...this.sourceGoodsQuery(),
               },
             });
-            break;
           default:
             return Toast(`${this.$t('courseLearning.pleaseJoinFirst')}${this.currentCourseType}`);
         }
-      } else {
-        this.joinStatus
-          ? this.showTypeDetail(task)
-          : Toast(`${this.$t('courseLearning.pleaseJoinFirst')}${this.currentCourseType}`);
       }
-      // join after click
+
+      // 4) 不可预览任务:游客 + 关闭匿名 → 跳登录;其他情况提示加入课程
+      if (!isLoggedIn && !Number(details.allowAnonymousPreview)) {
+        return this.$router.push({
+          name: 'login',
+          query: {
+            redirect: this.redirect,
+          },
+        });
+      }
+
+      return Toast(`${this.$t('courseLearning.pleaseJoinFirst')}${this.currentCourseType}`);
     },
     showTypeDetail(task) {
       if (task.status !== 'published') {
@@ -457,6 +505,7 @@ export default {
               courseId: this.selectedPlanId,
               taskId: task.id,
               type: task.type,
+              ...this.sourceGoodsQuery(),
             },
           });
           break;

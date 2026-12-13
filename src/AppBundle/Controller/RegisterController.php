@@ -5,8 +5,10 @@ namespace AppBundle\Controller;
 use AppBundle\Common\Exception\AbstractException;
 use AppBundle\Common\SimpleValidator;
 use AppBundle\Common\SmsToolkit;
+use AppBundle\Common\UserToolkit;
 use Biz\Common\CommonException;
 use Biz\Distributor\Util\DistributorCookieToolkit;
+use Biz\SmsDefence\Service\SmsDefenceService;
 use Biz\System\Service\LogService;
 use Biz\System\Service\SettingService;
 use Biz\User\Service\AuthService;
@@ -65,12 +67,18 @@ class RegisterController extends BaseController
                 if ($this->smsCodeValidator($authSettings, $registration)) {
                     $request->request->add(array_merge($request->request->all(), ['mobile' => $registration['mobile']]));
 
-                    list($result, $sessionField, $requestField) = SmsToolkit::smsCheck($request, $scenario = 'sms_registration');
-
-                    if ($result) {
-                        $registration['verifiedMobile'] = $sessionField['to'];
+                    if ($this->getBiz()['performance_testing.enabled']) {
+                        $registration['verifiedMobile'] = $registration['mobile'];
                     } else {
-                        return $this->createMessageResponse('info', '手机号码和短信验证码不匹配，请重新注册');
+                        list($result, $sessionField, $requestField) = SmsToolkit::smsCheck($request, $scenario = 'sms_registration');
+                        if ($result) {
+                            $registration['verifiedMobile'] = $sessionField['to'];
+                            if (!empty($sessionField['sms_visit_id'])) {
+                                $this->getSmsDefenceService()->markUsed($sessionField['sms_visit_id']);
+                            }
+                        } else {
+                            return $this->createMessageResponse('info', '手机号码和短信验证码不匹配，请重新注册');
+                        }
                     }
                 }
                 if ($this->emailCodeValidator($authSettings, $registration) && !$this->checkEmailVerifyCode($registration)) {
@@ -470,17 +478,7 @@ class RegisterController extends BaseController
 
     public function getEmailLoginUrl($email)
     {
-        $host = substr($email, strpos($email, '@') + 1);
-
-        if ('hotmail.com' === $host) {
-            return 'http://www.'.$host;
-        }
-
-        if ('gmail.com' === $host) {
-            return 'http://mail.google.com';
-        }
-
-        return 'http://mail.'.$host;
+        return UserToolkit::getEmailLoginUrl($email);
     }
 
     public function analysisAction(Request $request)
@@ -719,5 +717,13 @@ class RegisterController extends BaseController
     protected function getTokenService()
     {
         return $this->getBiz()->service('User:TokenService');
+    }
+
+    /**
+     * @return SmsDefenceService
+     */
+    protected function getSmsDefenceService()
+    {
+        return $this->createService('SmsDefence:SmsDefenceService');
     }
 }

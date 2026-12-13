@@ -19,6 +19,17 @@ class LogServiceTest extends BaseTestCase
         ), $info);
     }
 
+    public function testInfoLogWithFourByteCharacterData()
+    {
+        $info = $this->getLogService()->info('test', 'test_info', 'test_message', array(
+            'title' => '资讯🚀',
+        ));
+
+        $this->assertSame(array('title' => '资讯🚀'), json_decode($info['data'], true));
+        $this->assertFalse(false !== strpos($info['data'], '🚀'));
+        $this->assertNotFalse(strpos($info['data'], '\\ud83d\\ude80'));
+    }
+
     public function testErrorLog()
     {
         $info = $this->getLogService()->error('test', 'test_error', 'test_message');

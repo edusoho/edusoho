@@ -47,7 +47,7 @@
 
     <div v-if="nodata && lessonNum == 0" class="noneItem">
       <img src="static/images/none.png" class="nodata" />
-      <p>{{ $t('courseLearning.thereIsNoCourseYet') }}</p>
+      <p>{{ $t('courseLearning.thereIsNoClassYet') }}</p>
     </div>
   </div>
 </template>
@@ -129,19 +129,34 @@ export default {
     }),
     initLastLearnTaskEvent() {
       this.initSlideIndex();
-      const {chapterIndex, unitIndex, lessonIndex, taskId, taskType} = this.findLastLearnPosition(this.item);
+      const lastLearnPosition = this.findLastLearnPosition(this.item);
+      if (!lastLearnPosition) {
+        return;
+      }
+      const {chapterIndex, unitIndex, lessonIndex} = lastLearnPosition;
       this.slideIndex = chapterIndex;
       this.$nextTick(() => {
         if (this.$route.meta.fromRoute === 'goods_show' || this.$route.meta.fromRoute === 'classroom') {
           const lessonItem = this.item?.[this.slideIndex]?.children?.[unitIndex]?.children?.[lessonIndex];
-          this.$refs.lessonDirectory[unitIndex].lessonCellClick(lessonItem.tasks[lessonItem.index]);
+          const lessonDirectory = Array.isArray(this.$refs.lessonDirectory)
+            ? this.$refs.lessonDirectory[unitIndex]
+            : this.$refs.lessonDirectory;
+
+          if (!lessonItem || !lessonDirectory || !Array.isArray(lessonItem.tasks)) {
+            return;
+          }
+
+          const task = lessonItem.tasks[lessonItem.index];
+          if (task) {
+            lessonDirectory.lessonCellClick(task);
+          }
         }
       })
     },
     initSlideIndex() {
       const position = this.findLastLearnPosition(this.item);
       if (!position) return
-      const {chapterIndex, unitIndex, lessonIndex, taskId, taskType} = position;
+      const {chapterIndex} = position;
       this.slideIndex = chapterIndex;
     },
     findLastLearnPosition(item) {
@@ -430,6 +445,9 @@ export default {
         this.changeLockStatus();
       }
       const task = this.allTask[this.taskId];
+      if (!task) {
+        return;
+      }
       const result = {};
       if (task.level === 2) {
         const nowTask = this.item[task.unitIndex].children[task.LessonIndex]

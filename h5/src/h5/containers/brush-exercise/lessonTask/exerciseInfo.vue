@@ -1,6 +1,12 @@
 <template>
   <div>
-    <e-loading v-if="isLoading" />
+    <e-loading v-if="isLoading" :transparent="introReadState !== 'ready'" />
+    <e-loading-state
+      v-if="introReadState !== 'ready'"
+      :status="introReadState"
+      layout="text"
+      :error-text="$t('loading.readFailed')"
+    />
     <div v-if="exerciseIntro" class="intro-body">
       <van-cell-group class="intro-panel">
         <van-cell
@@ -102,10 +108,12 @@
 
 <script>
 import Api from '@/api';
+import ELoadingState from '&/components/e-loading-state/e-loading-state.vue';
 import { Toast } from 'vant';
 import { mapState } from 'vuex';
 
 export default {
+  components: { ELoadingState },
   data() {
     return {
       exerciseId: null,
@@ -116,6 +124,7 @@ export default {
       question_type_seq: [], // 试卷已有题型
       counts: {}, // 考试题型数量对象
       exerciseIntro: null,
+      introReadState: 'pending',
       activeIcon: 'static/images/exercise/active-icon.png',
       defaultIcon: 'static/images/exercise/default-icon.png',
       activeQuestions: 'static/images/exercise/active-on-questions.png',
@@ -152,6 +161,7 @@ export default {
   methods: {
     // 获取信息
     getExerciseIntro() {
+      this.introReadState = 'pending';
       this.exerciseId = this.$route.query.exerciseId;
       this.moduleId = this.$route.query.moduleId;
       this.categoryId = this.$route.query.categoryId;
@@ -173,8 +183,10 @@ export default {
               this.question_type_seq.push(i);
             }
           }
+          this.introReadState = 'ready';
         })
         .catch(err => {
+          this.introReadState = 'error';
           Toast.fail(err.message);
         });
     },

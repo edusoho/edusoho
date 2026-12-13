@@ -1,0 +1,28 @@
+{% extends 'admin-v2/layout.html.twig' %}
+{% do script(['vue3/js/themes/marketing/edit/index.js']) %}
+
+{% block title %}
+  {{ 'admin.setting.theme.manage'|trans }}
+{% endblock %}
+
+{% block stylesheets %}
+  <link href="{{ asset('static-dist/app/css/admin.css') }}" rel="stylesheet" />
+  <link href="{{ asset('static-dist/app/css/admin-v2.css') }}" rel="stylesheet" />
+  {% include 'css_loader.html.twig' %}
+{% endblock %}
+
+{% block body %}
+  <style>
+    body {
+      padding: 0;
+      margin: 0;
+    }
+    #edit {
+      height: 100vh;
+    }
+  </style>
+  <div id="edit"></div>
+
+  {% include 'admin-v2/default/script-webpack.html.twig' %}
+  {% include 'admin-v2/script_boot.html.twig'  with {state :0} %}
+{% endblock %}

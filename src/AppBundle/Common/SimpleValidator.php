@@ -44,13 +44,16 @@ class SimpleValidator
         return (bool) preg_match('/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[^\s\da-zA-Z])[\S]{8,32}$/u', $value);
     }
 
-    //真实姓名改成和nickname一样
+    //真实姓名改成和nickname一样，额外允许姓名中间出现空格（不支持首尾空格）
     public static function truename($value, array $option = [])
     {
         $option = array_merge(
             ['minLength' => 4, 'maxLength' => 36],
             $option
         );
+
+        // 首尾空格在保存前统一去掉，校验只看去掉后的内容
+        $value = trim((string) $value);
 
         $len = (strlen($value) + mb_strlen($value, 'utf-8')) / 2;
 
@@ -62,7 +65,8 @@ class SimpleValidator
             return false;
         }
 
-        return (bool) preg_match('/^[\x{4e00}-\x{9fa5}a-zA-z_.·]+$/u', $value);
+        // 允许姓名中间出现空格，首尾空格由调用方在保存前去掉
+        return (bool) preg_match('/^[\x{4e00}-\x{9fa5}a-zA-z_.·]+(?: +[\x{4e00}-\x{9fa5}a-zA-z_.·]+)*$/u', $value);
     }
 
     public static function idcard($value)

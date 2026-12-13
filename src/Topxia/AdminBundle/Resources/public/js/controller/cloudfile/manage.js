@@ -9,6 +9,30 @@ define(function(require, exports, module) {
 
   exports.run = function() {
 
+    if (!window.emitter) {
+      window.emitter = {
+        _events: {},
+        on: function(event, fn) {
+          if (!this._events[event]) this._events[event] = [];
+          this._events[event].push(fn);
+        },
+        off: function(event, fn) {
+          if (!this._events[event]) return;
+          var index = this._events[event].indexOf(fn);
+          if (index > -1) {
+            this._events[event].splice(index, 1);
+          }
+        },
+        emit: function(event, data) {
+          if (this._events[event]) {
+            this._events[event].forEach(function(fn) {
+              fn(data);
+            });
+          }
+        }
+      };
+    }
+
     var MaterialWidget = Widget.extend({
       attrs: {
         model: '',
@@ -188,7 +212,7 @@ define(function(require, exports, module) {
               $form.show();
               $form.prev().show();
               $form.parent().prev().show();
-              window.materialWidget.renderTable();
+              window.materialWidget.renderTable(true);
             }
           });
         }).fail(function() {

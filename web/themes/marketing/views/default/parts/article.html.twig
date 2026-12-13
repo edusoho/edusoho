@@ -1,0 +1,37 @@
+{#参数 categoryIds 为空，表示获取所有文章，[1, 2, 3] 表示获取categoryId 为 1, 2, 3 下的文章。
+参数 type 有 4 个值：
+* '': 最新
+* featured： 头条
+* promoted： 推荐
+* sticky: 置顶#}
+{#{% set articles = data('LatestArticles',{'count':4, categoryIds: [], 'type': ''}) %}#}
+
+{% if config.displayType == 'published' %}
+  {% set articles = data('LatestArticles',{'count':config.displayNum, categoryIds:config.categories, 'type':''}) %}
+{% elseif config.displayType == 'sticky' %}
+  {% set articles = data('LatestArticles',{'count':config.displayNum, categoryIds:config.categories, 'type':'sticky'}) %}
+{% elseif config.displayType == 'featured' %}
+  {% set articles = data('LatestArticles',{'count':config.displayNum, categoryIds:config.categories, 'type':'featured'}) %}
+{% elseif config.displayType == 'promoted' %}
+  {% set articles = data('LatestArticles',{'count':config.displayNum, categoryIds:config.categories, 'type':'promoted'}) %}
+{% endif %}
+<div class="mt-content-container">
+  <div class="mt-content-container__header">
+    <div class="mt-name">{{ config.name }}</div>
+    <a class="mt-more" href="{{ path('article_show') }}" target="_blank">
+      <div>更多</div>
+      <img src="{{ asset('themes/marketing/static-src/img/more-icon.svg') }}" alt="">
+    </a>
+  </div>
+  <div class="{% if articles is empty %}mt-content-container__article-body--empty{% else %}mt-content-container__article-body{% endif %}">
+    {% for article in articles %}
+      {% include 'default/widgets/article-item.html.twig' with {index:loop.index0, article: article, length: articles|length, config: config} %}
+    {% endfor %}
+    {% if articles is empty %}
+      <div class="mt-tip">
+        <img class="mt-tip__img" src="{{ asset('themes/marketing/static-src/img/data-empty.png') }}" alt="">
+        <div class="mt-tip__text">暂无数据</div>
+      </div>
+    {% endif %}
+  </div>
+</div>

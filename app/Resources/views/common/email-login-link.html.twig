@@ -1,0 +1,5 @@
+{% if url %}
+  <a class="{{ buttonClass|default('btn btn-primary') }}" href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ label|trans }}</a>
+{% else %}
+  <span>{{ 'user.email.check_inbox_manually'|trans }}</span>
+{% endif %}

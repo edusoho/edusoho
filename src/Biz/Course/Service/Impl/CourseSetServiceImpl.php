@@ -199,6 +199,21 @@ class CourseSetServiceImpl extends BaseService implements CourseSetService
             }
         }
 
+        if ($this->isPluginInstalled('Discount') && method_exists("DiscountPlugin\Biz\Discount\Service\DiscountService", 'getDiscountsByIds')) {
+            $discountIds = ArrayToolkit::column($courseSets, 'discountId');
+            $discountIds = array_values(array_filter($discountIds));
+            if (!empty($discountIds)) {
+                $discounts = $this->getDiscountService()->getDiscountsByIds($discountIds);
+                $discounts = ArrayToolkit::index($discounts, 'id');
+                foreach ($courseSets as &$courseSet) {
+                    if (!empty($courseSet['discountId']) && $courseSet['discountId'] > 0) {
+                        $courseSet['discountEndtime'] = $discounts[$courseSet['discountId']]['endTime'];
+                    }
+                }
+                unset($courseSet);
+            }
+        }
+
         return $courseSets;
     }
 
@@ -1328,6 +1343,11 @@ class CourseSetServiceImpl extends BaseService implements CourseSetService
         return $this->createService('Goods:GoodsService');
     }
 
+    protected function getDiscountService()
+    {
+        return $this->createService('DiscountPlugin:Discount:DiscountService');
+    }
+
     /**
      * @return CourseSetGoodsMediator
      */
@@ -1358,5 +1378,17 @@ class CourseSetServiceImpl extends BaseService implements CourseSetService
     protected function getWrongQuestionService()
     {
         return $this->createService('WrongBook:WrongQuestionService');
+    }
+
+    /**
+     * @param $pluginCode
+     *
+     * @return bool
+     */
+    protected function isPluginInstalled($pluginCode)
+    {
+        global $kernel;
+
+        return $kernel->getPluginConfigurationManager()->isPluginInstalled($pluginCode);
     }
 }

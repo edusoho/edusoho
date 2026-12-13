@@ -154,6 +154,13 @@ class AssetSettingController extends BaseController
                 'coin_picture_10_10',
                 'charge_coin_enabled',
             ]);
+            $coinSettingsPosted = FileToolkit::normalizePublicFilePaths($coinSettingsPosted, [
+                'coin_picture',
+                'coin_picture_50_50',
+                'coin_picture_30_30',
+                'coin_picture_20_20',
+                'coin_picture_10_10',
+            ]);
 
             $coinSettings = array_merge($coinSettingsSaved, $coinSettingsPosted);
 

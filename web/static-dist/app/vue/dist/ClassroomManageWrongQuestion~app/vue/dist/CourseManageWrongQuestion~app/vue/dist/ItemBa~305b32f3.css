@@ -1,0 +1,106 @@
+.question-layout {
+  padding: 16px 0 24px 54px;
+  border-bottom: 1px solid #ebebeb;
+}
+.question-layout table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+}
+.question-layout table td {
+  border: 1px solid #333;
+}
+.question-layout table th {
+  border: 1px solid #333;
+}
+.question-layout .answer-content {
+  margin-top: 16px;
+}
+.question-layout .choose-answer {
+  display: block;
+  position: relative;
+  font-weight: 400;
+}
+.question-layout .choose-answer .ant-radio,
+.question-layout .choose-answer .ant-checkbox {
+  position: absolute;
+  top: 2px;
+  vertical-align: super;
+}
+.question-layout .choose-answer .ant-radio + span,
+.question-layout .choose-answer .ant-checkbox + span {
+  display: inline-block;
+  margin-left: 16px;
+}
+.question-layout .choose-answer.ant-checkbox-wrapper + .ant-checkbox-wrapper {
+  margin-left: 0;
+}
+.question-layout .choose-answer .choose-answer-content {
+  display: table;
+  white-space: normal;
+  color: #666;
+}
+.question-layout .choose-answer .choose-answer-content .choose-answer-text {
+  width: 100%;
+  display: table-cell;
+}
+.question-layout .choose-answer .choose-answer-content .choose-answer-text p {
+  margin: 0;
+}
+.question-layout .choose-answer .choose-answer-content .choose-answer-text img {
+  max-width: 100%!important;
+}
+.question-layout .choose-answer .choose-answer-content .choose-answer-text table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+}
+.question-layout .choose-answer .choose-answer-content .choose-answer-text table td {
+  border: 1px solid #333;
+}
+.question-layout .choose-answer .choose-answer-content .choose-answer-text table th {
+  border: 1px solid #333;
+}
+.question-layout .choose-answer--right {
+  color: #46c37b;
+}
+.question-layout .choose-answer--right .choose-answer-content {
+  color: #46c37b;
+}
+.question-layout .choose-answer--right .ant-radio-checked .ant-radio-inner,
+.question-layout .choose-answer--right .ant-checkbox-checked .ant-checkbox-inner {
+  border-color: #46c37b;
+}
+.question-layout .choose-answer--right .ant-radio-checked .ant-radio-inner::after,
+.question-layout .choose-answer--right .ant-checkbox-checked .ant-checkbox-inner::after {
+  background-color: #46c37b;
+}
+.question-layout .choose-answer--right .ant-checkbox-checked .ant-checkbox-inner {
+  background-color: #46c37b;
+}
+.question-layout .choose-answer--wrong {
+  color: #ff5c3b;
+}
+.question-layout .choose-answer--wrong .choose-answer-content {
+  color: #ff5c3b;
+}
+.question-layout .choose-answer--wrong .ant-radio-checked .ant-radio-inner,
+.question-layout .choose-answer--wrong .ant-checkbox-checked .ant-checkbox-inner {
+  border-color: #ff5c3b;
+}
+.question-layout .choose-answer--wrong .ant-radio-checked .ant-radio-inner::after,
+.question-layout .choose-answer--wrong .ant-checkbox-checked .ant-checkbox-inner::after {
+  background-color: #ff5c3b;
+}
+.question-layout .choose-answer--wrong .ant-checkbox-checked .ant-checkbox-inner {
+  background-color: #ff5c3b;
+}
+.question-layout .right-answer {
+  color: #46c37b;
+}
+@media (max-width: 767px) {
+.answer-content {
+    margin-top: 8px;
+}
+}
+

@@ -168,6 +168,8 @@ class LiveController extends BaseActivityController implements ActivityActionInt
 
         $biz = $this->getBiz();
         $params['hostname'] = $biz['env']['base_url'];
+        $locale = $this->getUserLocale($request);
+        $params['language'] = $locale == 'zh_CN' ? 'zh-Hans' : $locale;
 
         $liveActivity = $this->getLiveActivityService()->getBySyncIdGTAndLiveId($roomId);
         if ($liveActivity) {

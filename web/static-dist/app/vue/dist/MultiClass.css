@@ -1,0 +1,15 @@
+.assistant[data-v-51a1b2ee] {
+  position: relative;
+  max-width: 100%;
+  padding-right: 20px;
+}
+.assistant .assistant-all[data-v-51a1b2ee] {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}
+

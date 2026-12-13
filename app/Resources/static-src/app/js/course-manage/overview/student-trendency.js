@@ -24,13 +24,18 @@ export default class StudentTrendency {
   data(startDate,endDate) {
     this.studentTrendencyChart.showLoading();
     let self = this;
+    const filters = {startDate, endDate};
+    const memberStatus = this.$container.data('memberStatus');
+    if (memberStatus) {
+      filters.memberStatus = memberStatus;
+    }
     $.ajax({
       type: 'GET',
       beforeSend: function(request) {
         request.setRequestHeader('Accept', 'application/vnd.edusoho.v2+json');
         request.setRequestHeader('X-CSRF-Token', $('meta[name=csrf-token]').attr('content'));
       },
-      data: {startDate: startDate, endDate: endDate},
+      data: filters,
       url: '/api/course/' + this.courseId + '/report/student_trend',
       success: function(resp) {
         let dateArr = [],

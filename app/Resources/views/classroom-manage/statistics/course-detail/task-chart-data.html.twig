@@ -35,11 +35,11 @@
                         <span class='legend-icon learn'></span>{{ 'course.member_learn_status.none'|trans }} : {{ task.notStartedNum }}<br/>
                     </div>">
 
-                    <div class="progress-bar finish-color" style="width: {{ percent(task.finishedNum, classroom.studentNum) }}">
+                    <div class="progress-bar finish-color" style="width: {{ percent(task.finishedNum, task.studentNum) }}">
                     </div>
-                    <div class="progress-bar start-color" style="width: {{ percent(task.learnNum, classroom.studentNum) }}">
+                    <div class="progress-bar start-color" style="width: {{ percent(task.learnNum, task.studentNum) }}">
                     </div>
-                    <div class="progress-bar learn-color" style="width: {{ percent(task.notStartedNum, classroom.studentNum) }}%">
+                    <div class="progress-bar learn-color" style="width: {{ percent(task.notStartedNum, task.studentNum) }}">
                     </div>
                 </div>
             </div>
@@ -48,7 +48,7 @@
                 <a class="js-task-chart-detail more"
                    data-toggle="modal"
                    data-target="#modal"
-                   data-url="{{ path('classroom_data_statistics_course_detail_modal',{courseId:task.id,id:classroom.id}) }}"
+                   data-url="{{ path('classroom_data_statistics_course_detail_modal',{courseId:task.id,id:classroom.id,memberStatus:memberStatus}) }}"
                    href="javascript:;" >{{ 'site.btn.detail'|trans }}</a>
             </div>
         </div>

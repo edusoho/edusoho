@@ -156,11 +156,13 @@ export default {
         if (res.aiTeacherDomain) {
           this.aiAgentSdk = this.initAIAgentSdk(this.$store.state.user.aiAgentToken, {
             domainId: res.aiTeacherDomain,
+            assistantName: res.assistantName,
+            assistantAvatar: res.assistantAvatar,
           }, 80, 20);
           this.aiAgentSdk.boot();
           this.aiAgentSdk.showReminder({
             title: "战绩新鲜出炉",
-            content: "别独自琢磨，快找小知老师唠唠，一起解锁答题背后的奥秘～",
+            content: `别独自琢磨，快来找${res.assistantName || '小知老师'}，一起解锁答题背后的奥秘～`,
             duration: 5000,
           });
           const btn = document.getElementById('agent-sdk-floating-button');
@@ -169,7 +171,7 @@ export default {
             await this.getQuestion();
             this.aiAgentSdk.showReminder({
               title: "遇到问题啦？",
-              content: "小知老师来为你理清解题思路～",
+              content: `${res.assistantName || '小知老师'}来为你理清解题思路～`,
               buttonContent: 'teacher.question',
               duration: 5000,
               workflow: {

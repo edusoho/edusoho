@@ -17,6 +17,7 @@ const exerciseId = getData('student-list-app', 'exercise-id');
 const enableAddAndRemove = getData('student-list-app', 'enable-add-and-remove');
 const enableExport = getData('student-list-app', 'enable-export');
 const exerciseStatus = getData('student-list-app', 'exercise-status');
+const requireSmsVerification = getData('student-list-app', 'require-sms-verification');
 
 const tabs = [
   {
@@ -94,7 +95,6 @@ const table = {
       key: 'operation',
       title: '操作',
       fixed: 'right',
-      width: 138,
     },
   ],
   loading: false,
@@ -102,7 +102,7 @@ const table = {
     hideDefaultSelections: true,
     onChange: (selectedRowKeys) => {
       table.rowSelection.selectedRowKeys = selectedRowKeys;
-      table.isSelectAll = selectedRowKeys.length === students.value.length;
+      table.isSelectAll = selectedRowKeys.length > 0 && selectedRowKeys.length === students.value.filter(student => student.memberStatus !== 'exited').length;
     },
     selectedRowKeys: [],
   }),
@@ -110,7 +110,7 @@ const table = {
   onSelectAllChange: () => {
     table.isSelectAll = !table.isSelectAll;
     if (table.isSelectAll) {
-      table.rowSelection.selectedRowKeys = students.value.map(student => student.user.id);
+      table.rowSelection.selectedRowKeys = students.value.filter(student => student.memberStatus !== 'exited').map(student => student.user.id);
     } else {
       table.rowSelection.selectedRowKeys = [];
     }
@@ -131,7 +131,11 @@ const isTeacher = computed(() => {
   return permissions.value.includes('web');
 });
 
+const memberStatusOptions = ['all', 'active', 'exited'].map(value => ({value, label: trans('student.learning_status.' + value)}));
+
+const defaultMemberStatus = 'active';
 const formState = reactive({
+  memberStatus: defaultMemberStatus,
   joinDate: undefined,
   joinDateGreaterThan: undefined,
   joinDateLessThan: undefined,
@@ -160,8 +164,10 @@ const fetchStudents = async () => {
   params.role = 'student';
   params.offset = (pagination.current - 1) * pagination.pageSize;
   params.limit = pagination.pageSize;
-  const resp = await Api.itemBankExerciseMember.search(exerciseId, params);
+  const resp = await Api.itemBankExercise.searchMember(exerciseId, params);
   students.value = resp.data;
+  table.rowSelection.selectedRowKeys = [];
+  table.isSelectAll = false;
   pagination.total = resp.paging.total;
   table.loading = false;
 
@@ -173,6 +179,8 @@ const fetchStudents = async () => {
 fetchStudents();
 
 const resetForm = () => {
+  formState.memberStatus = defaultMemberStatus;
+  pagination.current = 1;
   formState.joinDate = undefined;
   formState.joinDateGreaterThan = undefined;
   formState.joinDateLessThan = undefined;
@@ -188,6 +196,7 @@ function getFormParams() {
     startTimeLessThan: formState.joinDateLessThan,
     joinedChannel: formState.joinedChannel,
     userKeyword: formState.userKeyword,
+    memberStatus: formState.memberStatus,
   };
   if (formState.learnDeadline) {
     params[formState.learnDeadline] = Math.round(Date.now() / 1000);
@@ -205,44 +214,37 @@ let exporting = false;
 let totalCount = 0;
 const $modal = $('#modal');
 const onExport = async () => {
-  const params = getFormParams();
-  params.exerciseId = exerciseId;
-  params.name = name;
-  const filterParams = Object.fromEntries(
-    Object.entries(params).filter(([_, v]) => v !== undefined)
-  );
-  const verificationResponse = await fetch(`/secondary/verification?exportFileName=itemBankExercise&targetFormId=${exerciseId}&` + new URLSearchParams(filterParams));
-  const html = await verificationResponse.text();
-  $modal.html(html).modal('show');
-  return;
+  const params = {...getFormParams(), exerciseId};
+  if (requireSmsVerification !== 'off') {
+    const filterParams = Object.fromEntries(Object.entries(params).filter(([_, value]) => value !== undefined));
+    const verificationResponse = await fetch(`/secondary/verification?exportFileName=itemBankExercise&targetFormId=${exerciseId}&` + new URLSearchParams(filterParams));
+    $modal.html(await verificationResponse.text()).modal('show');
+    return;
+  }
+
   if (exporting) {
     return;
   }
   exporting = true;
-  const response = await Api.exportData.try('item-bank-exercise-students', {
-    exerciseId,
-  });
-  if (response.success) {
+  try {
+    const response = await Api.exportData.try('item-bank-exercise-students', params);
+    if (!response.success) {
+      message.error(trans(response.message, response.parameters));
+      return;
+    }
     totalCount = response.counts.reduce((accumulator, currentValue) => accumulator + currentValue);
-  } else {
-    message.error(trans(response.message, response.parameters));
-    return;
+    $modal.html($('#export-modal').html());
+    $modal.modal({backdrop: 'static', keyboard: false});
+    await exportData(params, 0, '', '');
+  } finally {
+    exporting = false;
   }
-  $modal.html($('#export-modal').html());
-  $modal.modal({backdrop: 'static', keyboard: false});
-  await exportData(0, '', '');
-
-  exporting = false;
 };
 
-const exportData = async (start, fileName, name) => {
-  const params = getFormParams();
-  params.exerciseId = exerciseId;
-  params.start = start;
-  params.fileName = fileName;
-  params.name = name;
-  const response = await Api.exportData.pre('item-bank-exercise-students', params);
+const exportData = async (params, start, fileName, name) => {
+  const response = await Api.exportData.pre('item-bank-exercise-students', {...params, start, fileName, name});
   if (!response.success) {
+    $modal.modal('hide');
     message.error(trans(response.message));
     return;
   }
@@ -250,6 +252,7 @@ const exportData = async (start, fileName, name) => {
     if (!response.csvName) {
       $modal.modal('hide');
       message.warning('unexpected error, try again');
+      return;
     }
     goto(`/export/item-bank-exercise-students?fileNames[]=${response.csvName}`);
     $modal.find('#progress-bar').width('100%').parent().removeClass('active');
@@ -260,7 +263,7 @@ const exportData = async (start, fileName, name) => {
   } else {
     const progress = response.start / totalCount * 100 + '%';
     $modal.find('#progress-bar').width(progress);
-    await exportData(response.start, response.fileName, response.name);
+    await exportData(params, response.start, response.fileName, response.name);
   }
 };
 
@@ -272,7 +275,7 @@ const onBatchRemove = async () => {
   if (!confirm(trans('course.manage.students_delete_hint'))) {
     return;
   }
-  const result = await Api.itemBankExerciseMember.batchRemove(exerciseId, table.rowSelection.selectedRowKeys);
+  const result = await Api.itemBankExercise.batchRemoveStudent(exerciseId, table.rowSelection.selectedRowKeys);
   if (result.success) {
     message.success(trans('member.delete_success_hint'));
     table.rowSelection.selectedRowKeys = [];
@@ -347,7 +350,7 @@ const removeStudent = async userId => {
   if (!confirm(trans('course.manage.student_delete_hint'))) {
     return;
   }
-  const result = await Api.itemBankExerciseMember.remove(exerciseId, userId);
+  const result = await Api.itemBankExercise.removeStudent(exerciseId, userId);
   if (result.success) {
     message.success(trans('member.delete_success_hint'));
     table.rowSelection.selectedRowKeys = table.rowSelection.selectedRowKeys.filter(key => key !== userId);
@@ -396,9 +399,9 @@ const removeStudent = async userId => {
         </div>
         <div class="flex flex-col items-start self-stretch gap-20">
           <div class="flex flex-col items-start self-stretch gap-20 p-20 rounded-6 bg-[#FAFAFA]">
-            <div class="flex items-center gap-20 self-stretch">
+            <div class="flex flex-wrap items-center gap-12 self-stretch">
               <a-input
-                class="h-32 rounded-6 border border-solid border-[#E5E6EB]"
+                class="h-32 w-200 max-w-full rounded-6 border border-solid border-[#E5E6EB]"
                 placeholder="请输入用户名/邮箱/手机号"
                 v-model:value="formState.userKeyword"
               />
@@ -421,11 +424,16 @@ const removeStudent = async userId => {
                 :options="learnDeadlineSelectOptions"
                 v-model:value="formState.learnDeadline"
               />
+              <a-select
+                v-model:value="formState.memberStatus"
+                :options="memberStatusOptions"
+                :dropdown-match-select-width="false"
+              />
             </div>
             <div class="flex items-center gap-20 self-stretch">
               <button
                 class="flex py-0 px-15 justify-center items-center rounded-6 border border-solid border-[--primary-color] bg-white h-32"
-                @click="fetchStudents">
+                @click="pagination.current = 1; fetchStudents()">
                 <span class="text-[--primary-color] text-14 font-normal leading-22">搜索</span>
               </button>
               <button
@@ -453,7 +461,7 @@ const removeStudent = async userId => {
             :row-key="student => student.user.id"
             :pagination="false"
             :loading="table.loading"
-            :row-selection="{selectedRowKeys: table.rowSelection.selectedRowKeys, onChange: table.rowSelection.onChange}"
+            :row-selection="{selectedRowKeys: table.rowSelection.selectedRowKeys, onChange: table.rowSelection.onChange, getCheckboxProps: record => ({disabled: record.memberStatus === 'exited'})}"
             :scroll="{ x: 'max-content' }"
           >
             <template #headerCell="{ column }">
@@ -482,6 +490,7 @@ const removeStudent = async userId => {
                       <span v-if="record.remark" class="text-12 text-[#999999]">{{ `(${record.remark})` }}</span>
                     </span>
                   </a-tooltip>
+                  <span v-if="record.memberStatus === 'exited'" class="cd-tag cd-tag-red w-fit">{{ trans('student.learning_status.exited') }}</span>
                 </div>
               </template>
               <template v-else-if="column.key === 'mobile'">
@@ -489,9 +498,11 @@ const removeStudent = async userId => {
                   <span class="text-[#37393D] text-14 font-normal leading-22">
                     {{ mobile(record.user.id, record.user.verifiedMobile) }}
                   </span>
-                  <EyeOutlined v-show="openEyeVisible(record.user.id, record.user.verifiedMobile)"
+                  <EyeOutlined v-if="record.user.encryptedMobile"
+                               v-show="openEyeVisible(record.user.id, record.user.verifiedMobile)"
                                class="w-24 text-[#919399]"/>
-                  <EyeInvisibleOutlined v-show="closeEyeVisible(record.user.id, record.user.verifiedMobile)"
+                  <EyeInvisibleOutlined v-if="record.user.encryptedMobile"
+                                        v-show="closeEyeVisible(record.user.id, record.user.verifiedMobile)"
                                         @click="showWholeMobile(record.user.id, record.user.encryptedMobile)"
                                         class="w-24 cursor-pointer text-[#919399]"/>
                 </div>
@@ -505,14 +516,20 @@ const removeStudent = async userId => {
                 </a-tooltip>
               </template>
               <template v-else-if="column.key === 'joinTime'">
-                <div>{{ formatDate(record.createdTime, 'YYYY-MM-DD HH:mm') }}</div>
+                <div>{{ record.createdTime ? formatDate(record.createdTime, 'YYYY-MM-DD HH:mm') : trans('student.learning_status.unknown') }}</div>
                 <div class="text-12 text-[#87898F]">
-                  {{ record.deadline == 0 ? '长期有效' : formatDate(record.deadline, 'YYYY-MM-DD HH:mm') }}
+                  {{ record.deadline == null ? trans('student.learning_status.unknown') : record.deadline == 0 ? '长期有效' : formatDate(record.deadline, 'YYYY-MM-DD HH:mm') }}
                 </div>
+                  <div v-if="record.memberStatus === 'exited'" class="text-12 text-[#87898F]">
+                    {{ trans('student.learning_status.exit_time') }}
+                    {{ record.exitedAt ? formatDate(record.exitedAt, 'YYYY-MM-DD HH:mm') : trans('student.learning_status.unknown') }}
+                  </div>
               </template>
               <template v-else-if="column.key === 'operation'">
-                <div class="flex justify-end items-center gap-16 shrink-0">
-                  <div v-if="isAdmin || isTeacher"
+                <div class="flex justify-end items-center gap-16 whitespace-nowrap">
+                  <a data-toggle="modal" data-target="#modal"
+                     :data-url="`/item_bank_exercise/${exerciseId}/manage/students/${record.user.id}/learning-data`">{{ trans('student.learning_status.history') }}</a>
+                  <div v-if="record.memberStatus !== 'exited' && (isAdmin || isTeacher)"
                        class="text-[--primary-color] text-14 font-normal leading-22 cursor-pointer" data-toggle="modal"
                        data-target="#modal"
                        :data-url="`/item_bank_exercise/${exerciseId}/manage/student/deadline?ids=${record.user.id}`">
@@ -533,14 +550,14 @@ const removeStudent = async userId => {
                                      :data-url="`/item_bank_exercise/${exerciseId}/manage/students/${record.user.id}/show`">
                           查看资料
                         </a-menu-item>
-                        <a-menu-item data-toggle="modal" data-target="#modal"
+                        <a-menu-item v-if="record.memberStatus !== 'exited'" data-toggle="modal" data-target="#modal"
                                      :data-url="`/item_bank_exercise/${exerciseId}/manage/student/${record.user.id}/remark`">
                           备注
                         </a-menu-item>
                         <a-menu-item @click="followOrUnfollow(record.user.id)">
                           {{ followUsers[record.user.id] ? '取消关注' : '关注' }}
                         </a-menu-item>
-                        <a-menu-item @click="removeStudent(record.user.id)" :disabled="!isAdmin && !isTeacher">
+                        <a-menu-item v-if="record.memberStatus !== 'exited'" @click="removeStudent(record.user.id)" :disabled="!isAdmin && !isTeacher">
                           移除
                         </a-menu-item>
                       </a-menu>

@@ -90,6 +90,27 @@ class ActivityLearnLogServiceTest extends BaseTestCase
         $this->assertEquals(['id' => 111, 'event' => 'finish'], $result);
     }
 
+    public function testDeleteLearnLogsByActivityIdAsynchronously()
+    {
+        $this->mockBiz(
+            'Activity:ActivityLearnLogDao',
+            [
+                [
+                    'functionName' => 'count',
+                    'returnValue' => 500,
+                    'withParams' => [['activityId' => 33]],
+                ],
+            ]
+        );
+
+        $this->getActivityLearnLogService()->deleteLearnLogsByActivityId(33, true);
+
+        $job = $this->createDao('Scheduler:JobDao')->getByName('activity_learn_log_delete_job_33');
+        $this->assertNotEmpty($job);
+        $this->assertEquals('Biz\Activity\Job\DeleteActivityLearnLogJob', $job['class']);
+        $this->assertEquals(['activityId' => 33], $job['args']);
+    }
+
     protected function getActivityLearnLogService()
     {
         return $this->createService('Activity:ActivityLearnLogService');

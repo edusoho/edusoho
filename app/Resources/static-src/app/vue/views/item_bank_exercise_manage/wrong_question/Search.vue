@@ -108,7 +108,7 @@ import _ from "lodash";
 import { WrongBookSourceManageCondition } from 'common/vue/service';
 
 const sources = {
-  chapter: '章节练习',
+  chapter: '题库练习',
   testpaper: '试卷练习',
 }
 export default {

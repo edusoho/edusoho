@@ -68,7 +68,7 @@ const spinning = ref(false);
 async function fetchItemBankExercise(params) {
   const searchQuery = Object.assign({bindId: props.bindId, bindType: props.bindType, categoryId: categoryId.value ? categoryId.value : '', ...params}, keywordType.value === 'title' ? {title: keyword.value} : {updatedUser: keyword.value});
   spinning.value = true;
-  const { data, paging } = await Api.itemBank.searchItemBank(searchQuery);
+  const { data, paging } = await Api.itemBankExercise.search(searchQuery);
   spinning.value = false;
   return data;
 }
@@ -201,7 +201,7 @@ async function bindItemBankExercise() {
   }
   loading.value = true;
   try {
-    await Api.itemBank.bindItemBankExercise(params);
+    await Api.itemBankExerciseBind.add(params);
   } finally {
     if (props.bindItemBankExerciseNum + checkedExerciseIdNum.value === 100) {
       stopManualWatching();
@@ -247,7 +247,7 @@ watch(() => itemBankListVisible.value, (newValue) => {
 })
 
 onBeforeMount(async () => {
-  itemBankCategoryOptions.value = transformItemBankCategory(await Api.itemBank.getItemBankCategory());
+  itemBankCategoryOptions.value = transformItemBankCategory(await Api.itemBankCategory.get());
 })
 </script>
 

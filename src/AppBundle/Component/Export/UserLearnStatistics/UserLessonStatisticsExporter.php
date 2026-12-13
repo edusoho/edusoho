@@ -18,6 +18,7 @@ class UserLessonStatisticsExporter extends Exporter
     {
         return [
             'user.learn.statistics.student_nickname',
+            'user.learn.statistics.truename',
             'user.learn.statistics.mobile',
             'classroom.name',
             'course.name',
@@ -35,7 +36,7 @@ class UserLessonStatisticsExporter extends Exporter
     public function getContent($start, $limit)
     {
         $users = $this->getUserService()->searchUsers(
-            ArrayToolkit::parts($this->conditions, ['userIds', 'destroyed']),
+            ArrayToolkit::parts($this->conditions, ['userIds', 'destroyed', 'isStudent', 'associatedStaffId', 'likeOrgCode']),
             ['id' => 'DESC'],
             $start,
             $limit,
@@ -52,14 +53,16 @@ class UserLessonStatisticsExporter extends Exporter
         );
 
         $memberTaskData = $this->findMemberTaskData($courseMembers);
+        $profiles = $this->getUserService()->findUserProfilesByIds($userIds);
 
-        $statisticsContent = $this->handleStatistics($users, $memberTaskData);
+        $statisticsContent = $this->handleStatistics($users, $memberTaskData, $profiles);
 
         return $statisticsContent;
     }
 
-    protected function handleStatistics($users, $memberTaskData)
+    protected function handleStatistics($users, $memberTaskData, $profiles = [])
     {
+        $profiles = ArrayToolkit::index($profiles, 'id');
         $statisticsContent = [];
         foreach ($users as $user) {
             $nickname = is_numeric($user['nickname']) ? $user['nickname']."\t" : $user['nickname'];
@@ -67,6 +70,7 @@ class UserLessonStatisticsExporter extends Exporter
             foreach ($userData as $data) {
                 $member = [];
                 $member[] = $nickname;
+                $member[] = empty($profiles[$user['id']]['truename']) ? '--' : $profiles[$user['id']]['truename'];
                 $member[] = empty($user['verifiedMobile']) ? '--' : $user['verifiedMobile']."\t";
                 $member[] = $data['classroomName'];
                 $member[] = $data['courseSetName'];
@@ -147,38 +151,42 @@ class UserLessonStatisticsExporter extends Exporter
 
     public function canExport()
     {
-        $user = $this->getUser();
-
-        return $user->isAdmin();
+        return $this->getUser()->hasPermission('admin_v2_learn_statistics');
     }
 
     public function getCount()
     {
-        return $this->getUserService()->countUsers(ArrayToolkit::parts($this->conditions, ['userIds', 'destroyed']));
+        return $this->getUserService()->countUsers(ArrayToolkit::parts($this->conditions, ['userIds', 'destroyed', 'isStudent', 'associatedStaffId', 'likeOrgCode']));
     }
 
     public function buildCondition($conditions)
     {
         $conditions['userIds'] = [];
         if (!empty($conditions['keyword'])) {
-            $userConditions = ['nickname' => $conditions['keyword']];
-            if ('mobile' == $conditions['keywordType']) {
-                unset($userConditions['nickname']);
-                $userConditions['verifiedMobile'] = $conditions['keyword'];
+            $keywordType = $conditions['keywordType'] ?? 'nickname';
+            if ('truename' == $keywordType) {
+                $conditions['userIds'] = $this->getUserService()->findUserIdsByProfileTruename($conditions['keyword']) ?: [-1];
+            } else {
+                $userConditions = ['nickname' => $conditions['keyword']];
+                if ('mobile' == $keywordType) {
+                    unset($userConditions['nickname']);
+                    $userConditions['verifiedMobile'] = $conditions['keyword'];
+                }
+                $users = $this->getUserService()->searchUsers(
+                    $userConditions,
+                    [],
+                    0,
+                    PHP_INT_MAX,
+                    ['id']
+                );
+                $conditions['userIds'] = ArrayToolkit::column($users, 'id');
             }
-            $users = $this->getUserService()->searchUsers(
-                $userConditions,
-                [],
-                0,
-                PHP_INT_MAX,
-                ['id']
-            );
-            $conditions['userIds'] = ArrayToolkit::column($users, 'id');
             unset($conditions['keywordType']);
             unset($conditions['keyword']);
         }
 
         $conditions['destroyed'] = 0;
+        $conditions['isStudent'] = true;
 
         return $conditions;
     }

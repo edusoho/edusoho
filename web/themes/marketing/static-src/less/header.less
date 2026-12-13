@@ -1,0 +1,93 @@
+  .mt-header-container {
+    display: flex;
+    justify-content: center;
+    height: 56px;
+    background-color: white;
+    border-bottom: 1px solid #F2F3F5;
+
+    @media (min-width: 768px) {
+      height: 72px;
+    }
+
+    &__content {
+      width: 1200px;
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      align-items: center;
+      padding: 0 16px;
+
+      @media (min-width: 1200px) {
+        padding: 0;
+      }
+
+      &--left {
+        display: none;
+
+        @media (min-width: 768px) {
+          display: flex;
+          align-items: center;
+          flex-shrink: 1;
+          min-width: 0;
+
+          .mt-logo {
+            max-width: 360px;
+            color: #37393D;
+            font-size: 18px;
+            font-style: normal;
+            font-weight: 400;
+            line-height: 22px;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+
+            img {
+              max-width: 216px;
+              max-height: 48px;
+            }
+          }
+
+          .mt-divider {
+            width: 1px;
+            height: 24px;
+            background-color: #F2F3F5;
+            margin: 0 16px;
+            display: none;
+
+            @media (min-width: 1200px) {
+              display: block;
+            }
+          }
+
+          .mt-slogan {
+            cursor: pointer;
+            overflow: hidden;
+            color: rgba(0, 0, 0, 0.65);
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 14px;
+            font-style: normal;
+            font-weight: 400;
+            line-height: 22px;
+            min-width: 0;
+            display: none;
+
+            @media (min-width: 1200px) {
+              display: block;
+            }
+          }
+
+        }
+      }
+
+      &--right {
+        width: 100%;
+        height: fit-content;
+
+        @media (min-width: 768px) {
+          width: fit-content;
+        }
+      }
+    }
+  }

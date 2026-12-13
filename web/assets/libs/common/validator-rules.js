@@ -113,6 +113,14 @@ define(function(require, exports, module) {
       Translator.trans('validate_old.chinese_alphanumeric.message', {display: '{{display}}'})
     ],
     [
+      'truename',
+      function(options) {
+        var value = $.trim(options.element.val());
+        return /^[\u4E00-\uFA29a-zA-Z0-9_.·]+(?: +[\u4E00-\uFA29a-zA-Z0-9_.·]+)*$/i.test(value);
+      },
+      Translator.trans('validate_old.truename.message', {display: '{{display}}'})
+    ],
+    [
       'reg_inviteCode',
       /^[a-z0-9A-Z]{5}$/,
       Translator.trans('validate_old.reg_invite_code.message:', {display: '{{display}}'})

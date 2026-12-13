@@ -1,0 +1,133 @@
+{% extends 'bootstrap-modal-layout.html.twig' %}
+
+{% set modal_class = 'cd-modal-dialog' %}
+{% set modalSize = 'large' %}
+{% do script(['libs/jquery-validation.js', 'app/js/settings/destroy-account/index.js']) %}
+
+{% block title %}{{ 'user.settings.security.destroy_account.title'|trans }}{% endblock %}
+
+{% block body %}
+  <style>
+    .destroy-account-steps {
+      display: table;
+      width: 100%;
+      margin-bottom: 24px;
+      color: #999;
+    }
+    .destroy-account-step {
+      display: table-cell;
+      width: 50%;
+      text-align: center;
+      font-size: 16px;
+    }
+    .destroy-account-step__num {
+      display: inline-block;
+      width: 28px;
+      height: 28px;
+      margin-right: 8px;
+      border-radius: 50%;
+      border: 1px solid #ccc;
+      line-height: 26px;
+      text-align: center;
+    }
+    .destroy-account-step.is-active {
+      color: #46c37b;
+      font-weight: 500;
+    }
+    .destroy-account-step.is-active .destroy-account-step__num {
+      border-color: #46c37b;
+      background: #46c37b;
+      color: #fff;
+    }
+    .destroy-account-notice {
+      line-height: 24px;
+      color: #666;
+    }
+    .destroy-account-notice h4,
+    .destroy-account-form-title {
+      margin: 0 0 16px;
+      text-align: center;
+      font-weight: 500;
+      color: #333;
+    }
+    .destroy-account-reason-list {
+      margin-bottom: 16px;
+      padding: 18px 24px 8px;
+      border: 1px solid #e5e5e5;
+      border-radius: 4px;
+    }
+    .destroy-account-reason-list .radio {
+      margin-bottom: 18px;
+    }
+  </style>
+
+  <div class="destroy-account-steps">
+    <div class="destroy-account-step js-destroy-account-step is-active" data-step="notice">
+      <span class="destroy-account-step__num">1</span>{{ 'user.settings.security.destroy_account.step_notice'|trans }}
+    </div>
+    <div class="destroy-account-step js-destroy-account-step" data-step="reason">
+      <span class="destroy-account-step__num">2</span>{{ 'user.settings.security.destroy_account.step_reason'|trans }}
+    </div>
+  </div>
+
+  <div class="js-destroy-account-notice">
+    <div class="destroy-account-notice">
+      <h4>{{ 'user.settings.security.destroy_account.notice_title'|trans }}</h4>
+      <p>{{ 'user.settings.security.destroy_account.notice_intro'|trans }}</p>
+      <p>{{ 'user.settings.security.destroy_account.notice_asset'|trans }}</p>
+      <p>{{ 'user.settings.security.destroy_account.notice_after'|trans }}</p>
+      <p>{{ 'user.settings.security.destroy_account.notice_responsibility'|trans }}</p>
+    </div>
+    <div class="checkbox cd-mt24">
+      <label>
+        <input type="checkbox" class="js-destroy-account-agree">
+        {{ 'user.settings.security.destroy_account.agree_tips'|trans }}
+      </label>
+    </div>
+  </div>
+
+  <form id="settings-destroy-account-form" class="js-destroy-account-form hidden" method="post" action="{{ path('settings_destroy_account') }}"
+        data-reason-required="{{ 'user.settings.security.destroy_account.reason_required'|trans }}"
+        data-reason-detail-required="{{ 'user.settings.security.destroy_account.reason_detail_required'|trans }}"
+        data-current-password-required="{{ 'user.settings.security.destroy_account.current_password_required'|trans }}"
+        data-reason-too-long="{{ 'exception.destroy_account.reason_too_long'|trans }}"
+        data-apply-success="{{ 'user.settings.security.destroy_account.apply_success'|trans }}"
+        data-audit-record-exist="{{ 'user.settings.security.destroy_account.audit_record_exist'|trans }}"
+        data-password-not-set="{{ 'user.settings.security.destroy_account.password_not_set'|trans }}"
+        data-incorrect-password="{{ 'user.settings.security.password_modify.incorrect_password'|trans }}"
+        data-save-fail="{{ 'site.save.fail'|trans }}">
+    <h4 class="destroy-account-form-title">{{ 'user.settings.security.destroy_account.reason_title'|trans }}</h4>
+    <div class="destroy-account-reason-list">
+      <div class="radio">
+        <label><input type="radio" name="reason" value="mobile"> {{ 'user.settings.security.destroy_account.reason_mobile'|trans }}</label>
+      </div>
+      <div class="radio">
+        <label><input type="radio" name="reason" value="email"> {{ 'user.settings.security.destroy_account.reason_email'|trans }}</label>
+      </div>
+      <div class="radio">
+        <label><input type="radio" name="reason" value="extra_account"> {{ 'user.settings.security.destroy_account.reason_extra_account'|trans }}</label>
+      </div>
+      <div class="radio">
+        <label><input type="radio" name="reason" value="other" data-other="1"> {{ 'user.settings.security.destroy_account.reason_other'|trans }}</label>
+      </div>
+    </div>
+
+    <div class="form-group cd-form-group">
+      <label for="destroy-account-reason-detail">{{ 'user.settings.security.destroy_account.reason_detail'|trans }}</label>
+      <textarea id="destroy-account-reason-detail" name="reasonDetail" class="form-control" rows="4" maxlength="200" placeholder="{{ 'user.settings.security.destroy_account.reason_detail_placeholder'|trans }}"></textarea>
+    </div>
+
+    <div class="form-group cd-form-group">
+      <label for="destroy-account-current-password">{{ 'user.settings.security.destroy_account.current_password'|trans }}</label>
+      <input id="destroy-account-current-password" name="currentPassword" type="password" class="form-control" autocomplete="current-password" placeholder="{{ 'user.settings.security.destroy_account.current_password_placeholder'|trans }}">
+    </div>
+
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token('site') }}">
+  </form>
+{% endblock %}
+
+{% block footer %}
+  <button type="button" class="btn cd-btn cd-btn-flat-default cd-btn-lg" data-dismiss="modal">{{ 'form.btn.cancel'|trans }}</button>
+  <button type="button" class="btn cd-btn cd-btn-primary cd-btn-lg js-destroy-account-next" disabled="disabled">{{ 'form.btn.confirm'|trans }}</button>
+  <button type="button" class="btn cd-btn cd-btn-danger cd-btn-lg js-destroy-account-submit hidden" data-loading-text="{{ 'form.btn.submit.submiting'|trans }}">{{ 'user.settings.security.destroy_account.submit_btn'|trans }}</button>
+{% endblock %}

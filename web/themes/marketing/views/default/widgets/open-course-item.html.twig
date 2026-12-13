@@ -1,0 +1,53 @@
+{% set goodsSetting = setting('goods_setting', {}) %}
+
+<a href="{{ path('open_course_show', {courseId: course.id}) }}"
+   class="mt-content-container__open-course-body--open-course-item" target="_blank">
+  <img src="{{ filepath(open_course_cover(course, 'large'), 'course.png') }}" class="mt-cover" alt=""/>
+  <div class="mt-info">
+    <div class="mt-info__title">
+      <div class="mt-info__title--name">{{ course.title }}</div>
+      {% if course.type == 'liveOpen' or course.type == 'open'%}
+        {% if course.lesson|length > 0 and "now"|date("U") >= course.lesson.startTime and "now"|date("U") <= course.lesson.endTime %}
+          <div class="mt-info__title--living-tab">
+            <img src="{{ asset('themes/marketing/static-src/img/living-icon.svg') }}" alt="">
+            <span>正在直播</span>
+          </div>
+        {% elseif course.lesson|length > 0 and "now"|date("U") < course.lesson.startTime %}
+          <div class="mt-info__title--upcoming-tab">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <g clip-path="url(#clip0_2758_274)">
+                <circle cx="7.99967" cy="8.00016" r="6.66667" stroke="currentColor" stroke-width="1.71429"/>
+                <path d="M7.35254 5.4707V9.13737H10.0192" stroke="currentColor" stroke-width="1.71429"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+              <defs>
+                <clipPath id="clip0_2758_274">
+                  <rect width="16" height="16" fill="white"/>
+                </clipPath>
+              </defs>
+            </svg>
+            <span>{{ course.lesson.startTime|date('m月d日 H:i') }}</span>
+          </div>
+        {% elseif course.lesson|length > 0 and course.lesson.replayStatus == 'generated' %}
+          <div class="mt-info__title--replay-tab">
+            <img src="{{ asset('themes/marketing/static-src/img/replay-icon.svg') }}" alt="">
+            <span>回放</span>
+          </div>
+        {% else %}
+          <div class="mt-info__title--empty-tab"></div>
+        {% endif %}
+      {% endif %}
+    </div>
+    <div class="mt-info__teacher-num">
+      <div class="mt-info__teacher-num--teacher">
+        <img class="mt-avatar" src="{{ filepath(course.teachers[0].smallAvatar, 'avatar.png') }}" alt="">
+        <div class="mt-name">{{ course.teachers[0].nickname }}</div>
+      </div>
+      {% if goodsSetting.show_number_data == 'join' %}
+        <div class="mt-info__student-num">{{ course.studentNum }} 人加入</div>
+      {% elseif goodsSetting.show_number_data == 'visitor' %}
+        <div class="mt-info__student-num">{{ course.hitNum }} 人浏览</div>
+      {% endif %}
+    </div>
+  </div>
+</a>

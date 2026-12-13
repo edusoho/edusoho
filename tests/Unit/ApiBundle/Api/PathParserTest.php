@@ -4,6 +4,7 @@ namespace Tests\Unit\ApiBundle\Api;
 
 use ApiBundle\Api\ApiRequest;
 use ApiBundle\Api\PathParser;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 
 class PathParserTest extends \PHPUnit_Framework_TestCase
 {
@@ -40,6 +41,34 @@ class PathParserTest extends \PHPUnit_Framework_TestCase
         $this->assertEquals('remove', $pathMeta->getResMethod());
     }
 
+    public function testParseAdminDataDataset()
+    {
+        $parser = new PathParser();
+        $request = new ApiRequest('/api/admin_data/users', 'GET');
+        $pathMeta = $parser->parse($request);
+
+        $this->assertEquals('ApiBundle\\Api\\Resource\\AdminDatum\\AdminDatum', $pathMeta->getResourceClassName());
+        $this->assertEquals(['users'], $pathMeta->getSlugs());
+        $this->assertEquals('get', $pathMeta->getResMethod());
+    }
+
+    public function testParseRejectsUnsupportedSingleResourceMethod()
+    {
+        $parser = new PathParser();
+        $request = new ApiRequest('/api/admin_data/users', 'POST');
+        $pathMeta = $parser->parse($request);
+
+        try {
+            $pathMeta->getResMethod();
+            $this->fail('Expected unsupported method to throw an exception.');
+        } catch (MethodNotAllowedHttpException $exception) {
+            $this->assertEquals(405, $exception->getStatusCode());
+            $this->assertEquals(12, $exception->getCode());
+            $this->assertEquals('exception.common_not_allowed_method', $exception->getMessage());
+            $this->assertEquals('GET, PATCH, PUT, DELETE', $exception->getHeaders()['Allow']);
+        }
+    }
+
     public function testParseWithPluginResourceName()
     {
         $parser = new PathParser();
@@ -60,6 +89,40 @@ class PathParserTest extends \PHPUnit_Framework_TestCase
         $this->assertEquals('VipPlugin\\Api\\Resource\\VipLevel\\VipLevelMember', $pathMeta->getResourceClassName());
         $this->assertEquals(array(1), $pathMeta->getSlugs());
         $this->assertEquals('search', $pathMeta->getResMethod());
+    }
+
+    public function testParseRegistrationRoutes()
+    {
+        $routes = [
+            ['GET', '/api/registration_setting', 'RegistrationSetting\\RegistrationSetting', 'search', []],
+            ['POST', '/api/registration_setting', 'RegistrationSetting\\RegistrationSetting', 'add', []],
+            ['GET', '/api/registration_types', 'RegistrationType\\RegistrationType', 'search', []],
+            ['POST', '/api/registration_type', 'RegistrationType\\RegistrationType', 'add', []],
+            ['PATCH', '/api/registration_type/jobs', 'RegistrationType\\RegistrationType', 'update', ['jobs']],
+            ['POST', '/api/registration_type_sort', 'RegistrationTypeSort\\RegistrationTypeSort', 'add', []],
+            ['GET', '/api/registrations', 'Registration\\Registration', 'search', []],
+            ['PATCH', '/api/registration/1', 'Registration\\Registration', 'update', [1]],
+            ['POST', '/api/registration/1/publish', 'Registration\\RegistrationPublish', 'add', [1]],
+            ['POST', '/api/registration/1/offline', 'Registration\\RegistrationOffline', 'add', [1]],
+            ['POST', '/api/registration/1/file_finish', 'Registration\\RegistrationFileFinish', 'add', [1]],
+            ['POST', '/api/registration/1/record', 'Registration\\RegistrationRecord', 'add', [1]],
+            ['GET', '/api/registration_records', 'RegistrationRecord\\RegistrationRecord', 'search', []],
+            ['GET', '/api/registration_record/REG-260819-000001', 'RegistrationRecord\\RegistrationRecord', 'get', ['REG-260819-000001']],
+            ['GET', '/api/registration_record/REG-260819-000001/file/resume', 'RegistrationRecord\\RegistrationRecordFile', 'get', ['REG-260819-000001', 'resume']],
+            ['POST', '/api/registration_record_export', 'RegistrationRecordExport\\RegistrationRecordExport', 'add', []],
+            ['GET', '/api/registration_record_export/token', 'RegistrationRecordExport\\RegistrationRecordExport', 'get', ['token']],
+            ['GET', '/api/registration_record_export_download/token', 'RegistrationRecordExportDownload\\RegistrationRecordExportDownload', 'get', ['token']],
+        ];
+
+        $parser = new PathParser();
+        foreach ($routes as $route) {
+            list($method, $path, $resource, $resourceMethod, $slugs) = $route;
+            $pathMeta = $parser->parse(new ApiRequest($path, $method));
+
+            $this->assertEquals('ApiBundle\\Api\\Resource\\'.$resource, $pathMeta->getResourceClassName());
+            $this->assertEquals($resourceMethod, $pathMeta->getResMethod());
+            $this->assertEquals($slugs, $pathMeta->getSlugs());
+        }
     }
 
     /**

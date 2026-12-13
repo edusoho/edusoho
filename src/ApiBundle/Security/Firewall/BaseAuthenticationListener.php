@@ -3,6 +3,8 @@
 namespace ApiBundle\Security\Firewall;
 
 use ApiBundle\Security\Authentication\Token\ApiToken;
+use AppBundle\Common\AppVersionLimitToolkit;
+use Biz\Common\CommonException;
 use Biz\Role\Util\PermissionBuilder;
 use Biz\User\Service\UserService;
 use Biz\User\UserException;
@@ -43,6 +45,19 @@ abstract class BaseAuthenticationListener implements ListenerInterface
         $currentUser->setPermissions(PermissionBuilder::instance()->getPermissionsByRoles($currentUser->getRoles()));
 
         return new ApiToken($currentUser, $currentUser->getRoles(), get_class($this));
+    }
+
+    protected function checkAppVersionLimit(Request $request, array $rawToken)
+    {
+        if (!AppVersionLimitToolkit::shouldLimit($request->headers->get('User-Agent'))) {
+            return;
+        }
+
+        if (!empty($rawToken['token'])) {
+            $this->getUserService()->deleteToken('mobile_login', $rawToken['token']);
+        }
+
+        throw CommonException::APP_VERSION_TOO_LOW();
     }
 
     protected function getTokenStorage()

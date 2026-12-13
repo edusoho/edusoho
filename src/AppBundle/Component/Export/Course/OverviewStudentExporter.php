@@ -21,6 +21,10 @@ class OverviewStudentExporter extends Exporter
 
     public function getCount()
     {
+        if (isset($this->conditions['memberStatus'])) {
+            return $this->getStudentLearningDataService()->countStudents($this->parameter['courseId'], $this->conditions);
+        }
+
         return $this->getCourseMemberService()->countMembers($this->conditions);
     }
 
@@ -38,6 +42,10 @@ class OverviewStudentExporter extends Exporter
             $taskTitle = is_numeric($taskTitle) ? $taskTitle."\t" : $taskTitle;
         }
 
+        if (isset($this->conditions['memberStatus'])) {
+            $titles[] = 'student.learning_status';
+        }
+
         return array_merge($titles, $taskTitles);
     }
 
@@ -45,12 +53,9 @@ class OverviewStudentExporter extends Exporter
     {
         $course = $this->getCourseService()->getCourse($this->parameter['courseId']);
 
-        $members = $this->getCourseMemberService()->searchMembers(
-            $this->conditions,
-            $this->parameter['orderBy'],
-            $start,
-            $limit
-        );
+        $members = isset($this->conditions['memberStatus'])
+            ? $this->getStudentLearningDataService()->searchStudents($course['id'], $this->conditions, $this->parameter['orderBy'], $start, $limit)
+            : $this->getCourseMemberService()->searchMembers($this->conditions, $this->parameter['orderBy'], $start, $limit);
 
         $userIds = ArrayToolkit::column($members, 'userId');
         $taskCount = $this->countTasksByCourseId();
@@ -74,6 +79,10 @@ class OverviewStudentExporter extends Exporter
             $data[] = empty($user['mobile']) ? empty($userProfile['mobile']) ? '' : $userProfile['mobile'] : $user['mobile'];
             $learnProccess = (empty($member['learnedCompulsoryTaskNum']) || empty($course['compulsoryTaskNum'])) ? 0 : (int) ($member['learnedCompulsoryTaskNum'] * 100 / $course['compulsoryTaskNum']);
             $data[] = $learnProccess > 100 ? '100%' : $learnProccess.'%';
+
+            if (isset($member['memberStatus'])) {
+                $data[] = $this->container->get('translator')->trans('student.learning_status.'.$member['memberStatus']);
+            }
 
             foreach ($tasks as $task) {
                 $taskResult = !empty($userTaskResults[$task['id']]) ? $userTaskResults[$task['id']] : [];
@@ -144,6 +153,11 @@ class OverviewStudentExporter extends Exporter
     protected function getCourseService()
     {
         return $this->getBiz()->service('Course:CourseService');
+    }
+
+    private function getStudentLearningDataService()
+    {
+        return $this->getBiz()->service('Course:StudentLearningDataService');
     }
 
     protected function getCourseMemberService()

@@ -19,7 +19,7 @@ export default class StepFour {
           maxlength: 50,
         },
         certificateContent: {
-          maxlength: 300,
+          maxlength: 1000,
         },
       },
     });

@@ -1,0 +1,301 @@
+.open-course-body() {
+  &__open-course-body {
+    display: flex;
+    gap: 12px;
+    flex-shrink: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    min-width: 0;
+
+    @media (min-width: 768px) {
+      overflow-x: visible;
+      display: grid;
+      gap: 20px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    &--empty {
+      width: 100%;
+      height: 378px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+
+      @media (min-width: 768px) {
+        height: 342px;
+      }
+
+      .mt-tip {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 20px;
+
+        &__img {
+          width: 144px;
+          height: 110px;
+
+          @media (min-width: 768px) {
+            width: 184px;
+            height: 152px;
+          }
+        }
+
+        &__text {
+          color: rgba(0, 0, 0, 0.45);
+          font-size: 14px;
+          font-style: normal;
+          font-weight: 400;
+          line-height: 22px;
+        }
+      }
+    }
+
+    &--open-course-item {
+      display: flex;
+      flex-direction: column;
+      border-radius: 12px;
+      background-color: white;
+      transition: transform 500ms ease;
+      cursor: pointer;
+      position: relative;
+      gap: 8px;
+      flex-shrink: 0;
+      width: 285px;
+
+      @media (min-width: 768px) {
+        box-shadow: 0 0 10px 4px rgba(0, 0, 0, 0.04);
+        gap: 0;
+        flex-shrink: 0;
+        width: 100%;
+      }
+
+      &:hover {
+
+        @media (min-width: 768px) {
+          box-shadow: 0 10px 20px 4px rgba(0, 0, 0, 0.10);
+          transform: translateY(-8px);
+        }
+      }
+
+      .mt-cover {
+        width: 100%;
+        border-radius: 8px;
+
+        @media (min-width: 768px) {
+          border-radius: 12px 12px 0 0;
+        }
+      }
+
+      .mt-info {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        padding: 0;
+        position: relative;
+
+        @media (min-width: 768px) {
+          padding: 16px;
+          gap: 32px;
+          position: static;
+        }
+
+        &__title {
+          display: flex;
+          flex-direction: column;
+          gap: 0;
+          padding: 0 4px;
+          position: relative;
+
+          @media (min-width: 768px) {
+            padding: 0;
+            gap: 10px;
+            position: static;
+          }
+
+          &--name {
+            color: rgba(0, 0, 0, 0.88);
+            font-size: 16px;
+            font-weight: 500;
+            line-height: 24px;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            text-overflow: ellipsis;
+            margin-bottom: 0;
+            min-width: 0;
+            height: 48px;
+          }
+
+          &--living-tab {
+            padding: 3px 8px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background-color: @brand-primary;
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 22px;
+            width: fit-content;
+            position: absolute;
+            top: -156px;
+            right: 16px;
+
+            @media (min-width: 768px) {
+              position: static;
+              border-radius: 0 6px 6px 6px;
+            }
+          }
+
+          &--upcoming-tab {
+            padding: 3px 8px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background-color: fade(@brand-primary, 10%);
+            color: @brand-primary;
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 22px;
+            width: fit-content;
+            position: absolute;
+            top: -156px;
+            right: 16px;
+
+            @media (min-width: 768px) {
+              position: static;
+              border-radius: 0 6px 6px 6px;
+            }
+
+            svg {
+              color: @brand-primary;
+            }
+          }
+
+          &--replay-tab {
+            padding: 3px 8px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(0, 0, 0, 0.06);
+            color: rgba(0, 0, 0, 0.65);
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 22px;
+            width: fit-content;
+            position: absolute;
+            top: -156px;
+            right: 16px;
+
+            @media (min-width: 768px) {
+              position: static;
+              border-radius: 0 6px 6px 6px;
+            }
+          }
+
+          &--empty-tab {
+            height: 0;
+
+            @media (min-width: 768px) {
+              height: 28px;
+            }
+          }
+        }
+
+        &__teacher-num {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          position: absolute;
+          top: -50px;
+          left: 0;
+          padding: 0 16px;
+          width: 100%;
+
+          @media (min-width: 768px) {
+            position: static;
+            padding: 0;
+          }
+
+          &--teacher {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+
+            .mt-avatar {
+              border: 0.5px solid #F0F0F0;
+              width: 30px;
+              height: 30px;
+              border-radius: 28px;
+
+              @media (min-width: 768px) {
+                position: static;
+                width: 28px;
+                height: 28px;
+                border: none;
+              }
+            }
+
+            .mt-name {
+              max-width: 168px;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              white-space: nowrap;
+              color: white;
+              font-size: 14px;
+              font-weight: 400;
+              line-height: 22px;
+
+              @media (min-width: 768px) {
+                color: rgba(0, 0, 0, 0.65);
+              }
+            }
+          }
+        }
+
+        &__price {
+          display: flex;
+          align-items: flex-end;
+          gap: 2px;
+          color: #F65F55;
+
+          &--sign {
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 16px;
+            margin-bottom: 3px;
+          }
+
+          &--num {
+            font-size: 18px;
+            font-weight: 600;
+            line-height: 26px;
+          }
+
+          &--free {
+            font-size: 18px;
+            font-weight: 600;
+            line-height: 26px;
+          }
+        }
+
+        &__student-num {
+          color: white;
+          font-size: 14px;
+          font-weight: 400;
+          line-height: 22px;
+
+          @media (min-width: 768px) {
+            color: rgba(0, 0, 0, 0.45);
+          }
+        }
+      }
+    }
+  }
+}

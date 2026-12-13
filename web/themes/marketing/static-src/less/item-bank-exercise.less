@@ -1,0 +1,444 @@
+.item-bank-exercise-body() {
+  &__item-bank-exercise-body {
+    display: flex;
+    gap: 24px;
+
+    &--empty {
+      width: 100%;
+      height: 280px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+
+      @media (min-width: 768px) {
+        height: 342px;
+      }
+
+      .mt-tip {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 20px;
+
+        &__img {
+          width: 144px;
+          height: 110px;
+
+          @media (min-width: 768px) {
+            width: 184px;
+            height: 152px;
+          }
+        }
+
+        &__text {
+          color: rgba(0, 0, 0, 0.45);
+          font-size: 14px;
+          font-style: normal;
+          font-weight: 400;
+          line-height: 22px;
+        }
+      }
+    }
+
+    &--first {
+      box-shadow: 0 0 10px 4px rgba(0, 0, 0, 0.04);
+      width: 498px;
+      height: 280px;
+      border-radius: 12px;
+      position: relative;
+      flex-shrink: 0;
+      cursor: pointer;
+      display: none;
+
+      @media (min-width: 768px) {
+        display: block;
+      }
+
+      .mt-cover {
+        width: 100%;
+        height: 100%;
+        border-radius: 12px;
+      }
+
+      .mt-tabs {
+        position: absolute;
+        top: 0;
+        left: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px;
+
+        &__ai-personality {
+          height: 22px;
+
+          &-mobile {
+            display: none;
+
+          }
+        }
+
+        &__random {
+          background: linear-gradient(91deg, #FDF4E0 6.62%, #FDF4E1 98.04%);
+          padding: 1px 4px;
+          border-radius: 4px;
+          color: #8C5A1C;
+          font-size: 12px;
+          font-style: normal;
+          font-weight: 400;
+          line-height: 20px;
+        }
+      }
+
+      .mt-info {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        padding: 8px 20px;
+        gap: 4px;
+        width: 498px;
+        background: rgba(0, 0, 0, 0.30);
+        backdrop-filter: blur(12px);
+        border-radius: 0 0 12px 12px;
+
+        &__title {
+          width: 100%;
+          -webkit-line-clamp: 1;
+          text-overflow: ellipsis;
+          overflow: hidden;
+          white-space: nowrap;
+          font-size: 16px;
+          font-style: normal;
+          font-weight: 500;
+          line-height: 24px;
+          color: white;
+        }
+
+        &__num {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+
+          &--price {
+            display: flex;
+            gap: 2px;
+            align-items: flex-end;
+
+            .mt-sign {
+              color: white;
+              font-size: 12px;
+              font-weight: 500;
+              line-height: 20px;
+              margin-bottom: 3px;
+            }
+
+            .mt-num {
+              color: white;
+              font-size: 18px;
+              font-weight: 600;
+              line-height: 26px;
+            }
+          }
+
+          &--student {
+            color: #FFF;
+            font-size: 14px;
+            font-style: normal;
+            font-weight: 400;
+            line-height: 22px;
+          }
+        }
+      }
+    }
+
+    &--other {
+      gap: 24px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      flex-grow: 1;
+      cursor: pointer;
+      display: none;
+
+      @media (min-width: 768px) {
+        display: grid;
+      }
+
+      .mt-item {
+        box-shadow: 0 0 10px 4px rgba(0, 0, 0, 0.04);
+        border-radius: 12px;
+        padding: 20px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        position: relative;
+        background: white;
+        transition: all 0.5s ease;
+        height: fit-content;
+
+        &:hover {
+          background: @brand-primary;
+
+          .mt-item__info--top {
+            .mt-title {
+              color: white;
+            }
+          }
+
+          .mt-price__sign {
+            color: white;
+          }
+
+          .mt-price__num {
+            color: white;
+          }
+
+          .mt-item__info--num {
+
+            .mt-student {
+              color: white;
+
+            }
+          }
+        }
+
+        &__cover {
+          display: none;
+        }
+
+        &__info {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+
+          &--top {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+
+            .mt-title {
+              height: 24px;
+              width: 100%;
+              color: rgba(0, 0, 0, 0.88);
+              -webkit-line-clamp: 1;
+              text-overflow: ellipsis;
+              overflow: hidden;
+              white-space: nowrap;
+              font-size: 16px;
+              font-style: normal;
+              font-weight: 500;
+              line-height: 24px;
+              transition: all 0.5s ease;
+
+            }
+
+            .mt-tabs {
+              display: flex;
+              align-items: center;
+              gap: 8px;
+              height: 22px;
+
+              &__ai-personality {
+                height: 22px;
+
+                &-mobile {
+                  display: none;
+                }
+              }
+
+              &__random {
+                background: linear-gradient(91deg, #FDF4E0 6.62%, #FDF4E1 98.04%);
+                padding: 1px 4px;
+                border-radius: 4px;
+                color: #8C5A1C;
+                font-size: 12px;
+                font-style: normal;
+                font-weight: 400;
+                line-height: 20px;
+              }
+            }
+          }
+
+          &--num {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+
+            .mt-price {
+              display: flex;
+              gap: 2px;
+              align-items: flex-end;
+
+              &__sign {
+                color: #F65F55;
+                font-size: 12px;
+                font-weight: 500;
+                line-height: 20px;
+                margin-bottom: 3px;
+                transition: all 0.5s ease;
+
+              }
+
+              &__num {
+                color: #F65F55;
+                font-size: 18px;
+                font-weight: 600;
+                line-height: 26px;
+                transition: all 0.5s ease;
+
+              }
+            }
+
+            .mt-student {
+              color: rgba(0, 0, 0, 0.45);
+              font-size: 14px;
+              font-style: normal;
+              font-weight: 400;
+              line-height: 22px;
+              transition: all 0.5s ease;
+
+            }
+          }
+
+          &--bg {
+            position: absolute;
+            right: 0;
+            top: 20px;
+            height: 75px;
+            width: 77px;
+          }
+        }
+      }
+    }
+
+    &--mobile {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+
+      @media (min-width: 768px) {
+        display: none;
+      }
+
+      .mt-item {
+        display: flex;
+        gap: 16px;
+        width: 100%;
+
+        &__cover {
+          border-radius: 8px;
+          flex: 1;
+          min-width: 0;
+        }
+
+        &__info {
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          min-width: 0;
+          flex: 1;
+
+          &--top {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+
+            .mt-title {
+              height: 24px;
+              width: 100%;
+              color: rgba(0, 0, 0, 0.88);
+              -webkit-line-clamp: 1;
+              text-overflow: ellipsis;
+              overflow: hidden;
+              white-space: nowrap;
+              font-size: 14px;
+              font-style: normal;
+              font-weight: 500;
+              line-height: 24px;
+            }
+
+            .mt-tabs {
+              display: flex;
+              align-items: center;
+              gap: 8px;
+              height: 22px;
+
+              &__ai-personality {
+                display: none;
+
+                &-mobile {
+                  height: 22px;
+                  background: linear-gradient(91deg, #FDF4E0 6.62%, #FDF4E1 98.04%);
+                  padding: 1px 4px;
+                  border-radius: 4px;
+                  color: #8C5A1C;
+                  font-size: 12px;
+                  font-style: normal;
+                  font-weight: 400;
+                  line-height: 20px;
+                }
+              }
+
+              &__random {
+                background: linear-gradient(91deg, #FDF4E0 6.62%, #FDF4E1 98.04%);
+                padding: 1px 4px;
+                border-radius: 4px;
+                color: #8C5A1C;
+                font-size: 12px;
+                font-style: normal;
+                font-weight: 400;
+                line-height: 20px;
+              }
+            }
+          }
+
+          &--num {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+
+            .mt-price {
+              display: flex;
+              gap: 2px;
+              align-items: flex-end;
+
+              &__sign {
+                color: #F65F55;
+                font-size: 12px;
+                font-weight: 500;
+                line-height: 20px;
+                margin-bottom: 3px;
+
+              }
+
+              &__num {
+                color: #F65F55;
+                font-size: 18px;
+                font-weight: 600;
+                line-height: 26px;
+
+              }
+            }
+
+            .mt-student {
+              color: rgba(0, 0, 0, 0.45);
+              font-size: 14px;
+              font-style: normal;
+              font-weight: 400;
+              line-height: 22px;
+
+            }
+          }
+
+          &--bg {
+            display: none;
+          }
+        }
+      }
+    }
+  }
+}

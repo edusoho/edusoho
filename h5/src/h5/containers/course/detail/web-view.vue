@@ -48,6 +48,7 @@ import finishDialog from '../components/finish-dialog';
 import OutFocusMask from '@/components/out-focus-mask.vue';
 import {getTaskWatermark, destroyWatermark} from '@/utils/watermark';
 import aiAgent from '@/mixins/aiAgent';
+import { getSourceGoodsQuery } from '@/utils/source-goods-course';
 
 export default {
   components: {
@@ -71,7 +72,7 @@ export default {
     };
   },
   computed: {
-    ...mapState(['cloudSdkCdn']),
+    ...mapState(['cloudSdkCdn', 'cloudPlayServer']),
     ...mapState('course', {
       details: state => state.details,
       joinStatus: state => state.joinStatus,
@@ -86,15 +87,82 @@ export default {
     this.type = this.$route.query.type;
   },
   async mounted() {
+    if (!await this.ensureCourseContext()) {
+      return;
+    }
     this.initData();
     this.tryInitAIAgentSdk();
   },
   methods: {
     ...mapActions(['setCloudAddress']),
+    ...mapActions('course', ['getCourseDetail']),
     ...mapMutations({
       setNavbarTitle: types.SET_NAVBAR_TITLE,
     }),
+    async ensureCourseContext() {
+      const fromGoodsId = getSourceGoodsQuery(this.$route).fromGoodsId;
+      const hasMatchingSourceContext = fromGoodsId
+        ? Number(this.details.sourceGoods && this.details.sourceGoods.id) === fromGoodsId
+        : !this.details.sourceGoods;
+      if (
+        !this.details ||
+        Number(this.details.id) !== Number(this.courseId) ||
+        !hasMatchingSourceContext
+      ) {
+        try {
+          await this.getCourseDetail({
+            courseId: Number(this.courseId),
+            fromGoodsId,
+          });
+        } catch (e) {
+          Toast(e.message);
+          this.returnToSourceGoods();
+          return false;
+        }
+      }
+
+      const sourceGoods = this.details && this.details.sourceGoods;
+      if (!sourceGoods || !sourceGoods.valid) {
+        return true;
+      }
+
+      if (
+        sourceGoods.status !== 'published' ||
+        this.details.status !== 'published'
+      ) {
+        this.returnToSourceGoods();
+        return false;
+      }
+
+      if (!this.$store.state.token && !Number(this.details.allowAnonymousPreview)) {
+        this.$router.replace({
+          name: 'login',
+          query: {
+            redirect: this.$route.fullPath,
+          },
+        });
+        return false;
+      }
+
+      return true;
+    },
+    returnToSourceGoods() {
+      const fromGoodsId = getSourceGoodsQuery(this.$route).fromGoodsId;
+      const sourceGoods = this.details && this.details.sourceGoods;
+      const hasValidSource =
+        fromGoodsId &&
+        sourceGoods &&
+        sourceGoods.valid &&
+        Number(sourceGoods.id) === fromGoodsId;
+      this.$router.replace({
+        path: hasValidSource ? `/goods/${fromGoodsId}/show` : '/',
+      });
+    },
     tryInitAIAgentSdk() {
+      if (!this.$store.state.token) {
+        return;
+      }
+
       Api.meCourseMember({
         query: {
           id: this.$route.query.courseId,
@@ -105,6 +173,8 @@ export default {
             domainId: res.aiTeacherDomain,
             courseId: res.courseId,
             courseName: res.courseSetTitle,
+            assistantName: res.assistantName,
+            assistantAvatar: res.assistantAvatar,
           }, 60, null, true);
           if (res.studyPlanGenerated) {
             this.aiAgentSdk.setVariable('studyPlanGenerated' ,true)
@@ -113,7 +183,7 @@ export default {
           }
           this.aiAgentSdk.boot();
         }
-      })
+      }).catch(() => {});
     },
     async initData() {
       if (this.joinStatus) {
@@ -204,6 +274,7 @@ export default {
           id: 'player', // 用于初始化的DOM节点id
           resNo: media.resNo, // 想要播放的资源编号
           token: media.token,
+          playServer: this.cloudPlayServer,
           source: {
             type: playerParams.mediaType,
             args: media,

@@ -28,6 +28,12 @@ const vipIcon2 = `data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADcAAAAwCAMAAACC
 
 const contractIcon = `data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAPFBMVEUAAABOWWlQWGhPWGo8zX89zX9OWmlOWGlNWGg9zH48zX9OWWk9zX48zH5OWWlNWWlAz4A4x4BOWWk9zX8xCAKQAAAAEnRSTlMA3yCfv+/vv2BQr6+gkIBvICBCi9aMAAAAb0lEQVQ4y93UNw7AIBBEUZzIycP97+pmJQukxXRGvJbfLMWIBe0d4pUkOmQUROODplABB88BisINm2DQ88qhuUrlMkzoSyMwYT5r9p7v6uEw27PGHRNKww9/+HxX/xAqwB08QI0PAIn9SUmjI7WeB4awE9OiyxV3AAAAAElFTkSuQmCC`
 
+const aiLearningSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 22 22" fill="none"><rect x="2.5" y="3" width="17" height="13.8" rx="2.5" stroke="#59666D" stroke-width="1.75"/><path d="M7.5 19.5H14.5" stroke="#59666D" stroke-width="1.75" stroke-linecap="round"/><path d="M6.7 12.8L8.8 7.1L10.9 12.8M7.3 11.1H10.3" stroke="#3DCD7F" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.8 7.2V12.8M12.7 7.2H14.9M12.7 12.8H14.9" stroke="#3DCD7F" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+
+const aiLearningIcon = `data:image/svg+xml;utf8,${encodeURIComponent(aiLearningSvg)}`
+
+const aiLearningIcon2 = aiLearningIcon
+
 export default {
   editIcon,
   editIcon2,
@@ -43,5 +49,7 @@ export default {
   certificateIcon2,
   vipIcon,
   vipIcon2,
-  contractIcon
+  contractIcon,
+  aiLearningIcon,
+  aiLearningIcon2
 }

@@ -61,13 +61,38 @@ class LearnStatisticsServiceImpl extends BaseService implements LearnStatisticsS
         try {
             $this->beginTransaction();
             $statistics = $this->searchLearnData($conditions);
-            $this->getTotalStatisticsDao()->batchCreate($statistics);
+            $statistics = $this->removeExistsTotalStatistics($statistics);
+            if (!empty($statistics)) {
+                $this->getTotalStatisticsDao()->batchCreate($statistics);
+            }
             $this->commit();
         } catch (\Exception $e) {
             $this->getLogger()->error('batchCreateTotalStatistics:'.$e->getMessage(), $conditions);
             $this->rollback();
             throw $e;
         }
+    }
+
+    /**
+     * 总量表以 userId 为唯一键，重新初始化时跳过已存在的用户，避免批量插入失败导致任务无法推进。
+     */
+    private function removeExistsTotalStatistics($statistics)
+    {
+        if (empty($statistics)) {
+            return [];
+        }
+
+        $exists = $this->searchTotalStatistics(
+            ['userIds' => ArrayToolkit::column($statistics, 'userId')],
+            [],
+            0,
+            PHP_INT_MAX
+        );
+        $existsUserIds = ArrayToolkit::column($exists, 'userId');
+
+        return array_values(array_filter($statistics, function ($statistic) use ($existsUserIds) {
+            return !in_array($statistic['userId'], $existsUserIds);
+        }));
     }
 
     public function batchCreatePastDailyStatistics($conditions)
@@ -467,7 +492,52 @@ class LearnStatisticsServiceImpl extends BaseService implements LearnStatisticsS
             $syncStatisticsSetting = $this->setStatisticsSetting();
         }
 
+        $this->checkTotalStatisticsInit($syncStatisticsSetting);
+
         return $syncStatisticsSetting;
+    }
+
+    /**
+     * 总量表初始化标记（syncTotalDataStatus）丢失时，自动恢复初始化任务。
+     *
+     * 升级、迁移或配置重建会丢失 learn_statistics 设置中的 syncTotalDataStatus 标记，
+     * 而总量初始化任务执行完成后会自动禁用，导致 StorageDailyJob 永远跳过固化、
+     * 学习数据统计页面恒为 0。此处检测到标记缺失且任务已被禁用时重新启用任务；
+     * 若总量表为空（历史数据未生成），则从头开始初始化。
+     */
+    protected function checkTotalStatisticsInit($setting)
+    {
+        if (!empty($setting['syncTotalDataStatus'])) {
+            return;
+        }
+
+        try {
+            $job = $this->getSchedulerService()->getJobByName('SyncUserTotalLearnStatisticsJob');
+
+            if (empty($job)) {
+                $this->getSchedulerService()->register([
+                    'name' => 'SyncUserTotalLearnStatisticsJob',
+                    'class' => 'Biz\UserLearnStatistics\Job\SyncTotalJob',
+                    'expression' => '*/3 1-6 * * *',
+                    'args' => ['lastUserId' => 0],
+                ]);
+
+                return;
+            }
+
+            if (!empty($job['enabled'])) {
+                return;
+            }
+
+            $fields = ['enabled' => 1];
+            if (0 == $this->countTotalStatistics([])) {
+                $fields['args'] = ['lastUserId' => 0];
+            }
+
+            $this->getSchedulerService()->updateJob($job['id'], $fields);
+        } catch (\Exception $e) {
+            $this->getLogger()->error('checkTotalStatisticsInit:'.$e->getMessage());
+        }
     }
 
     public function setStatisticsSetting()
@@ -622,5 +692,13 @@ class LearnStatisticsServiceImpl extends BaseService implements LearnStatisticsS
     protected function getClassroomService()
     {
         return $this->createService('Classroom:ClassroomService');
+    }
+
+    /**
+     * @return \Codeages\Biz\Framework\Scheduler\Service\SchedulerService
+     */
+    protected function getSchedulerService()
+    {
+        return $this->createService('Scheduler:SchedulerService');
     }
 }

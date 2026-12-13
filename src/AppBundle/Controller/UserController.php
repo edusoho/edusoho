@@ -3,6 +3,7 @@
 namespace AppBundle\Controller;
 
 use AppBundle\Common\ArrayToolkit;
+use AppBundle\Common\Exception\AbstractException;
 use AppBundle\Common\Paginator;
 use AppBundle\Common\SmsToolkit;
 use Biz\Classroom\Service\ClassroomService;
@@ -537,12 +538,37 @@ class UserController extends BaseController
                 list($result, $sessionField, $requestField) = SmsToolkit::smsCheck($request, 'sms_bind');
 
                 if (!$result) {
+                    if ($request->isXmlHttpRequest()) {
+                        return $this->createJsonResponse([
+                            'error' => [
+                                'message' => $this->trans('register.userinfo_fill_tips'),
+                            ],
+                        ], 400);
+                    }
+
                     return $this->createMessageResponse('info', 'register.userinfo_fill_tips', '', 3, $this->generateUrl('login_after_fill_userinfo'));
                 }
             }
 
-            $userInfo = $this->saveUserInfo($request, $user);
+            try {
+                $userInfo = $this->saveUserInfo($request, $user);
+            } catch (AbstractException $e) {
+                if ($request->isXmlHttpRequest()) {
+                    return $this->createJsonResponse([
+                        'error' => [
+                            'message' => $this->trans($e->getMessage()),
+                            'code' => $e->getCode(),
+                        ],
+                    ], 400);
+                }
+
+                throw $e;
+            }
             $goto = strstr($goto, '/fill/userinfo') ? $this->generateUrl('homepage') : $goto;
+
+            if ($request->isXmlHttpRequest()) {
+                return $this->createJsonResponse(['url' => $goto]);
+            }
 
             return $this->redirect($goto);
         }

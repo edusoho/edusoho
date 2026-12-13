@@ -731,11 +731,11 @@ class UserProcessorImpl extends BaseProcessor implements UserProcessor
 
         $user = $this->loadUserByUsername($this->request, $username);
         if (empty($user)) {
-            return $this->createErrorResponse('username_error', '用户帐号不存在');
+            return $this->createErrorResponse('username_error', '用户账号不存在');
         }
 
         if (!$this->controller->getUserService()->verifyPassword($user['id'], $password)) {
-            return $this->createErrorResponse('password_error', '帐号密码不正确');
+            return $this->createErrorResponse('password_error', '账号密码不正确');
         }
 
         if ($user['locked']) {
@@ -900,15 +900,38 @@ class UserProcessorImpl extends BaseProcessor implements UserProcessor
 
     public function getConversationIdByFromIdAndToId()
     {
-        $fromId = $this->getParam('fromId');
-        $toId = $this->getParam('toId');
-        $result = $this->getMessageService()->getConversationByFromIdAndToId($fromId, $toId);
-        if (!empty($result)) {
-            $fromUser = $this->controller->getUserService()->getUser($fromId);
-            $result['fromUserName'] = (1 == $fromUser['destroyed']) ? '帐号已注销' : $fromUser['nickname'];
+        $user = $this->getAuthenticatedUser();
+        if (empty($user)) {
+            return $this->createErrorResponse('not_login', '您尚未登录！');
         }
 
-        return $result;
+        $fromId = filter_var($this->getParam('fromId'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $toId = filter_var($this->getParam('toId'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if (false === $fromId || false === $toId) {
+            return $this->createErrorResponse('error', '用户参数错误');
+        }
+        if ($fromId != $user['id'] && $toId != $user['id']) {
+            return $this->createErrorResponse('access_denied', '无权访问该私信会话');
+        }
+
+        // Each participant owns a separate conversation; toId identifies its owner.
+        $otherUserId = $fromId == $user['id'] ? $toId : $fromId;
+        $result = $this->getMessageService()->getConversationByFromIdAndToId($otherUserId, $user['id']);
+        if (empty($result)) {
+            return $result;
+        }
+        if (!isset($result['fromId'], $result['toId']) || $result['fromId'] != $otherUserId || $result['toId'] != $user['id']) {
+            return $this->createErrorResponse('access_denied', '无权访问该私信会话');
+        }
+
+        $fromUser = $this->controller->getUserService()->getUser($result['fromId']);
+
+        return [
+            'id' => $result['id'],
+            'fromId' => $result['fromId'],
+            'toId' => $result['toId'],
+            'fromUserName' => (empty($fromUser) || 1 == $fromUser['destroyed']) ? '账号已注销' : $fromUser['nickname'],
+        ];
     }
 
     public function getUserNum()

@@ -1,6 +1,6 @@
 {% if type == 'pseudolive' %}
     {% set liveAccount = get_live_account() %}
-    {% if liveAccount.provider|default() == 'liveCloud' %}
+    {% if liveAccount.status|default() == 'activate' and setting('storage.upload_mode') == 'cloud' and setting('live-course.live_course_enabled') %}
       <li class="col-xs-3 task-create-type-item js-course-tasks-item {% if task.type|default(null)==  type %} active {% endif %}"
           data-role="activityType" data-type="{{ type }}"
           data-content-url="{{ path('course_manage_activity_content_modal', {activityId:0, 'type': type, courseId:course.id}) }}"

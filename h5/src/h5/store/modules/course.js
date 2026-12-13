@@ -1,4 +1,5 @@
 import Api from '@/api';
+import { isRetryableRead, redirectsToLogin } from '@/utils/goods-loading';
 import * as types from '../mutation-types';
 
 const state = {
@@ -63,24 +64,90 @@ const mutations = {
   },
 };
 
+const courseReads = {
+  flat: ['getCourseLessons', types.GET_COURSE_LESSONS],
+  tree: ['getOptimizationCourseLessons', types.GET_OPTIMIZATION_COURSE_LESSONS],
+  detail: ['getCourseDetail', types.GET_COURSE_DETAIL],
+};
+
+// Each goods plan owns its in-flight reads, including its one legacy fallback.
+// Retrying a failed read reuses the other two results and their original order.
+function progressiveCourse(commit, { courseId, fromGoodsId, progressive }, parts) {
+  const { requests, isCurrent, onPart } = progressive;
+  const results = progressive.results || (progressive.results = {});
+  return Promise.all(parts.map(part => {
+    if (requests[part]) return requests[part];
+    const [method] = courseReads[part];
+    const options = { query: { courseId } };
+    if (part === 'detail') options.params = fromGoodsId ? { fromGoodsId } : {};
+    onPart(part, 'pending');
+    requests[part] = Api[method](options).then(data => {
+      results[part] = data;
+      if (isCurrent()) {
+        // Preview/learning pages reuse the shared cache as one complete course.
+        // Local regions can render first, but the cache must keep that contract.
+        if (Object.keys(courseReads).every(name => Object.prototype.hasOwnProperty.call(results, name))) {
+          Object.keys(courseReads).forEach(name => commit(courseReads[name][1], results[name]));
+        }
+        onPart(part, 'ready', data);
+      }
+      return data;
+    }, error => {
+      if (isRetryableRead(error)) delete requests[part];
+      if (isCurrent()) onPart(part, 'error', null, error);
+      throw error;
+    });
+    return requests[part];
+  }));
+}
+
 const actions = {
-  async getCourseLessons({ dispatch }, { courseId }) {
+  async getCourseLessons({ dispatch, commit }, { courseId, fromGoodsId, progressive }) {
+    if (progressive) {
+      const payload = { courseId, fromGoodsId, progressive };
+      try {
+        await dispatch('getNextStudy', { courseId, progressive });
+      } catch (error) {
+        if (!progressive.isCurrent()) return;
+        if (redirectsToLogin(error)) {
+          progressive.onPart('detail', 'error', null, error);
+          throw error;
+        }
+        commit(types.GET_NEXT_STUDY, {});
+        // Legacy fallback when the next task cannot be read.
+        const result = await dispatch('getCourse', payload);
+        return result[2];
+      }
+      if (!progressive.isCurrent()) return;
+      try {
+        const result = await dispatch('getCourse', payload);
+        return result[2];
+      } catch (error) {
+        if (!progressive.isCurrent() || !isRetryableRead(error)) throw error;
+        const result = await dispatch('getCourse', payload);
+        return result[2];
+      }
+    }
     let s;
     try {
       await dispatch('getNextStudy', { courseId });
-      s = await dispatch('getCourse', { courseId });
+      s = await dispatch('getCourse', { courseId, fromGoodsId });
     } catch (e) {
-      s = await dispatch('getCourse', { courseId });
+      s = await dispatch('getCourse', { courseId, fromGoodsId });
     }
     return s[2];
   },
-  getCourse({ commit }, { courseId }) {
+  getCourse({ commit }, { courseId, fromGoodsId, progressive, parts }) {
+    if (progressive) {
+      return progressiveCourse(commit, { courseId, fromGoodsId, progressive }, parts || Object.keys(courseReads));
+    }
     const query = { courseId };
+    const params = fromGoodsId ? { fromGoodsId } : {};
     commit('UPDATE_LOADING_STATUS', true, { root: true }); // -> 'someMutation'
     return Promise.all([
       Api.getCourseLessons({ query }),
       Api.getOptimizationCourseLessons({ query }),
-      Api.getCourseDetail({ query }),
+      Api.getCourseDetail({ query, params }),
     ]).then(([coursePlan, OptimizationCoursePlan, courseDetail]) => {
       commit(types.GET_COURSE_LESSONS, coursePlan);
       commit(types.GET_OPTIMIZATION_COURSE_LESSONS, OptimizationCoursePlan);
@@ -108,19 +175,23 @@ const actions = {
       },
     );
   },
-  getCourseDetail({ commit }, { courseId }) {
+  getCourseDetail({ commit }, { courseId, fromGoodsId }) {
     const query = { courseId };
-    return Promise.all([Api.getCourseDetail({ query })]).then(
+    const params = fromGoodsId ? { fromGoodsId } : {};
+    return Promise.all([Api.getCourseDetail({ query, params })]).then(
       ([courseDetail]) => {
         commit(types.GET_COURSE_DETAIL, courseDetail);
         return courseDetail;
       },
     );
   },
-  getNextStudy({ commit }, { courseId }) {
+  getNextStudy({ commit }, { courseId, progressive }) {
     const query = { courseId };
     return Promise.all([Api.getNextStudy({ query })]).then(([nextStudy]) => {
-      commit(types.GET_NEXT_STUDY, nextStudy);
+      if (!progressive || progressive.isCurrent()) {
+        commit(types.GET_NEXT_STUDY, nextStudy);
+        if (progressive && progressive.onNextStudy) progressive.onNextStudy(nextStudy);
+      }
       return [nextStudy];
     });
   },

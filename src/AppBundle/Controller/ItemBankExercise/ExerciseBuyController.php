@@ -78,12 +78,17 @@ class ExerciseBuyController extends BuyFlowController
         $this->getExerciseService()->freeJoinExercise($id);
     }
 
+    protected function canFreeJoin($id)
+    {
+        return true;
+    }
+
     protected function needInformationCollectionBeforeJoin($targetId)
     {
         return [];
     }
 
-    protected function needInformationCollectionAfterJoin($targetId)
+    protected function needInformationCollectionAfterJoin($targetId, $goto = null)
     {
         return [];
     }

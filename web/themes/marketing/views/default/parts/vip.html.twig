@@ -1,0 +1,53 @@
+{% if is_plugin_installed('Vip') and setting('vip.enabled') %}
+  <div class="mt-content-container">
+    <div class="mt-content-container__header">
+      <div class="mt-name">{{ config.name }}</div>
+      <a class="mt-more" href="{{ path('vip') }}" target="_blank">
+        <div>更多</div>
+        <img src="{{ asset('themes/marketing/static-src/img/more-icon.svg') }}" alt="">
+      </a>
+    </div>
+    <div class="{% if config.color == '#EEBA59' %}mt-content-container__vip-gold-body{% elseif config.color == '#FF3B3B' %}mt-content-container__vip-red-body{% endif %}">
+      <img class="mt-bg" src="{{ asset('themes/marketing/static-src/img/vip-bg.png') }}" alt="">
+      <div class="mt-content">
+        <div class="mt-content__title">
+          <div class="mt-content__title--vip-center">
+            <img class="mt-gold-icon" src="{{ asset('themes/marketing/static-src/img/vip-center-gold-icon.png') }}" alt="">
+            <img class="mt-white-icon" src="{{ asset('themes/marketing/static-src/img/vip-center-white-icon.png') }}" alt="">
+            <div class="mt-text">会员中心</div>
+          </div>
+          <div class="mt-content__title--join-vip">加入会员，解锁专属权益</div>
+        </div>
+        <div class="mt-content__exclusive">
+          <div class="mt-content__exclusive--course">
+            <div class="mt-tab">会员专享</div>
+            <div class="mt-content">
+              <img class="mt-content__gold-icon" src="{{ asset('themes/marketing/static-src/img/vip-gold-course-icon.png') }}" alt="">
+              <img class="mt-content__red-icon" src="{{ asset('themes/marketing/static-src/img/vip-red-course-icon.png') }}" alt="">
+              <div class="mt-content__text">
+                <div class="mt-content__text--more-course">更多课程</div>
+                <div class="mt-content__text--join-vip">解锁会员专属课程</div>
+              </div>
+            </div>
+          </div>
+          <div class="mt-content__exclusive--classroom">
+            <div class="mt-tab">会员专享</div>
+            <div class="mt-content">
+              <img class="mt-content__gold-icon" src="{{ asset('themes/marketing/static-src/img/vip-gold-classroom-icon.png') }}" alt="">
+              <img class="mt-content__red-icon" src="{{ asset('themes/marketing/static-src/img/vip-red-classroom-icon.png') }}" alt="">
+              <div class="mt-content__text">
+                <div class="mt-content__text--more-classroom">更多班级</div>
+                <div class="mt-content__text--join-vip">解锁会员专属班级</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <a class="mt-content__btn" href="{{ path('vip') }}" target="_blank">
+          <div class="mt-text">立即成为会员</div>
+          <img class="mt-white-arrow" src="{{ asset('themes/marketing/static-src/img/vip-white-right-arrow.svg') }}" alt="">
+          <img class="mt-red-arrow" src="{{ asset('themes/marketing/static-src/img/vip-red-right-arrow.svg') }}" alt="">
+        </a>
+      </div>
+    </div>
+  </div>
+{% endif %}

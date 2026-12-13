@@ -42,6 +42,9 @@ class LiveroomController extends BaseController
             $user['callbackUrl'] = $this->generateCallbackUrl($schemeAndHost, $params);
         }
 
+        $locale = $this->getUserLocale($request);
+        $user['language'] = $locale == 'zh_CN' ? 'zh-Hans' : $locale;
+
         $liveActivity = $this->getLiveActivityService()->getBySyncIdGTAndLiveId($roomId);
         if (!empty($liveActivity)) {
             $ticket = $this->getS2B2CFacadeService()->getS2B2CService()->getLiveEntryTicket($roomId, $user);

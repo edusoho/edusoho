@@ -1,3 +1,7 @@
+$('#agreementAccepted').on('change', () => {
+  $('.js-agreement-server-error').remove();
+});
+
 $('#approval-form').validate({
   rules: {
     idcard: {
@@ -14,7 +18,8 @@ $('#approval-form').validate({
       minlength: 2
     },
     faceImg: 'required isImage limitSize',
-    backImg: 'required isImage limitSize'
+    backImg: 'required isImage limitSize',
+    agreementAccepted: { required: true }
   },
   messages: {
     faceImg: {

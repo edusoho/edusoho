@@ -42,6 +42,8 @@ class ItemBankExerciseFilterTest extends TestCase
                 'currentIp' => '127.0.0.1',
                 'loginTime' => 1234567890,
             ],
+            'assistantName' => '校园助手',
+            'assistantAvatar' => 'https://school.example.com/avatar.png',
         ];
 
         $filter = new ItemBankExerciseFilter();
@@ -60,6 +62,8 @@ class ItemBankExerciseFilterTest extends TestCase
         $this->assertArrayNotHasKey('salt', $data['updatedUser']);
         $this->assertArrayNotHasKey('email', $data['updatedUser']);
         $this->assertArrayNotHasKey('verifiedMobile', $data['updatedUser']);
+        $this->assertSame('校园助手', $data['assistantName']);
+        $this->assertSame('https://school.example.com/avatar.png', $data['assistantAvatar']);
     }
 
     private function mockAssetHelper()

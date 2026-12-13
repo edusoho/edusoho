@@ -63,6 +63,7 @@ import singleChoice from "../../item-engine-components/single-choice";
 import choice from "../../item-engine-components/choice";
 import essay from "../../item-engine-components/essay";
 import fill from "../../item-engine-components/fill";
+import { formatFillStem } from "../../fill-answer";
 
 const base = {
   stem: "",
@@ -125,14 +126,8 @@ export default {
   },
   methods: {
     filterFillHtml(text) {
-      // stem 是否包含答案形式
-      if (!text.match(/\[\[.+?\]\]/g)) {
-        return;
-      }
-      let index = 1;
-      return text.replace(/\[\[.+?\]\]/g, function() {
-        return `<span class="ibs-stem-fill-blank">(${index++})</span>`;
-      });
+      // 预览里把 [[答案]] 换成 (1)(2)，避免直接露出答案
+      return formatFillStem(text);
     },
     filterFillAnswer(data) {
       return data.map(item => {

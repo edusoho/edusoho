@@ -8940,7 +8940,7 @@ t.add("exception.item_bank_exercise.module.not_empty_number", "\u8bf7\u81f3\u5c1
 t.add("exception.item_bank_exercise.forbidden_take_exercise", "\u4e0d\u80fd\u8bbf\u95ee\u9898\u5e93\u7ec3\u4e60", "js", "zh_CN");
 t.add("exception.item_bank_exercise.member.non_expired", "\u5b66\u5458\u672a\u8fc7\u671f", "js", "zh_CN");
 t.add("exception.item_bank_exercise.member.member_not_student", "\u6210\u5458\u4e0d\u662f\u5b66\u751f", "js", "zh_CN");
-t.add("exception.item_bank_exercise.module.switch.danger", "\u9898\u5e93\u7ec3\u4e60\u53d1\u5e03\u65f6\uff0c\u7ae0\u8282\u7ec3\u4e60\u6216\u8bd5\u5377\u7ec3\u4e60\u81f3\u5c11\u9700\u8981\u542f\u7528\u4e00\u9879", "js", "zh_CN");
+t.add("exception.item_bank_exercise.module.switch.danger", "\u53d1\u5e03\u65f6\u81f3\u5c11\u8981\u542f\u7528\u300c\u9898\u5e93\u7ec3\u4e60\u300d\u6216\u300c\u8bd5\u5377\u7ec3\u4e60\u300d\u4e2d\u7684\u4e00\u9879\u3002", "js", "zh_CN");
 t.add("exception.item_bank_exercise.exercise.is_exists", "\u9898\u5e93\u7ec3\u4e60\u5df2\u5b58\u5728\uff0c\u8bf7\u52ff\u91cd\u590d\u5f00\u542f", "js", "zh_CN");
 t.add("exception.wechat.notify_setting_not_enabled", "\u5fae\u4fe1\u901a\u77e5\u672a\u5f00\u542f", "js", "zh_CN");
 t.add("exception.wechat.template_exceeds_limit_hint", "\u4e00\u4e2a\u5fae\u4fe1\u670d\u52a1\u53f7\u53ea\u5141\u8bb8\u5f00\u542f25\u4e2a\u5fae\u4fe1\u901a\u77e5\u6a21\u677f\uff0c\u8bf7\u5173\u95ed\u5176\u4ed6\u6a21\u677f\u540e\u518d\u6b21\u5c1d\u8bd5", "js", "zh_CN");

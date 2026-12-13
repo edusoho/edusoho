@@ -2,7 +2,7 @@
 
 namespace AppBundle\Extensions\DataTag;
 
-class LatestClassroomsDataTag extends CourseBaseDataTag implements DataTag
+class LatestClassroomsDataTag extends ClassroomBaseDataTag implements DataTag
 {
     /**
      * 获取推荐班级列表.
@@ -23,6 +23,10 @@ class LatestClassroomsDataTag extends CourseBaseDataTag implements DataTag
             'showable' => 1,
         );
 
+        if (!empty($arguments['categoryId'])) {
+            $conditions['categoryId'] = $arguments['categoryId'];
+        }
+
         $classrooms = $this->getClassroomService()->searchClassrooms(
                 $conditions,
                 array('createdTime' => 'DESC'),
@@ -42,12 +46,9 @@ class LatestClassroomsDataTag extends CourseBaseDataTag implements DataTag
             $users = $this->getUserService()->findUsersByIds($classroomTeacherIds);
             $classroom['users'] = $users;
         }
+        $this->appendVipInfo($classrooms);
 
         return $classrooms;
     }
 
-    protected function getClassroomService()
-    {
-        return $this->getServiceKernel()->getBiz()->service('Classroom:ClassroomService');
-    }
 }

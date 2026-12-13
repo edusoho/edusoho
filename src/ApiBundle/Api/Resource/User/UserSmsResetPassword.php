@@ -33,20 +33,27 @@ class UserSmsResetPassword extends AbstractResource
 
         $token = $request->request->get('dragCaptchaToken', '');
         $this->getDragCaptcha()->check($token);
-        if ($request->getHttpRequest()->isXmlHttpRequest()) {
-            $fields = [
-                'fingerprint' => $request->getHttpRequest()->get('encryptedPoint'),
-                'userAgent' => $request->getHttpRequest()->headers->get('user-agent'),
-                'ip' => $request->getHttpRequest()->getClientIp(),
-                'mobile' => $mobile,
+        $visit = [
+            'scene' => BizSms::SMS_FORGET_PASSWORD,
+            'fingerprint' => $request->getHttpRequest()->get('encryptedPoint'),
+            'userAgent' => $request->getHttpRequest()->headers->get('user-agent'),
+            'ip' => $request->getHttpRequest()->getClientIp(),
+            'mobile' => $mobile,
+        ];
+        $visit = $this->getSmsDefenceService()->checkVisit($visit, ['checkFingerprint' => $request->getHttpRequest()->isXmlHttpRequest()]);
+        if ($visit['isDenied'] == '1') {
+            return [
+                'smsToken' => 'fakeToken',
             ];
-            if ($this->getSmsDefenceService()->validate($fields)) {
-                return [
-                    'smsToken' => 'fakeToken',
-                ];
-            }
         }
-        $smsToken = $this->getBizSms()->send(BizSms::SMS_FORGET_PASSWORD, $mobile);
+
+        try {
+            $smsToken = $this->getBizSms()->send(BizSms::SMS_FORGET_PASSWORD, $mobile, ['visitId' => $visit['id']]);
+            $this->getSmsDefenceService()->markSendStatus($visit['id'], 'SENT');
+        } catch (\Exception $e) {
+            $this->getSmsDefenceService()->markSendStatus($visit['id'], 'FAILED', substr($e->getMessage(), 0, 200));
+            throw $e;
+        }
 
         return [
             'smsToken' => $smsToken['token'],

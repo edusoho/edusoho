@@ -3,10 +3,12 @@
 
 {% block title %}
     {{ user.nickname|default('') }}{{ 'course.members_manage.official_student.detail.study_process'|trans }}
+    {% if student.memberStatus == 'exited' %}<span class="label label-default" title="{{ 'student.learning_status.exit_time'|trans }} {{ student.exitedAt ? student.exitedAt|date('Y-m-d H:i') : 'student.learning_status.unknown'|trans }}">{{ 'student.learning_status.exited'|trans }}</span>{% endif %}
 {% endblock %}
 
 {% block body %}
 <div class="class-detail-content">
+  <p>{{ 'course.members_manage.export.field_learn_time'|trans }} {{ historicalLearnedTime }} {{ 'site.date.minute'|trans }}</p>
 	{#先隐藏，数据不准确#}
   <div class="es-piece hidden">
 	<div class="piece-header">{{'course.members_manage.official_student.detail.process'|trans}}</div>

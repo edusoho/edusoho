@@ -119,16 +119,15 @@ class CourseStrategy extends BaseStrategy
         return $conditions;
     }
 
-    protected function getContent($record, $content)
+    protected function getTargetContentVariables($record, $content)
     {
-        $content = $this->getRecipientContent($record['userId'], $content);
-
-        if (strstr($content, '$courseName$')) {
-            $course = $this->getCourseService()->getCourse($record['targetId']);
-            $content = str_replace('$courseName$', $course['courseSetTitle'], $content);
+        if (false === strpos($content, '$courseName$')) {
+            return [];
         }
 
-        return $content;
+        $course = $this->getCourseService()->getCourse($record['targetId']);
+
+        return ['$courseName$' => $course['courseSetTitle']];
     }
 
     /**

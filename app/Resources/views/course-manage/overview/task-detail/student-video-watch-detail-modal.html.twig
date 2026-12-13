@@ -1,0 +1,264 @@
+{% extends 'bootstrap-modal-layout.html.twig' %}
+
+{% set modal_class = 'modal-lg' %}
+
+{% set task = detail.task %}
+{% set user = detail.user %}
+{% set taskResult = detail.taskResult %}
+{% set trackRecords = detail.trackRecords %}
+{% set watchSessions = detail.watchSessions %}
+{% set watchedSegments = detail.watchedSegments %}
+{% set trackMeta = detail.trackMeta %}
+
+{% block modal_content %}
+  <div class="modal-content">
+    <div class="modal-header">
+      <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
+      <h4 class="modal-title">{{ user.nickname|default('') }} - {{ task.title|default('') }}观看痕迹</h4>
+    </div>
+    <div class="modal-body" style="overflow: visible;">
+      <h5 class="mbl">任务概览</h5>
+      <table class="table table-condensed table-bordered">
+        <tbody>
+          <tr>
+            <th width="18%">任务状态</th>
+            <td colspan="3">{{ detail.taskStatusName|default('未开始') }}</td>
+          </tr>
+          <tr>
+            <th>任务时间</th>
+            <td>
+              <div class="video-watch-overview__item">
+                <span class="text-muted">任务开始时间</span>
+                <span class="video-watch-overview__value">{% if taskResult.createdTime|default(0) %}{{ taskResult.createdTime|date('Y-m-d H:i:s') }}{% else %}--{% endif %}</span>
+              </div>
+              <div class="video-watch-overview__item">
+                <span class="text-muted">任务结束时间</span>
+                <span class="video-watch-overview__value">{% if taskResult.finishedTime|default(0) %}{{ taskResult.finishedTime|date('Y-m-d H:i:s') }}{% else %}--{% endif %}</span>
+              </div>
+            </td>
+            <th>观看时长</th>
+            <td>
+              <div class="video-watch-overview__item">
+                <span class="text-muted">页面停留时长</span>
+                <span class="video-watch-overview__value">{{ detail.videoStayTime|default(0)|format_seconds_to_zh }}</span>
+              </div>
+              <div class="video-watch-overview__item">
+                <span class="text-muted">累计观看时间</span>
+                <span class="video-watch-overview__value">{{ trackMeta.deduplicatedWatchTime|default(0)|format_seconds_to_zh }}</span>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h5 class="mbl">播放进度轨迹</h5>
+      {% if trackRecords and trackMeta.videoLength|default(0) > 0 %}
+        <div class="video-watch-track">
+          {% set currentPlayPercent = (trackMeta.currentPlayTime|default(0) * 100 / trackMeta.videoLength)|round(4) %}
+          <div class="video-watch-track__current {% if currentPlayPercent <= 8 %}video-watch-track__current--start{% elseif currentPlayPercent >= 92 %}video-watch-track__current--end{% endif %}"
+            {% if currentPlayPercent <= 8 %}
+              style="left: 0;"
+            {% elseif currentPlayPercent >= 92 %}
+              style="right: 0;"
+            {% else %}
+              style="left: {{ currentPlayPercent }}%;"
+            {% endif %}>
+            {{ trackMeta.currentPlayTime|default(0)|format_seconds_to_zh }}
+          </div>
+          <div class="video-watch-track__bar" aria-label="视频观看轨迹">
+            {% for segment in watchedSegments %}
+              <span class="video-watch-track__watched"
+                style="left: {{ segment.startPercent }}%; width: {{ segment.widthPercent }}%;"></span>
+            {% endfor %}
+          </div>
+          <div class="clearfix mts text-muted text-sm">
+            <span class="pull-left">00:00</span>
+            <span class="pull-right">{{ trackMeta.videoLength|format_seconds_to_zh }}</span>
+          </div>
+          <div class="mts">
+            <span class="mrm"><i class="video-watch-track__legend video-watch-track__legend--watched"></i>已看</span>
+            <span class="text-muted"><i class="video-watch-track__legend video-watch-track__legend--unwatched"></i>未看</span>
+          </div>
+        </div>
+      {% elseif trackRecords %}
+        <div class="empty">暂无视频长度，无法绘制播放进度轨迹</div>
+      {% else %}
+        <div class="empty">暂无学习上报轨迹</div>
+      {% endif %}
+
+      {% if watchSessions %}
+        {% set detailToggleId = 'video-watch-session-toggle-' ~ task.id ~ '-' ~ user.id %}
+        <div class="mtm">
+          <input type="checkbox" id="{{ detailToggleId }}" class="video-watch-session-toggle">
+          <label class="btn btn-default btn-sm video-watch-session-btn" for="{{ detailToggleId }}">
+            <span class="video-watch-session-btn__show">查看详情</span>
+            <span class="video-watch-session-btn__hide">收起详情</span>
+          </label>
+
+          <div class="video-watch-session-list mtm">
+            {% for session in watchSessions %}
+              {% set sessionIndex = loop.index %}
+              <div class="video-watch-session">
+                <div class="video-watch-session__title">
+                  <strong>观看记录{{ sessionIndex }}</strong>
+                </div>
+                <div class="text-muted mts">
+                  终端：{{ session.clientName|default('未知') }}
+                  <span class="mhs">|</span>
+                  播放器：{{ session.playerName|default('未采集') }}
+                  <span class="mhs">|</span>
+                  本次累计观看：{{ session.watchedDuration|default(0)|format_seconds_to_zh }}
+                </div>
+                {% if session.points|default([]) and trackMeta.videoLength|default(0) > 0 %}
+                  <div class="video-watch-session__bar mts" aria-label="观看记录{{ sessionIndex }}播放进度轨迹">
+                    {% for segment in session.segments %}
+                      <span class="video-watch-session__watched"
+                        data-container="body"
+                        data-toggle="popover"
+                        data-trigger="hover"
+                        data-placement="top"
+                        data-html="true"
+                        data-content="视频播放开始时间：{{ segment.start|format_seconds_to_zh }}<br>视频播放结束时间：{{ segment.end|format_seconds_to_zh }}<br>视频播放开始时间戳：{% if segment.realStartTime|default(0) %}{{ segment.realStartTime|date('Y-m-d H:i:s') }}{% else %}--{% endif %}<br>视频播放结束时间戳：{% if segment.realEndTime|default(0) %}{{ segment.realEndTime|date('Y-m-d H:i:s') }}{% else %}--{% endif %}"
+                        style="left: {{ segment.startPercent }}%; width: {{ segment.widthPercent }}%;"></span>
+                    {% endfor %}
+                    {% for point in session.points %}
+                      <span class="video-watch-session__point"
+                        style="left: {{ (point * 100 / trackMeta.videoLength)|round(4) }}%;"></span>
+                    {% endfor %}
+                  </div>
+                {% else %}
+                  <div class="text-muted mts">-</div>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      <style>
+        .video-watch-overview__item + .video-watch-overview__item {
+          margin-top: 6px;
+          padding-top: 6px;
+          border-top: 1px solid #f5f5f5;
+        }
+        .video-watch-overview__item {
+          display: flex;
+          justify-content: space-between;
+        }
+        .video-watch-overview__value {
+          margin-left: 12px;
+          color: #333;
+          white-space: nowrap;
+        }
+        .video-watch-track {
+          position: relative;
+          padding-top: 24px;
+        }
+        .video-watch-track__current {
+          position: absolute;
+          top: 0;
+          padding: 2px 6px;
+          border-radius: 3px;
+          background: #46c37b;
+          color: #fff;
+          font-size: 12px;
+          line-height: 1.4;
+          white-space: nowrap;
+          transform: translateX(-50%);
+        }
+        .video-watch-track__current--start,
+        .video-watch-track__current--end {
+          transform: none;
+        }
+        .video-watch-track__bar {
+          position: relative;
+          height: 12px;
+          border-radius: 6px;
+          background: #e5e7eb;
+          overflow: hidden;
+        }
+        .video-watch-track__watched {
+          position: absolute;
+          top: 0;
+          bottom: 0;
+          display: block;
+          background: #46c37b;
+          z-index: 1;
+        }
+        .video-watch-track__legend {
+          display: inline-block;
+          width: 10px;
+          height: 10px;
+          margin-right: 4px;
+          border-radius: 2px;
+          vertical-align: -1px;
+        }
+        .video-watch-track__legend--watched {
+          background: #46c37b;
+        }
+        .video-watch-track__legend--unwatched {
+          background: #e5e7eb;
+        }
+        .video-watch-session-toggle {
+          display: none;
+        }
+        .video-watch-session-btn__hide {
+          display: none;
+        }
+        .video-watch-session-toggle:checked + .video-watch-session-btn .video-watch-session-btn__show {
+          display: none;
+        }
+        .video-watch-session-toggle:checked + .video-watch-session-btn .video-watch-session-btn__hide {
+          display: inline;
+        }
+        .video-watch-session-list {
+          display: none;
+        }
+        .video-watch-session-toggle:checked ~ .video-watch-session-list {
+          display: block;
+        }
+        .video-watch-session {
+          padding: 12px 0;
+          border-top: 1px solid #f0f0f0;
+        }
+        .video-watch-session__title,
+        .video-watch-session__segments {
+          line-height: 1.5;
+        }
+        .video-watch-session__bar {
+          position: relative;
+          height: 8px;
+          border-radius: 4px;
+          background: #e5e7eb;
+          overflow: visible;
+        }
+        .video-watch-session__watched {
+          position: absolute;
+          top: 0;
+          bottom: 0;
+          display: block;
+          background: #46c37b;
+          z-index: 1;
+        }
+        .video-watch-session__watched:hover {
+          background: #2eaf66;
+        }
+        .video-watch-session__point {
+          position: absolute;
+          top: 50%;
+          width: 8px;
+          height: 8px;
+          display: block;
+          margin-top: -4px;
+          margin-left: -4px;
+          border: 2px solid #fff;
+          border-radius: 50%;
+          background: #2eaf66;
+          box-shadow: 0 0 0 1px #2eaf66;
+          pointer-events: none;
+          z-index: 2;
+        }
+      </style>
+    </div>
+  </div>
+{% endblock %}

@@ -14,6 +14,7 @@
     {% if is_mobile_client() %}
       <div class="panel-heading">
         {{ 'my.learning.course'|trans }}
+        {% include 'my/learning/course/ai-learning-entry.html.twig' %}
         <a class="btn cd-btn cd-btn-info cd-btn-sm pull-right" href="{{ path('my_courses_live_calendar') }}">{{ 'my.learning.live_schedule_menu'|trans }}</a>
       </div>
 
@@ -34,7 +35,7 @@
         {{ web_macro.paginator(paginator) }}
       </div>
     {% else %}
-      <div id="app"></div>
+      <div id="app" data-lms-learning-entry-name="{{ lms_learning_entry_name() ?: 'my.learning.ai_learning'|trans }}" data-lms-integration-enabled="{{ parameter('lms_integration_enabled', false) ? '1' : '0' }}"></div>
     {% endif %}
   </div>
 {% endblock %}

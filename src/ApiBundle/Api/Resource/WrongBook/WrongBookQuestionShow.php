@@ -139,8 +139,8 @@ class WrongBookQuestionShow extends AbstractResource
                     $sources[$itemId][] = $sourceTitle;
                 }
             } elseif ('item_bank_chapter' === $wrongQuestion['source_type']) {
-                if (!in_array('章节练习', $sources[$itemId], true)) {
-                    $sources[$itemId][] = '章节练习';
+                if (!in_array('题库练习', $sources[$itemId], true)) {
+                    $sources[$itemId][] = '题库练习';
                 }
             } elseif ('item_bank_assessment' === $wrongQuestion['source_type']) {
                 if (!in_array('试卷练习', $sources[$itemId], true)) {
@@ -195,7 +195,7 @@ class WrongBookQuestionShow extends AbstractResource
     protected function bankExerciseSourceConstant()
     {
         return [
-            'chapter' => '章节练习',
+            'chapter' => '题库练习',
             'assessment' => '试卷练习',
         ];
     }

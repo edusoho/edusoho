@@ -53,4 +53,8 @@ interface UserDao extends GeneralDaoInterface
     public function findUnLockedUsersByUserIds($userIds = []);
 
     public function findUserLikeNickname($nickname);
+
+    public function searchAvailableStaff($keyword, $likeOrgCode, $start, $limit);
+
+    public function countAvailableStaff($keyword, $likeOrgCode);
 }

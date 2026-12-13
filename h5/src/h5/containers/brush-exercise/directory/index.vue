@@ -1,22 +1,30 @@
 <template>
   <div class="brush-exercise-directory" style="background:#F5F5F5">
-    <swiperTab @changModule="changModule" />
-    <exam
-      v-show="currentType === 'assessment'"
-      :exercise="list[moduleId].data"
-      :isLoading="isLoading"
-      @loadMore="loadMore"
-      :finished="list[moduleId].finished"
-    >
-    </exam>
-
-    <exercise
-      v-show="currentType === 'chapter'"
-      :exercise="list[moduleId].data"
-      :isLoading="isLoading"
-      :moduleId="moduleId"
-      :exerciseId="exerciseId"
-    ></exercise>
+    <swiperTab v-show="modulesReadStatus === 'ready'" @changModule="changModule" />
+    <e-loading-state
+      v-if="modulesReadStatus !== 'ready'"
+      layout="list"
+      :status="modulesReadStatus"
+      :empty-text="$t('questionBank.noModules')"
+      :error-text="$t('loading.readFailed')"
+    />
+    <template v-if="list[moduleId]">
+      <exam
+        v-show="modulesReadStatus === 'ready' && currentType === 'assessment'"
+        :exercise="list[moduleId].data"
+        :isLoading="isLoading"
+        :display-state="displayStates[moduleId] || 'pending'"
+        @loadMore="loadMore"
+        :finished="list[moduleId].finished"
+      />
+      <exercise
+        v-show="modulesReadStatus === 'ready' && currentType === 'chapter'"
+        :exercise="list[moduleId].data"
+        :display-state="displayStates[moduleId] || 'pending'"
+        :moduleId="moduleId"
+        :exerciseId="exerciseId"
+      />
+    </template>
   </div>
 </template>
 
@@ -25,7 +33,9 @@ import { mapState, mapActions } from 'vuex';
 import swiperTab from './components/swiper-tab.vue';
 import exam from './components/exam.vue';
 import exercise from './components/exercise.vue';
+import ELoadingState from '&/components/e-loading-state/e-loading-state.vue';
 import Api from '@/api';
+import { getItemBankReadStatus } from '@/store/modules/item-bank-exercise';
 const CHAPTER = 'chapter'; // 章节
 const ASSESSMENT = 'assessment'; // 模拟卷
 const defaultData = {
@@ -46,6 +56,7 @@ export default {
     swiperTab,
     exam,
     exercise,
+    ELoadingState,
   },
   data() {
     return {
@@ -53,6 +64,8 @@ export default {
       isLoading: true,
       moduleId: '',
       list: {},
+      displayStates: {},
+      moduleRequests: {},
       timer: null,
     };
   },
@@ -65,9 +78,13 @@ export default {
   computed: {
     ...mapState('ItemBank', {
       module: state => state.ItemBankModules,
+      modulesRead: state => state.readStates.modules,
       isMember: state => state.ItemBankExercise.isMember,
       id: state => state.ItemBankExercise.id,
     }),
+    modulesReadStatus() {
+      return getItemBankReadStatus(this.modulesRead, this.exerciseId);
+    },
     joinStatus() {
       if (this.isMember) {
         return 'hasJoin';
@@ -99,6 +116,16 @@ export default {
         this.list[this.moduleId].data.length >= ItemBankInfomation.paging.total
       );
     },
+    beginModuleRead(moduleId) {
+      const requestId = (this.moduleRequests[moduleId] || 0) + 1;
+      this.moduleRequests[moduleId] = requestId;
+      this.$set(this.displayStates, moduleId, 'pending');
+      return status => {
+        if (this.moduleRequests[moduleId] === requestId) {
+          this.$set(this.displayStates, moduleId, status);
+        }
+      };
+    },
     // 获取模拟卷
     getMyItemBankAssessments(more = false) {
       const moduleId = this.moduleId;
@@ -112,6 +139,7 @@ export default {
       }
       this.list[moduleId].isRequestCompile = false;
       this.isLoading = true;
+      const finishRead = this.beginModuleRead(moduleId);
 
       const query = {
         exerciseId: Number(this.exerciseId),
@@ -136,10 +164,12 @@ export default {
           }
           this.isLoading = false;
           this.list[moduleId].isRequestCompile = true;
+          finishRead(this.list[moduleId].data.length ? 'ready' : 'empty');
           this.$forceUpdate();
         })
         .catch(err => {
           this.isLoading = false;
+          finishRead('error');
           this.$toast(err.message);
         });
     },
@@ -148,6 +178,7 @@ export default {
       const joinStatus = this.joinStatus;
       const moduleId = this.moduleId;
       this.isLoading = true;
+      const finishRead = this.beginModuleRead(moduleId);
       const query = {
         exerciseId: Number(this.exerciseId),
         moduleId: Number(moduleId),
@@ -156,9 +187,11 @@ export default {
         .then(res => {
           this.list[moduleId].data = res;
           this.isLoading = false;
+          finishRead(res.length ? 'ready' : 'empty');
         })
         .catch(err => {
           this.isLoading = false;
+          finishRead('error');
           this.$toast(err.message);
         });
     },

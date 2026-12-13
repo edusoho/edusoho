@@ -15,8 +15,16 @@ class LiveOpenCourseController extends BaseOpenCourseController
 {
     public function entryAction(Request $request, $courseId, $lessonId)
     {
-        $lesson = $this->getOpenCourseService()->getLesson($lessonId);
-        if (empty($lesson)) {
+        $course = $this->getOpenCourseService()->getCourse($courseId);
+        if (empty($course)) {
+            return $this->createMessageResponse('info', $this->trans('exception.opencourse.not_found'));
+        }
+        if ('published' != $course['status']) {
+            return $this->createMessageResponse('error', '课程已关闭，请联系管理员再试。');
+        }
+
+        $lesson = $this->getOpenCourseService()->getCourseLesson($courseId, $lessonId);
+        if (empty($lesson) || 'published' != $lesson['status']) {
             return $this->createMessageResponse('info', $this->trans('exception.opencourse.not_found_lesson'));
         }
         if ('generated' == $lesson['replayStatus']) {
@@ -24,11 +32,6 @@ class LiveOpenCourseController extends BaseOpenCourseController
                 'courseId' => $courseId,
                 'lessonId' => $lessonId,
             ]));
-        }
-
-        $course = $this->getOpenCourseService()->getCourse($courseId);
-        if (empty($course)) {
-            return $this->createMessageResponse('info', $this->trans('exception.opencourse.not_found'));
         }
 
         $result = $this->getLiveCourseService()->checkLessonStatus($lesson);
@@ -228,7 +231,18 @@ class LiveOpenCourseController extends BaseOpenCourseController
 
     public function entryReplayAction(Request $request, $courseId, $lessonId)
     {
+        $course = $this->getOpenCourseService()->getCourse($courseId);
+        if (empty($course)) {
+            return $this->createMessageResponse('info', $this->trans('exception.opencourse.not_found'));
+        }
+        if ('published' != $course['status']) {
+            return $this->createMessageResponse('error', '课程已关闭，请联系管理员再试。');
+        }
+
         $lesson = $this->getOpenCourseService()->getCourseLesson($courseId, $lessonId);
+        if (empty($lesson) || 'published' != $lesson['status']) {
+            return $this->createMessageResponse('info', $this->trans('exception.opencourse.not_found_lesson'));
+        }
         if (empty($lesson['replayEnable'])) {
             return $this->createMessageResponse('error', '直播回放被设置为不允许观看！');
         }
@@ -239,7 +253,6 @@ class LiveOpenCourseController extends BaseOpenCourseController
             ]);
         }
 
-        $course = $this->getOpenCourseService()->getCourse($courseId);
         $this->createRefererLog($request, $course);
 
         if ($this->getLiveService()->isESLive($lesson['liveProvider'])) {

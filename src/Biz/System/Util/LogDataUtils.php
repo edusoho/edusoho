@@ -115,6 +115,21 @@ class LogDataUtils
         return $message;
     }
 
+    public static function makeUserLink($userName, $userUrl = '')
+    {
+        $userName = htmlspecialchars((string) $userName, ENT_QUOTES, 'UTF-8');
+
+        if ('' === $userName || '' === (string) $userUrl) {
+            return $userName;
+        }
+
+        return sprintf(
+            '<a href="javascript:;" role="show-user" data-url="%s">%s</a>',
+            htmlspecialchars($userUrl, ENT_QUOTES, 'UTF-8'),
+            $userName
+        );
+    }
+
     public static function serializeChanges($oldData, $newData)
     {
         $newData = self::serializeUnsetChanges($newData);

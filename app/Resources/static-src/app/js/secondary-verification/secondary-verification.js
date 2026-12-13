@@ -126,19 +126,18 @@ export default class MobileBind {
     $('.js-export-user-btn').on('click', function (e) {
       $('[name="sms_code"]').valid();
       e.preventDefault();
-      const url = location.href;
       if (!verifySmsCode()) return false;
 
-      if (url.includes('order/manage') || url.includes('admin/v2/user') || url.includes('admin/v2/staff')) {
-        const smsCode = $('#sms_code').val().trim();
-        const query = $('#user-search-form').serialize();
-        const newUrl = `/admin/v2/users/export?sms_code=${smsCode}&mobile=${$('#mobile').val()}&${query}`;
+      const params = JSON.parse($('#params').val());
+      const exportUrl = params.exportFileName === 'my-user' ? '/admin/v2/my/students/export' : '/admin/v2/users/export';
+      const smsCode = $('#sms_code').val().trim();
+      const query = $('#user-search-form').serialize();
+      const newUrl = `${exportUrl}?sms_code=${smsCode}&mobile=${$('#mobile').val()}&${query}`;
 
-        $.get(newUrl, function (data) {
-          $('#modal').html(data);
-          $('#modal').modal('show');
-        });
-      }
+      $.get(newUrl, function (data) {
+        $('#modal').html(data);
+        $('#modal').modal('show');
+      });
     });
 
     $('.js-delete-user').on('click', function (e) {

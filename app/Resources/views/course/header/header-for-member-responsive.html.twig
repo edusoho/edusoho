@@ -29,6 +29,13 @@
       </a>
       {% include 'common/share-dropdown.html.twig' with {type:'courseSet'} %}
     </li>
+    <li class="es-share top  js-es-share{% if not marketingPage %} learn-es-share {% endif %}">
+      <a class=" dropdown-toggle" data-toggle="modal" data-target="#modal" data-url="{{ path('course_exit_modal', { action:path('course_exit', {id:course.id}), type: 'course'}) }}" >
+        <i class="es-icon es-icon-exit"></i>
+        <br>
+        {{ 'classroom.exit'|trans }}
+      </a>
+    </li>
      {% include 'common/wechat-subscribe-new.html.twig' %}
     {{ slot('course.header-marketing-btn.extension', {'course': course,'mobile': true}) }}
   </ul>

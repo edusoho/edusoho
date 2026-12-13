@@ -11,15 +11,15 @@ use ApiBundle\Api\Resource\Filter;
 class PageCourseFilter extends Filter
 {
     protected $simpleFields = [
-        'id', 'title', 'courseSetTitle', 'goodsId', 'specsId', 'spec',
+        'id', 'title', 'courseSetTitle', 'goodsId', 'courseGoodsId', 'specsId', 'spec',
     ];
     protected $publicFields = [
         'vipLevel', 'access', 'learnMode', 'studentNum', 'allowAnonymousPreview', 'parentId', 'compulsoryTaskNum',
         'tryLookable', 'expiryMode', 'expiryDays', 'expiryStartDate', 'expiryEndDate', 'buyExpiryTime', 'summary',
         'audiences', 'goals', 'isDefault', 'maxStudentNum', 'status', 'isFree', 'price', 'originPrice', 'teachers',
         'creator', 'services', 'courseSet', 'courseItems', 'courses', 'member', 'courseType', 'progress', 'buyable',
-        'reviews', 'myReview', 'enableFinish', 'hasCertificate', 'goodsId', 'specsId', 'spec', 'hitNum', 'classroom',
-        'assistant', 'drainage', 'contract', 'hidePrice',
+        'reviews', 'myReview', 'enableFinish', 'hasCertificate', 'goodsId', 'courseGoodsId', 'specsId', 'spec', 'hitNum', 'classroom',
+        'assistant', 'drainage', 'contract', 'hidePrice', 'sourceGoods',
     ];
 
     protected function publicFields(&$data)
@@ -52,11 +52,13 @@ class PageCourseFilter extends Filter
 
         $progress = $data['progress'];
         $allowAnonymousPreview = $data['allowAnonymousPreview'];
+        $sourceGoods = empty($data['sourceGoods']) ? null : $data['sourceGoods'];
         $courseFilter = new CourseFilter();
         $courseFilter->setMode(Filter::PUBLIC_MODE);
         $courseFilter->filter($data);
         $data['progress'] = $progress;
         $data['allowAnonymousPreview'] = $allowAnonymousPreview;
+        empty($sourceGoods) || $data['sourceGoods'] = $sourceGoods;
         $data['courseItems'] = $items;
         $data['courses'] = $courses;
         $data['member'] = $member;

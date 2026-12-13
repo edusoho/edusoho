@@ -1,0 +1,22 @@
+{% extends 'admin-v2/content-layout.html.twig' %}
+
+{% if view in ['projects', 'records'] %}
+  {% do script(['vue3/js/admin-v2/operating/registration/index.js']) %}
+{% endif %}
+
+{% set menu = menuCode %}
+
+{% block main %}
+  <div
+    id="app"
+    data-view="{{ view }}"
+    data-project-url="{{ path('admin_v2_registration') }}"
+    data-record-url="{{ path('admin_v2_registration_records') }}"
+    {% if view == 'records' %}data-permissions="{{ recordPermissions|json_encode|e('html_attr') }}"{% endif %}
+  ></div>
+  {% if view == 'projects' %}
+    <input type="hidden" id="ckeditor_image_upload_url" value="{{ path('editor_upload', {token: upload_token('system')}) }}">
+    <input type="hidden" id="ckeditor_image_download_url" value="{{ path('editor_download', {token: upload_token('system')}) }}">
+    <script src="{{ asset('/static-dist/libs/es-ckeditor/ckeditor.js') }}"></script>
+  {% endif %}
+{% endblock %}

@@ -15,6 +15,7 @@ class UserLessonStatisticsExporterTest extends BaseTestCase
 
         $result = [
             'user.learn.statistics.student_nickname',
+            'user.learn.statistics.truename',
             'user.learn.statistics.mobile',
             'classroom.name',
             'course.name',
@@ -56,6 +57,24 @@ class UserLessonStatisticsExporterTest extends BaseTestCase
         $this->assertEquals(1, $result['userIds'][0]);
         $this->assertEquals(0, $result['destroyed']);
         $this->assertNotTrue(isset($result['nickname']));
+    }
+
+    public function testBuildConditionByTruename()
+    {
+        self::$appKernel->getContainer()->set('biz', $this->getBiz());
+        $this->mockBiz('User:UserService', [
+            [
+                'functionName' => 'findUserIdsByProfileTruename',
+                'returnValue' => [2, 3],
+            ],
+        ]);
+        $exporter = new UserLessonStatisticsExporter(self::$appKernel->getContainer(), []);
+
+        $result = $exporter->buildCondition(['keywordType' => 'truename', 'keyword' => '同名学员']);
+
+        $this->assertEquals([2, 3], $result['userIds']);
+        $this->assertArrayNotHasKey('keywordType', $result);
+        $this->assertArrayNotHasKey('keyword', $result);
     }
 
     public function testCanExport()
@@ -203,9 +222,10 @@ class UserLessonStatisticsExporterTest extends BaseTestCase
                 'finishStatus' => '完成',
             ]],
         ];
-        $data = ReflectionUtils::invokeMethod($exporter, 'handleStatistics', [$users, $memberTaskData]);
+        $profiles = [['id' => 1, 'truename' => '真实姓名']];
+        $data = ReflectionUtils::invokeMethod($exporter, 'handleStatistics', [$users, $memberTaskData, $profiles]);
 
-        $this->assertArrayEquals(['test', '11123455678'."\t", 'test', 'test', 'test', 'test', '图文课时', '必修', 0, 120, 60, '完成'], $data[0]);
+        $this->assertArrayEquals(['test', '真实姓名', '11123455678'."\t", 'test', 'test', 'test', 'test', '图文课时', '必修', 0, 120, 60, '完成'], $data[0]);
     }
 
     public function testGetContent()

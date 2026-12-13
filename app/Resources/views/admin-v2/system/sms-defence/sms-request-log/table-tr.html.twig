@@ -1,34 +1,42 @@
-<tr id="sms-request-log-table-tr-{{ smsRequestLog.id }}">
-  <td>
-    <span>{{ smsRequestLog.coordinate }}</span>
+<tr id="sms-request-log-table-tr-{{ log.id }}">
+  <td class="text-sm">
+    <div>{{ log.createdTime|date('Y-n-d H:i:s') }}</div>
+    <div style="color: gray">{{ ('admin.sms_defence.scene.' ~ log.scene) | trans }}</div>
   </td>
-  <td>
-    <span>{{ smsRequestLog.ip }}</span>
+  <td  class="text-sm">
+    <span>{% include 'user-mobile-mask.html.twig' with { mobile: log.mobile } %}</span>
   </td>
-  <td>
-    <span>{% include 'user-mobile-mask.html.twig' with { mobile: smsRequestLog.mobile } %}</span>
-  </td>
-  <td>
-    {% if smsRequestLog.isIllegal == 0 %}
-      <span>{{ 'sms.defence.request.log.is_illegal.no'|trans }}</span>
-    {% else %}
-      <span style="color: red">{{ 'sms.defence.request.log.is_illegal.yes'|trans }}</span>
+  <td class="text-sm">
+    <span {% if log.isDenied == '1' %}style="color: red"{% endif %}>{{ ('admin.sms_defence.field.is_denied.value.' ~ log.isDenied) | trans }}</span>
+    {% if log.deniedType != 'NONE' %}
+    <div style="color: gray">
+      ({{ ('admin.sms_defence.denied_type.' ~ log.deniedType) | trans }})
+    </div>
     {% endif %}
   </td>
-  <td>
-    {% if smsRequestLog.disableType == 'ip' %}
-      <span>{{ 'sms.defence.request.log.disable_type.ip'|trans }}</span>
-    {% elseif smsRequestLog.disableType == 'coordinate' %}
-      <span>{{ 'sms.defence.request.log.disable_type.coordinate'|trans }}</span>
-    {% else %}
-      <span>{{ 'sms.defence.request.log.disable_type.none'|trans }}</span>
+  <td class="text-sm">
+    <span>{{ ('admin.sms_defence.send_status.' ~ log.sendStatus) | trans }}</span>
+    {% if log.sendError %}
+      <div style="color: gray">{{ log.sendError }}</div>
     {% endif %}
   </td>
-  <td>
-    <span class="text-sm">{{ smsRequestLog.createdTime|date('Y-n-d H:i:s') }}</span>
+  <td class="text-sm">
+    {% if log.usedTime > 0 %}
+    <span>{{ log.usedTime|date('Y-n-d H:i:s') }}</span>
+    {% else %}
+      -
+    {% endif %}
   </td>
-  <td>
-    <a href="#modal" data-toggle="modal" data-url="{{ path('admin_v2_sms_request_log_detail', {id:smsRequestLog.id}) }}"
-       data-url="" class="btn btn-default btn-sm">{{ 'admin.user.btn.show_btn'|trans }}</a>
+  <td class="text-sm">
+    <div>{{ log.ip }}</div>
+    <div style="color: gray">{{ log.deviceId }}</div>
+  </td>
+  <td class="text-sm">
+    <div>{{ log.fingerprint }}</div>
+    <div style="color: gray">{{ log.behavior }}</div>
+    <div>{{ log.userAgent }}</div>
+  </td>
+  <td class="text-sm">
+
   </td>
 </tr>

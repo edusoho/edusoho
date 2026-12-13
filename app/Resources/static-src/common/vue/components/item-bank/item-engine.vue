@@ -1159,20 +1159,24 @@ export default {
       return this.section_responses[s].item_responses[i].question_responses[q]
         .attachments;
     },
+    getSectionReport(s) {
+      return (this.section_reports && this.section_reports[s]) || {};
+    },
+    getItemReport(s, i) {
+      const itemReports = this.getSectionReport(s).item_reports || [];
+      return itemReports[i] || {};
+    },
     getReportAnswer(s, i, q) {
       if (this.mode == "report" || this.mode == "review") {
-        try {
-          return this.section_reports[s].item_reports[i].question_reports[q];
-        } catch (e) {
-          console.log(e);
-        }
+        const questionReports = this.getItemReport(s, i).question_reports || [];
+        return questionReports[q] || {};
       } else {
         return {};
       }
     },
     getReportAnswerId(s, i, q) {
       if (this.mode == "report" || this.mode == "review") {
-        return this.section_reports[s].item_reports[i].question_reports[q].id;
+        return this.getReportAnswer(s, i, q).id || "";
       } else {
         return "";
       }
@@ -1194,9 +1198,9 @@ export default {
       }
     },
     getReviewMaterial(s, i) {
-      const essayData = this.section_reports[s].item_reports[
-        i
-      ].question_reports.map(item => {
+      const itemReports = this.getSectionReport(s).item_reports || [];
+      const itemReport = itemReports[i] || {};
+      const essayData = (itemReport.question_reports || []).map(item => {
         return item.status === "reviewing";
       });
       return essayData.indexOf(true) > -1 ? true : false;
@@ -1214,9 +1218,9 @@ export default {
       if (!this.isError) {
         return true;
       }
-      const errorData = this.section_reports[s].item_reports[
-        i
-      ].question_reports.map(question => {
+      const itemReports = this.getSectionReport(s).item_reports || [];
+      const itemReport = itemReports[i] || {};
+      const errorData = (itemReport.question_reports || []).map(question => {
         return question.status === "wrong" || question.status === "part_right";
       });
       return errorData.indexOf(true) > -1 ? true : false;
@@ -1234,8 +1238,9 @@ export default {
       if (!this.isError) {
         return true;
       }
-      const errorData = this.section_reports[s].item_reports.map(item => {
-        const status = item.question_reports.map(question => {
+      const itemReports = this.getSectionReport(s).item_reports || [];
+      const errorData = itemReports.map(item => {
+        const status = (item.question_reports || []).map(question => {
           return (
             question.status === "wrong" || question.status === "part_right"
           );
@@ -1246,8 +1251,9 @@ export default {
       return errorData.join(" ").indexOf(true) > -1 ? true : false;
     },
     getReviewTitle(s) {
-      const essayData = this.section_reports[s].item_reports.map(item => {
-        const status = item.question_reports.map(question => {
+      const itemReports = this.getSectionReport(s).item_reports || [];
+      const essayData = itemReports.map(item => {
+        const status = (item.question_reports || []).map(question => {
           return question.status === "reviewing";
         });
         const result = status.join(" ");
@@ -1314,10 +1320,7 @@ export default {
           question.answer_mode === "rich_text" && this.getErrorData(s, i, q)
         );
       } else {
-        return (
-          this.section_reports[s].item_reports[i].question_reports[q].status ===
-          "reviewing"
-        );
+        return this.getReportAnswer(s, i, q).status === "reviewing";
       }
     },
     goBack() {

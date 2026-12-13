@@ -6,8 +6,27 @@ const i18n = createI18n({
   globalInjection: true,
   messages: {
     zh_CN: {
+      modal: {
+        title: {
+          leaveTheCurrentPage: '确定要离开当前页面吗？',
+          cropPicture: '裁剪图片',
+          confirmDelete: '是否确认删除',
+        },
+        contractNumber: '合同编号',
+        contractSigning: '电子合同签署',
+        partyA: '甲方',
+        signingDate: '签约日期',
+        partyB: '乙方',
+        handSignature: '手写签名',
+        partyBName: '乙方姓名',
+        iDNumber: '身份证号',
+        contactInformation: '联系方式',
+        dataWillDisappear: '离开后已编辑的数据将消失...',
+        cannotBeRestored: '删除后无法恢复',
+      },
       btn: {
         save: '保存',
+        close: '关闭',
         reselect: '重新选择',
         cancel: '取消',
         saveTheImage: '保存图片',
@@ -142,8 +161,27 @@ const i18n = createI18n({
     },
 
     en: {
+      modal: {
+        title: {
+          leaveTheCurrentPage: 'Are you sure you want to leave the current page?',
+          cropPicture: 'Crop picture',
+          confirmDelete: 'Do you confirm to delete',
+        },
+        contractNumber: 'Contract number',
+        contractSigning: 'Contract signing',
+        partyA: 'Party A',
+        signingDate: 'Signing date',
+        partyB: 'Party B',
+        handSignature: 'Hand signature',
+        partyBName: 'Party B\'s name',
+        iDNumber: 'ID number',
+        contactInformation: 'Contact information',
+        dataWillDisappear: 'The edited data will disappear when you leave...',
+        cannotBeRestored: 'The deletion cannot be restored',
+      },
       btn: {
         save: 'Save',
+        close: 'Close',
         reselect: 'Reselect',
         cancel: 'Cancel',
         saveTheImage: 'Save the image',

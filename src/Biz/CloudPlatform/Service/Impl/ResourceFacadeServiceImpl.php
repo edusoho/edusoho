@@ -12,6 +12,8 @@ use Topxia\Service\Common\ServiceKernel;
 
 class ResourceFacadeServiceImpl extends BaseFacade implements ResourceFacadeService
 {
+    const REGISTRATION_ATTACHMENT_TARGET_TYPE = 'registration.record.temp';
+
     /**
      * @param $file
      * @param string $userAgent
@@ -50,21 +52,23 @@ class ResourceFacadeServiceImpl extends BaseFacade implements ResourceFacadeServ
 
         $client = DeviceToolkit::getClient($userAgent);
         $storageSetting = $this->getSettingService()->get('storage');
+        $isCloudVideoBrowserBlacklisted = 'video' == $file['type'] && 'cloud' == $file['storage'] && $this->isCloudVideoBrowserBlacklisted($userAgent, $client, $storageSetting);
+        $context['isCloudVideoBrowserBlacklisted'] = $isCloudVideoBrowserBlacklisted;
         if (in_array($client, ['ios', 'android']) || !empty($storageSetting['enable_hls_encryption_plus'])) {
             $payload['encrypt'] = 3;
         }
 
         //开启云视频防盗增强后，微信内置浏览器,企业微信、钉钉、飞书可以观看视频
-        if (false !== strpos($userAgent, 'MicroMessenger')) {
+        if (!$isCloudVideoBrowserBlacklisted && false !== strpos($userAgent, 'MicroMessenger')) {
             $payload['encrypt'] = 0;
         }
-        if (false !== strpos($userAgent, 'wxwork')) {
+        if (!$isCloudVideoBrowserBlacklisted && false !== strpos($userAgent, 'wxwork')) {
             $payload['encrypt'] = 0;
         }
-        if (false !== strpos($userAgent, 'DingTalk')) {
+        if (!$isCloudVideoBrowserBlacklisted && false !== strpos($userAgent, 'DingTalk')) {
             $payload['encrypt'] = 0;
         }
-        if (false !== strpos($userAgent, 'Feishu')) {
+        if (!$isCloudVideoBrowserBlacklisted && false !== strpos($userAgent, 'Feishu')) {
             $payload['encrypt'] = 0;
         }
 
@@ -72,13 +76,30 @@ class ResourceFacadeServiceImpl extends BaseFacade implements ResourceFacadeServ
         $payload['uid'] = (string) $user['id'] ?? '';
         $payload['uname'] = $user['nickname'] ?? '';
 
-        $context['token'] = 'cloud' == $file['storage'] ? $this->makePlayToken($file, 600, $payload) : '';
+        $context['token'] = 'cloud' == $file['storage'] && !$isCloudVideoBrowserBlacklisted ? $this->makePlayToken($file, 600, $payload) : '';
         $context['resNo'] = $file['globalId'];
 
         //转码状态
         $context['isFinishConvert'] = 'cloud' != $file['storage'] || !in_array($file['type'], ['ppt', 'document', 'video']) || 'success' == $file['convertStatus'];
 
         return $context;
+    }
+
+    protected function isCloudVideoBrowserBlacklisted($userAgent, $client, $storageSetting)
+    {
+        if (in_array($client, ['ios', 'android']) || empty($storageSetting['cloud_video_ua_blacklist_enabled']) || empty($storageSetting['cloud_video_ua_blacklist'])) {
+            return false;
+        }
+
+        $blacklist = is_array($storageSetting['cloud_video_ua_blacklist']) ? $storageSetting['cloud_video_ua_blacklist'] : preg_split('/\r\n|\r|\n/', $storageSetting['cloud_video_ua_blacklist']);
+        foreach ($blacklist as $keyword) {
+            $keyword = trim((string) $keyword);
+            if ('' !== $keyword && false !== stripos((string) $userAgent, $keyword)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected function prepareVideoContext($file, $context)
@@ -171,8 +192,8 @@ class ResourceFacadeServiceImpl extends BaseFacade implements ResourceFacadeServ
             'size' => $file['fileSize'],
         ];
 
-        if ('attachment' == $file['targetType']) {
-            $params['type'] = $file['targetType'];
+        if ('attachment' == $file['targetType'] || self::REGISTRATION_ATTACHMENT_TARGET_TYPE == $file['targetType']) {
+            $params['type'] = 'attachment';
         }
 
         if ('subtitle' == $file['targetType']) {
@@ -208,6 +229,10 @@ class ResourceFacadeServiceImpl extends BaseFacade implements ResourceFacadeServ
             }
         }
 
+        if (self::REGISTRATION_ATTACHMENT_TARGET_TYPE == $file['targetType']) {
+            $params['directives']['transcode'] = false;
+        }
+
         return $this->getResourceService()->startUpload($params);
     }
 
@@ -220,6 +245,11 @@ class ResourceFacadeServiceImpl extends BaseFacade implements ResourceFacadeServ
             'name' => $params['name'],
             'resumeNo' => $file['globalId'],
         ];
+
+        if (self::REGISTRATION_ATTACHMENT_TARGET_TYPE == $file['targetType']) {
+            $params['type'] = 'attachment';
+            $params['directives']['transcode'] = false;
+        }
 
         return $this->getResourceService()->startUpload($params);
     }

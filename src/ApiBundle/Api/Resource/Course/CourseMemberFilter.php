@@ -16,7 +16,7 @@ class CourseMemberFilter extends Filter
 
     protected $publicFields = [
         'user', 'levelId', 'learnedNum', 'noteNum', 'noteLastUpdateTime', 'isLearned', 'finishedTime', 'role', 'locked', 'createdTime', 'lastLearnTime', 'lastViewTime', 'access', 'learnedCompulsoryTaskNum', 'expire',
-        'isContractSigned', 'learningProgressPercent', 'joinedChannel', 'joinedChannelText', 'remark', 'aiTeacherEnabled', 'studyPlanGenerated', 'aiTeacherDomain', 'courseSetTitle', 'lastLearnTaskId',
+        'isContractSigned', 'learningProgressPercent', 'joinedChannel', 'joinedChannelText', 'remark', 'aiTeacherEnabled', 'studyPlanGenerated', 'aiTeacherDomain', 'courseSetTitle', 'lastLearnTaskId', 'assistantName', 'assistantAvatar', 'memberStatus', 'exitedAt',
     ];
 
     protected function simpleFields(&$data)

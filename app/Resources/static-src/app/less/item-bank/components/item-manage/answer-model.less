@@ -32,8 +32,9 @@
 
 .ibs-label {
   float: left;
-  width: 72px;
+  width: 120px;
   text-align: right;
+  white-space: nowrap;
   color: #333;
 }
 
@@ -172,7 +173,7 @@
 
 .ibs-content {
   position: relative;
-  margin-left: 70px;
+  margin-left: 128px;
 
   p {
     margin-bottom: 0;
@@ -580,6 +581,18 @@
 
 /* 响应式设计 */
 @media (max-width: 768px) {
+  .ibs-label {
+    float: none;
+    display: block;
+    width: auto;
+    margin-bottom: 4px;
+    text-align: left;
+  }
+
+  .ibs-content {
+    margin-left: 0;
+  }
+
   .ibs-formula-input {
     font-size: 16px; /* 移动端避免缩放 */
   }

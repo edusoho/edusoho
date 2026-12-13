@@ -21,6 +21,9 @@ class EsBar {
       placement: 'left',
       trigger: 'hover',
       html: true,
+      whiteList: $.extend(true, {}, $.fn.tooltip.Constructor.DEFAULTS.whiteList, {
+        span: ['title']
+      }),
       content: function() {
         return $($(this).data('contentElement')).html();
       }

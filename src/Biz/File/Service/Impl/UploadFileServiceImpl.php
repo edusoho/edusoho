@@ -293,6 +293,8 @@ class UploadFileServiceImpl extends BaseService implements UploadFileService
                     'targetType' => $params['targetType'],
                 ]);
 
+                $initParams['fileId'] = $file['id'];
+
                 return $initParams;
             }
         }
@@ -347,6 +349,8 @@ class UploadFileServiceImpl extends BaseService implements UploadFileService
                     'targetType' => $params['targetType'],
                 ]);
 
+                $initParams['fileId'] = $file['id'];
+
                 return $initParams;
             }
         }
@@ -359,6 +363,8 @@ class UploadFileServiceImpl extends BaseService implements UploadFileService
         if ('cloud' == $params['storage']) {
             $file = $this->getUploadFileInitDao()->update($file['id'], ['globalId' => $initParams['globalId']]);
         }
+
+        $initParams['fileId'] = $file['id'];
 
         $this->getLogger()->info("initUpload 上传文件： #{$file['id']}");
 
@@ -905,7 +911,7 @@ class UploadFileServiceImpl extends BaseService implements UploadFileService
         //1. 可能由于异常或脏数据、事务回滚导致资源不存在的情况，对edusoho来说，不应影响本地文件记录的删除
         //2. 云API没有针对上述错误提供错误码，因此根据返回的错误信息进行判断，以后应当优化
         if ((isset($result['success']) && $result['success'])
-          || (!empty($result['error']) && '资源不存在，或已删除！' == $result['error'])
+            || (!empty($result['error']) && '资源不存在，或已删除！' == $result['error'])
         ) {
             $result = $this->getUploadFileDao()->delete($id);
         }
@@ -1442,6 +1448,29 @@ class UploadFileServiceImpl extends BaseService implements UploadFileService
         $this->getUploadFileDao()->update(['ids' => $fileIds], ['categoryId' => $categoryId]);
     }
 
+    public function updateTagsByIds($fileIds, $tagIds)
+    {
+        if (empty($fileIds) || empty($tagIds)) {
+            return;
+        }
+
+        $tags = $this->getTagService()->findTagsByIds($tagIds);
+        $tagNames = ArrayToolkit::column($tags, 'name');
+        $tagNamesString = implode(',', $tagNames);
+
+        $this->getUploadFileTagService()->batchAdd($fileIds, $tagIds);
+
+        foreach ($fileIds as $fileId) {
+            $file = $this->getUploadFileDao()->get($fileId);
+            if (!empty($file['globalId'])) {
+                $cloudFields = [
+                    'tags' => $tagNamesString,
+                ];
+                $this->getFileImplementor('cloud')->updateFile($file['globalId'], $cloudFields);
+            }
+        }
+    }
+
     protected function updateTags($localFile, $fields)
     {
         if (!isset($fields['tags'])) {
@@ -1886,6 +1915,11 @@ class UploadFileServiceImpl extends BaseService implements UploadFileService
     protected function getUploadFileTagDao()
     {
         return $this->createDao('File:UploadFileTagDao');
+    }
+
+    protected function getUploadFileTagService()
+    {
+        return $this->createService('File:UploadFileTagService');
     }
 
     /**

@@ -40,6 +40,13 @@ class DefaultResourceAuthenticationProvider implements ResourceAuthenticationInt
             return;
         }
 
+        // 先区分未认证的 401，再检查已认证用户的角色权限（403）。
+        $token = $this->tokenStorage->getToken();
+
+        if (!$token instanceof TokenInterface || $token instanceof AnonymousToken) {
+            throw new UnauthorizedHttpException('Basic', 'Requires authentication', null, ErrorCode::UNAUTHORIZED);
+        }
+
         $accessAnnotation = $this->annotationReader->getMethodAnnotation(
             new \ReflectionMethod(get_class($resourceProxy->getResource()), $method),
             'ApiBundle\Api\Annotation\Access'
@@ -48,12 +55,6 @@ class DefaultResourceAuthenticationProvider implements ResourceAuthenticationInt
         $biz = $this->container->get('biz');
         if ($accessAnnotation && !$accessAnnotation->canAccess($biz['user'])) {
             throw UserException::PERMISSION_DENIED();
-        }
-
-        $token = $this->tokenStorage->getToken();
-
-        if (!$token instanceof TokenInterface || $token instanceof AnonymousToken) {
-            throw new UnauthorizedHttpException('Basic', 'Requires authentication', null, ErrorCode::UNAUTHORIZED);
         }
 
         $annotation = $this->annotationReader->getMethodAnnotation(

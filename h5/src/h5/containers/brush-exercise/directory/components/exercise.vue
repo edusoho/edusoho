@@ -1,8 +1,5 @@
 <template>
   <div class="brush-exercise-exercise">
-    <van-loading v-if="isLoading" vertical size="24" color="#1989fa"
-      >加载中...</van-loading
-    >
     <template v-if="exercise.length">
       <div v-for="(item, index) in newExercise" :key="item.id" :ref="'exercise_' + item.id">
         <exercise-section
@@ -14,17 +11,23 @@
         ></exercise-section>
       </div>
     </template>
-    <empty v-if="noData" text="暂无练习" class="empty__exam" />
+    <e-loading-state
+      v-if="displayState !== 'ready'"
+      layout="list"
+      :status="displayState"
+      :empty-text="$t('questionBank.noExercises')"
+      :error-text="$t('loading.readFailed')"
+    />
   </div>
 </template>
 
 <script>
-import empty from '&/components/e-empty/e-empty.vue';
+import ELoadingState from '&/components/e-loading-state/e-loading-state.vue';
 import exerciseSection from './exercise-section.vue';
 export default {
   components: {
     exerciseSection,
-    empty,
+    ELoadingState,
   },
   data() {
     return {
@@ -36,9 +39,9 @@ export default {
       type: Array,
       default: [],
     },
-    isLoading: {
-      type: Boolean,
-      default: true,
+    displayState: {
+      type: String,
+      default: 'pending',
     },
     moduleId: {
       type: String,
@@ -47,11 +50,6 @@ export default {
     exerciseId: {
       type: Number,
       default: -1,
-    },
-  },
-  computed: {
-    noData: function() {
-      return !this.isLoading && !this.exercise.length;
     },
   },
   created() {},

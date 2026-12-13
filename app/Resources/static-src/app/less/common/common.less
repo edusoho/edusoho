@@ -87,6 +87,37 @@ input[type="password"]::-ms-clear {
     min-height: 0 !important;
     margin: 0 !important;
   }
+  .ai-learning-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    .ai-learning-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      .search-form {
+        margin: 0;
+        @media (min-width: @screen-sm-min) {
+          display: flex;
+          align-items: center;
+          flex: 0 0 auto;
+        }
+        .searchCourseBtn {
+          position: static;
+          flex: 0 0 auto;
+        }
+      }
+      .live-course-btn {
+        padding-top: 5px;
+        padding-bottom: 5px;
+        line-height: 20px;
+        white-space: nowrap;
+      }
+    }
+  }
   .live-course-btn {
     padding: 6px 16px;
     color: @brand-primary !important;

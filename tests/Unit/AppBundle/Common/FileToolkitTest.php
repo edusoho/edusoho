@@ -3,10 +3,9 @@
 namespace AppBundle\Common\Tests;
 
 use AppBundle\Common\FileToolkit;
-use Biz\BaseTestCase;
 use Symfony\Component\HttpFoundation\File\File;
 
-class FileTookitTest extends BaseTestCase
+class FileTookitTest extends \PHPUnit_Framework_TestCase
 {
     public function testMungeFilename()
     {
@@ -52,6 +51,37 @@ class FileTookitTest extends BaseTestCase
         $file = new File(__DIR__.'/File/test.ico');
 
         $this->assertTrue(FileToolkit::isIcoFile($file));
+    }
+
+    public function testNormalizePublicFilePath()
+    {
+        $this->assertEquals('/files/system/a.png', FileToolkit::normalizePublicFilePath('https://sce2a3b1c3d27q-sb-qn.qiqiuyun.net/files/system/a.png'));
+        $this->assertEquals('/files/system/a.png?x=1', FileToolkit::normalizePublicFilePath('//sce2a3b1c3d27q-sb-qn.qiqiuyun.net/files/system/a.png?x=1'));
+        $this->assertEquals('/files/system/a.png', FileToolkit::normalizePublicFilePath('files/system/a.png'));
+        $this->assertEquals('/files/system/a.png', FileToolkit::normalizePublicFilePath('/files/system/a.png'));
+        $this->assertEquals('public://system/a.png', FileToolkit::normalizePublicFilePath('public://system/a.png'));
+        $this->assertEquals('https://external.example.com/a.png', FileToolkit::normalizePublicFilePath('https://external.example.com/a.png'));
+        $this->assertEquals('https://external.example.com/files/system/a.png', FileToolkit::normalizePublicFilePath('https://external.example.com/files/system/a.png'));
+        $this->assertEquals('', FileToolkit::normalizePublicFilePath(''));
+    }
+
+    public function testNormalizePublicFilePaths()
+    {
+        $data = [
+            'logo' => 'https://sce2a3b1c3d27q-sb-qn.qiqiuyun.net/files/system/logo.png',
+            'items' => [
+                [
+                    'picture' => '//sce2a3b1c3d27q-sb-qn.qiqiuyun.net/files/system/picture.png',
+                    'url' => 'https://external.example.com/link',
+                ],
+            ],
+        ];
+
+        $normalized = FileToolkit::normalizePublicFilePaths($data, ['logo', 'picture']);
+
+        $this->assertEquals('/files/system/logo.png', $normalized['logo']);
+        $this->assertEquals('/files/system/picture.png', $normalized['items'][0]['picture']);
+        $this->assertEquals('https://external.example.com/link', $normalized['items'][0]['url']);
     }
 
     public function testGetMimeTypeByExtension()

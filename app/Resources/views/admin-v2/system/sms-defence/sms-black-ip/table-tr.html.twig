@@ -9,6 +9,6 @@
     <span class="text-sm">{{ smsBlackIp.created_time|date('Y-n-d H:i:s') }}</span>
   </td>
   <td>
-    <button class="btn btn-default btn-sm unlockIp" data-url="{{ path('admin_v2_sms_black_ip_unlock', {id:smsBlackIp.id}) }}">{{ 'smd.defence.black.ip.unlock'|trans }}</button>
+    <button class="btn btn-default btn-sm unlockIp" data-url="{{ path('admin_v2_sms_black_ip_unlock', {id:smsBlackIp.id}) }}">{{ 'admin.sms_defence.ip_blacklist.action.remove'|trans }}</button>
   </td>
 </tr>

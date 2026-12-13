@@ -31,7 +31,7 @@ class DatabaseDataClearer
                 continue;
             }
 
-            $sql .= 'TRUNCATE '.$this->db->quoteIdentifier($tableName).';';
+            $sql .= sprintf('TRUNCATE %s;', $this->db->quoteIdentifier($tableName));
         }
 
         if (!empty($sql)) {

@@ -81,10 +81,13 @@ class ActivityLearnLogServiceImpl extends BaseService implements ActivityLearnLo
         return [$daysCount, $learnedTime, $learnedTimePerDay];
     }
 
-    public function deleteLearnLogsByActivityId($activityId)
+    public function deleteLearnLogsByActivityId($activityId, $forceAsync = false)
     {
         $count = $this->getActivityLearnLogDao()->count(['activityId' => $activityId]);
-        if ($count <= 1000) {
+        if (0 == $count) {
+            return;
+        }
+        if (!$forceAsync && $count <= 1000) {
             return $this->getActivityLearnLogDao()->deleteByActivityId($activityId);
         }
         $this->getSchedulerService()->register([

@@ -1,0 +1,54 @@
+{% extends 'bootstrap-modal-layout.html.twig' %}
+
+{% set modal_class = 'modal-lg' %}
+{% set params = {exerciseId: exercise.id, userId: user.id} %}
+
+{% block title %}
+  {{ user.nickname }} · {{ 'student.learning_status.history'|trans }}
+  {% if student.memberStatus == 'exited' %}
+    <span class="cd-tag cd-tag-red" title="{{ 'student.learning_status.exit_time'|trans }} {{ student.exitedAt ? student.exitedAt|date('Y-m-d H:i') : 'student.learning_status.unknown'|trans }}">{{ 'student.learning_status.exited'|trans }}</span>
+  {% endif %}
+{% endblock %}
+
+{% block body %}
+  <div class="js-exercise-learning-records">
+    <div class="btn-group mbm">
+      <a class="btn btn-default{% if type == 'chapter' %} active{% endif %}" href="#"
+         data-record-url="{{ path('item_bank_exercise_manage_students_learning_data', params|merge({type: 'chapter'})) }}">章节练习</a>
+      <a class="btn btn-default{% if type == 'assessment' %} active{% endif %}" href="#"
+         data-record-url="{{ path('item_bank_exercise_manage_students_learning_data', params|merge({type: 'assessment'})) }}">试卷练习</a>
+    </div>
+    <table class="table table-striped">
+      <thead><tr><th>开始时间</th><th>提交时间</th><th>答题状态</th><th>成绩</th></tr></thead>
+      <tbody>
+      {% set statuses = {doing: '答题中', paused: '已暂停', reviewing: '待批阅', finished: '已完成'} %}
+      {% for record in records %}
+        {% set answer = answerRecords[record.answerRecordId]|default({}) %}
+        {% set report = reports[answer.answer_report_id|default(0)]|default({}) %}
+        <tr>
+          <td>{{ record.createdTime ? record.createdTime|date('Y-m-d H:i:s') : '--' }}</td>
+          <td>{{ answer.end_time|default(0) ? answer.end_time|date('Y-m-d H:i:s') : '--' }}</td>
+          <td>{{ statuses[record.status]|default('--') }}</td>
+          <td>{{ record.status == 'finished' and report.score is defined ? report.score : '--' }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="empty">{{ 'site.datagrid.empty'|trans }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if prevOffset is not null %}
+      <a class="btn btn-default" href="#"
+         data-record-url="{{ path('item_bank_exercise_manage_students_learning_data', params|merge({type: type, offset: prevOffset})) }}">上一页</a>
+    {% endif %}
+    {% if nextOffset is not null %}
+      <a class="btn btn-default" href="#"
+         data-record-url="{{ path('item_bank_exercise_manage_students_learning_data', params|merge({type: type, offset: nextOffset})) }}">下一页</a>
+    {% endif %}
+  </div>
+  <script>
+    $('.js-exercise-learning-records').on('click', 'a[data-record-url]', function (event) {
+      event.preventDefault();
+      $('#modal').load($(this).attr('data-record-url'));
+    });
+  </script>
+{% endblock %}

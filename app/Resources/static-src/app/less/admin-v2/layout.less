@@ -1,3 +1,26 @@
+@media (min-width: 768px) {
+  .admin-layout-container .cd-fixed-top.lms-admin-header {
+    display: flex;
+    align-items: center;
+    .ct-top-logo { flex: 0 0 auto; position: static; }
+    .ct-layout-navbar {
+      position: static;
+      flex: 1 1 0;
+      min-width: 0;
+      width: auto;
+      overflow-x: auto !important;
+      overflow-y: hidden !important;
+      .ct-layout-navbar_ul { display: flex; flex-wrap: nowrap; width: max-content; }
+      .ct-layout-navbar_ul > li { flex: 0 0 auto; white-space: nowrap; }
+      .ct-layout-navbar_ul > li > a { height: auto; }
+    }
+    .ct-layout-person { position: static; flex: 0 0 auto; order: 4; }
+    .change-version-btn { flex: 0 0 auto; order: 3; white-space: nowrap; }
+    .lms-console-entry-wrap { flex: 0 0 auto; order: 2; margin: 0 12px !important; }
+    .lms-console-entry { white-space: nowrap; }
+  }
+}
+
 body {
   line-height: 1.42857143;
   color: #333;
@@ -575,6 +598,3 @@ input[type="password"]::-ms-clear {
     border: 1px solid #ccc;
   }
 }
-
-
-

@@ -437,6 +437,7 @@ class UserSettingController extends BaseController
             'ip_temporary_lock_allowed_times' => 20,
             'temporary_lock_minutes' => 20,
             'login_captcha_enable' => 0,
+            'forbid_foreign_ip_login' => 1,
         ];
 
         foreach ($clients as $type => $client) {

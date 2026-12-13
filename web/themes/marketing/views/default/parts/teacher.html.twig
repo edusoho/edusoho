@@ -1,0 +1,93 @@
+{#<div>{{ dump(config.content) }}</div>#}
+<div class="mt-content-container" id="teacher-{{ index }}-role-container" data-index="{{ index }}" data-teacher-count="{{ config.content|length }}">
+  <div class="mt-content-container__header">
+    <div class="mt-name-teacher">{{ config.name }}</div>
+    <a class="mt-more-teacher" href="{{ path('teacher') }}" target="_blank">
+      <div>更多</div>
+      <img class="mt-more-teacher__white-icon" src="{{ asset('themes/marketing/static-src/img/teacher-white-more-icon.svg') }}" alt="">
+      <img class="mt-more-teacher__gray-icon" src="{{ asset('themes/marketing/static-src/img/teacher-gray-more-icon.svg') }}" alt="">
+    </a>
+  </div>
+  <div class="mt-content-container__teacher-body">
+    <img class="mt-content-container__teacher-body--bg" src="{{ asset('themes/marketing/static-src/img/teacher-bg-decorate.png') }}" alt="">
+    <div class="{% if config.content|length > 0 %}mt-content-container__teacher-body--content{% else %}mt-content-container__teacher-body--content-empty{% endif %}">
+      {% if config.content|length > 0 %}
+        {% for info in config.content %}
+          <a class="mt-avatar js-teacher-avatar" {% if info.userId != '' %}href="/user/{{info.userId}}"{% endif %} target="_blank">
+            {% if info.avatar == '' %}
+              <img src="{{ asset('themes/marketing/static-src/img/teacher-defual-avatar.png') }}" alt=""/>
+            {% else %}
+              <img src="{{ info.avatar }}" alt=""/>
+            {% endif %}
+          </a>
+        {% endfor %}
+        <div class="mt-info">
+          <div class="mt-info__description">
+            {% for info in config.content %}
+              <div class="mt-info__description--name-title js-teacher-name">
+                <a class="mt-name" {% if info.userId != '' %}href="/user/{{info.userId}}"{% endif %} target="_blank">{{ info.userName == '' ? '姓名' : info.userName }}</a>
+                <div class="mt-title">
+                  <img class="mt-title__icon" src="{{ asset('themes/marketing/static-src/img/teacher-title-icon.png') }}" alt=""/>
+                  <div class="mt-title__text">{{ info.title == '' ? '头衔' : info.title }}</div>
+                </div>
+              </div>
+            {% endfor %}
+            {% for info in config.content %}
+              <div class="mt-info__description--introduce js-teacher-introduce">{{ info.introduce == '' ? '自我介绍' : info.introduce }}</div>
+            {% endfor %}
+          </div>
+          <div class="mt-info__avatar-container">
+            <div class="mt-info__avatar-container--nav-btn js-prev-btn" data-index="{{ index }}">
+              <img src="{{ asset('themes/marketing/static-src/img/teacher-left-white-arrow.svg') }}" alt=""/>
+            </div>
+            {% for info in config.content %}
+              <div class="mt-info__avatar-container--avatar-item js-teacher-indicator" data-index="{{ index }}" data-teacher-index="{{ loop.index0 }}">
+                {% if info.avatar == '' %}
+                  <img class="mt-indicator" src="{{ asset('themes/marketing/static-src/img/teacher-defual-avatar.png') }}" alt=""/>
+                {% else %}
+                  <img class="mt-indicator" src="{{ info.avatar }}" alt=""/>
+                {% endif %}
+              </div>
+            {% endfor %}
+            <div class="mt-info__avatar-container--nav-btn js-next-btn" data-index="{{ index }}">
+              <img src="{{ asset('themes/marketing/static-src/img/teacher-right-white-arrow.svg') }}" alt=""/>
+            </div>
+          </div>
+        </div>
+      {% else %}
+        <div class="mt-tip">
+          <img class="mt-tip__img" src="{{ asset('themes/marketing/static-src/img/data-empty.png') }}" alt="">
+          <div class="mt-tip__text">暂无数据</div>
+        </div>
+      {% endif %}
+    </div>
+    <div class="{% if config.content|length > 0 %}mt-content-container__teacher-body--h5-content{% else %}mt-content-container__teacher-body--h5-content-empty{% endif %}">
+      {% if config.content|length > 0 %}
+        {% for info in config.content %}
+          <div class="mt-item">
+            <img class="mt-item__bg" src="{{ asset('themes/marketing/static-src/img/teacher-h5-bg-decorate.png') }}" alt="">
+            <a {% if info.userId != '' %}href="/user/{{info.userId}}"{% endif %} target="_blank">
+              {% if info.avatar == '' %}
+                <img class="mt-item__avatar" src="{{ asset('themes/marketing/static-src/img/teacher-defual-avatar.png') }}" alt=""/>
+              {% else %}
+                <img class="mt-item__avatar" src="{{ info.avatar }}" alt=""/>
+              {% endif %}
+            </a>
+            <div class="mt-item__info">
+              <a class="mt-item__info--name" {% if info.userId != '' %}href="/user/{{info.userId}}"{% endif %} target="_blank">{{ info.userName == '' ? '姓名' : info.userName }}</a>
+              <div class="mt-item__info--title">
+                <img class="mt-icon" src="{{ asset('themes/marketing/static-src/img/teacher-title-icon.png') }}" alt=""/>
+                <div class="mt-text">{{ info.title == '' ? '头衔' : info.title }}</div>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="mt-tip">
+          <img class="mt-tip__img" src="{{ asset('themes/marketing/static-src/img/data-empty.png') }}" alt="">
+          <div class="mt-tip__text">暂无数据</div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>

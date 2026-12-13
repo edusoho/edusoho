@@ -47,6 +47,14 @@ interface ClassroomService
 
     public function updateClassroomInfo($id, $fields);
 
+    /**
+     * Validate and normalize teacher IDs from the classroom's course teachers.
+     * New classrooms may only have an empty teacher list.
+     *
+     * @return int[]
+     */
+    public function validateTeacherIds($teacherIds, $classroomId = null);
+
     public function batchUpdateOrg($classroomIds, $orgCode);
 
     public function waveClassroom($id, $field, $diff);

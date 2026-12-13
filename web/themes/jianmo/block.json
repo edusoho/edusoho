@@ -102,7 +102,7 @@
         "templateName": "@theme/jianmo/block/middle_banner.template.html.twig",
         "items": {
             "icon1":
-            {   
+            {
                 "title": "中部图标１",
                 "desc": "建议图片尺寸为130×130px",
                 "count": 1,
@@ -139,7 +139,7 @@
                 ]
             },
             "icon2":
-            {   
+            {
                 "title": "中部图标２",
                 "desc": "建议图片尺寸为130×130px",
                 "count": 1,
@@ -176,7 +176,7 @@
                 ]
             },
             "icon3":
-            {   
+            {
                 "title": "中部图标３",
                 "desc": "建议图片尺寸为130×130px",
                 "count": 1,
@@ -244,7 +244,7 @@
                         "value": "#e2133a"
                     }
                 ]
-            }                                                                                                                       
+            }
         }
     },
     "jianmo:bottom_info":
@@ -459,7 +459,7 @@
                     {
                         "src": "\/assets\/img\/default\/weixin.png",
                         "alt": "微信公众号"
-                    } 
+                    }
                 ]
             },
             "apple": {
@@ -471,7 +471,7 @@
                     {
                         "src": "\/assets\/img\/default\/apple.png",
                         "alt": "网校的iOS版APP"
-                    } 
+                    }
                 ]
             },
             "android": {

@@ -102,13 +102,7 @@
 				<div class="col-md-6 controls">
 
 					<div class="radios">
-						{% if event %}
-							{{ radios('allowSkip', {'1':'admin_v2.information_collect.edit.form_items.skip.allow'|trans}, event.allowSkip) }}
-							{{ radios('allowSkip', { '0':'admin_v2.information_collect.edit.form_items.skip.not_allow'|trans}, event.allowSkip, (event.action == 'buy_after' ? 'disabled' : null)) }}
-						{% else %}
-							{{ radios('allowSkip', {'1':'admin_v2.information_collect.edit.form_items.skip.allow'|trans, '0':'admin_v2.information_collect.edit.form_items.skip.not_allow'|trans}, -1) }}
-						{% endif %}
-						<div class="help-block allow-skip-help-block {% if not event or event.action|default(null) != 'buy_after' %}hidden{% endif %}">{{ 'admin_v2.information_collect.edit.form_items.allow_skip.tips'|trans }}</div>
+						{{ radios('allowSkip', {'1':'admin_v2.information_collect.edit.form_items.skip.allow'|trans, '0':'admin_v2.information_collect.edit.form_items.skip.not_allow'|trans}, event.allowSkip|default(-1)) }}
 					</div>
 				</div>
 			</div>

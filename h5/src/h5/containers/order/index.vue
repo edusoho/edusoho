@@ -1,7 +1,15 @@
 <template>
   <div class="order">
+    <e-loading v-if="isLoading" transparent />
     <div class="goods-info">
-      <e-loading v-if="isLoading" />
+      <e-loading-state
+        v-if="orderReadStates.confirmation !== 'ready'"
+        class="order-read-feedback"
+        :status="orderReadStates.confirmation"
+        :label="$t('checkoutLoading.readingOrder')"
+        :empty-text="$t('loading.readFailed')"
+        :error-text="$t('loading.readFailed')"
+      />
       <!-- 商品缩略图 -->
       <e-course
         v-if="Object.keys(course).length > 0"
@@ -16,7 +24,7 @@
         <div class="coupon-column" @click="showList = true">
           <span>{{ $t('order.coupon') }}</span>
           <span :class="['red', itemData ? 'coupon-money' : '']"
-            >{{ couponShow
+            >{{ orderReadStates.confirmation === 'ready' ? couponShow : ''
             }}<span v-if="itemData" class="coupon-type">{{
               itemData.type | couponType
             }}</span>
@@ -70,7 +78,15 @@
               :show-selecet="true"
               @chooseItem="chooseItem"
             />
-            <div v-show="!course.availableCoupons.length" class="coupon-empty">
+            <e-loading-state
+              v-if="orderReadStates.confirmation !== 'ready'"
+              :status="orderReadStates.confirmation"
+              :rows="1"
+              :label="$t('checkoutLoading.readingOrder')"
+              :empty-text="$t('loading.readFailed')"
+              :error-text="$t('loading.readFailed')"
+            />
+            <div v-show="orderReadStates.confirmation === 'ready' && !course.availableCoupons.length" class="coupon-empty">
               <img class="empty-img" src="static/images/coupon_empty.png" />
               <div class="empty-text">{{ $t('order.noCoupons') }}</div>
             </div>
@@ -91,9 +107,14 @@
             <van-icon name="arrow" />
           </div>
         </div>
-        <div v-if="bindItemBankList.length === 0">
-          <div class="goods-info__title" style="color: #919399; font-weight: 400;">暂无题库</div>
-        </div>
+        <e-loading-state
+          v-if="orderReadStates.boundBank !== 'ready'"
+          :status="orderReadStates.boundBank"
+          :rows="1"
+          :label="$t('checkoutLoading.readingGifts')"
+          :empty-text="$t('checkoutLoading.noGiftBanks')"
+          :error-text="$t('loading.readFailed')"
+        />
         <div v-else class="space-y-12">
           <order-item-bank :item="bindItemBankList[0]"/>
           <order-item-bank v-if="bindItemBankList.length > 1" :item="bindItemBankList[1]"/>
@@ -149,12 +170,19 @@
     </van-popup>
 
     <div class="payPage">
-      <e-loading v-if="isLoading" />
       <div class="payPage__order">
         <div class="order__head">
           {{ $t('order.paymentWay') }}
         </div>
         <div class="order__infomation">
+          <e-loading-state
+            v-if="orderReadStates.paymentSettings === 'pending' || orderReadStates.paymentSettings === 'error'"
+            class="order-read-feedback"
+            :status="orderReadStates.paymentSettings"
+            :rows="1"
+            :label="$t('checkoutLoading.readingPayment')"
+            :error-text="$t('loading.readFailed')"
+          />
           <!-- <div class="title">{{ detail.title }}</div>
           <div class="sum">
             <span>待支付</span>
@@ -162,7 +190,7 @@
           </div> -->
           <div class="payWay">
             <div
-              v-show="paySettings.alipayEnabled && !inWechat"
+              v-show="paySettings.alipayEnabled"
               :class="[
                 'payWay__item',
                 { 'payWay__item--selected': payWay === 'Alipay_LegacyH5' },
@@ -193,6 +221,14 @@
             </div>
           </div>
         </div>
+        <e-loading-state
+          v-if="orderReadStates.agreement === 'pending' || orderReadStates.agreement === 'error'"
+          class="order-read-feedback"
+          :status="orderReadStates.agreement"
+          :rows="1"
+          :label="$t('checkoutLoading.readingAgreement')"
+          :error-text="$t('loading.readFailed')"
+        />
         <div class="order__agreement" v-if="purchaseAgreement.enabled == 1">
           <van-checkbox
             :value="isAgree"
@@ -206,14 +242,17 @@
       </div>
     </div>
     <div class="order-footer">
+      <p v-if="paymentFeedbackText || creatingOrder" class="order-footer__status" role="status">
+        {{ paymentFeedbackText || $t('checkoutLoading.submittingOrder') }}
+      </p>
       <div class="order-footer__text">
-        <div>
+        <div v-show="orderReadStates.confirmation === 'ready'">
           {{ $t('order.pay') }}：<span class="price">{{ total }}</span>
         </div>
         <div v-show="itemData" class="discount">{{ $t('order.discounted') }}{{ couponMoney }}</div>
       </div>
       <div
-        :class="['order-footer__btn', { disabled: !validPayWay }]"
+        :class="['order-footer__btn', { disabled: !validPayWay || creatingOrder }]"
         @click="shouldCollectUserInfo"
       >
         {{ $t('order.pay2') }}
@@ -255,21 +294,31 @@ import { mapState } from 'vuex';
 import coupon from '&/components/e-coupon/e-coupon.vue';
 import eCourse from '&/components/e-course/e-course.vue';
 import Api from '@/api';
+import { startWechatAlipayPayment } from '@/utils/wechat-alipay-payment';
 import { Toast } from 'vant';
 import collectUserInfoMixins from '@/mixins/collectUserInfo/index.js';
+import checkoutFeedback from '@/mixins/checkoutFeedback';
 import infoCollection from '@/components/info-collection.vue';
 import _ from 'lodash';
 import OrderItemBank from '@/components/item-bank/order-item-bank.vue';
+import ELoadingState from '&/components/e-loading-state/e-loading-state.vue';
 export default {
   components: {
+    ELoadingState,
     OrderItemBank,
     eCourse,
     coupon,
     infoCollection,
   },
-  mixins: [collectUserInfoMixins],
+  mixins: [collectUserInfoMixins, checkoutFeedback],
   data() {
     return {
+      orderReadStates: {
+        confirmation: 'pending',
+        paymentSettings: 'pending',
+        agreement: 'pending',
+        boundBank: 'pending',
+      },
       course: {
         availableCoupons: [],
         courseSet: {
@@ -292,6 +341,7 @@ export default {
       selected: true,
       paySettings: {},
       inWechat: this.isWeixinBrowser(),
+      creatingOrder: false,
       timeoutId: -1,
       isShowForm: false,
       hasCollectUserInfo: false,
@@ -374,12 +424,9 @@ export default {
       if (this.needCollectUserInfo && !this.isRequserInfoCollectForm) {
         return false;
       }
-      return (
-        this.paySettings.wxpayEnabled ||
-        (this.paySettings.alipayEnabled &&
-          !this.inWechat &&
-          this.userInfoCollect)
-      );
+      return this.payWay === 'Alipay_LegacyH5'
+        ? this.paySettings.alipayEnabled
+        : this.payWay === 'WechatPay_H5' && this.paySettings.wxpayEnabled;
     },
     IsCollectUserInfoType() {
       return ['course', 'classroom', 'vip'].includes(this.targetType) ;
@@ -515,6 +562,7 @@ export default {
     },
     // 获取确认订单信息
     confirmOrder() {
+      this.orderReadStates.confirmation = 'pending';
       const data = {
         targetType: this.targetType,
         targetId: this.targetId,
@@ -532,11 +580,13 @@ export default {
             const coupons = res.availableCoupons;
             this.itemData = coupons.length > 0 ? coupons[0] : null;
           }
+          this.orderReadStates.confirmation = Object.keys(res).length ? 'ready' : 'empty';
           if (this.IsCollectUserInfoType) {
             this.getInfoCollection();
           }
         })
         .catch(err => {
+          this.orderReadStates.confirmation = 'error';
           this.$toast(err.message);
           setTimeout(() => {
             // 购买后返回会造成重复下单报错
@@ -578,14 +628,20 @@ export default {
     },
     // 获取支付方式
     async getSettings() {
-      this.paySettings = await Api.getSettings({
-        query: {
-          type: 'payment',
-        },
-      }).catch(err => {
+      this.orderReadStates.paymentSettings = 'pending';
+      try {
+        this.paySettings = await Api.getSettings({
+          query: {
+            type: 'payment',
+          },
+        });
+      } catch (err) {
+        this.orderReadStates.paymentSettings = 'error';
         Toast.fail(err.message);
-      });
-      if (this.paySettings.alipayEnabled && !this.inWechat) {
+        return;
+      }
+      this.orderReadStates.paymentSettings = this.paySettings.alipayEnabled || this.paySettings.wxpayEnabled ? 'ready' : 'empty';
+      if (this.paySettings.alipayEnabled && (!this.inWechat || !this.paySettings.wxpayEnabled)) {
         this.payWay = 'Alipay_LegacyH5';
       } else if (this.paySettings.wxpayEnabled) {
         this.payWay = 'WechatPay_H5';
@@ -593,6 +649,8 @@ export default {
     },
     // 创建订单
     createOrder(payment) {
+      if (this.creatingOrder) return;
+      this.creatingOrder = true;
       const that = this;
       Api.createOrder({
         data: {
@@ -608,16 +666,20 @@ export default {
       })
         .then(res => {
           if (payment == 'free') {
-            that.routerChange();
-          } else if (payment == 'pay') {
+            return that.routerChange();
+          }
+          if (payment == 'pay') {
             // 塞入付费信息
             this.detail = Object.assign({}, res);
             // 去付钱
-            that.handlePay();
+            return that.handlePay();
           }
         })
         .catch(err => {
           Toast.fail(err.message);
+        })
+        .finally(() => {
+          this.creatingOrder = false;
         });
     },
     // 判断是否是微信浏览器
@@ -626,6 +688,7 @@ export default {
     },
     // 轮询问检测微信外支付是否支付成功
     getTradeInfo(tradeSn) {
+      this.paymentFeedbackStage = 'processing';
       return Api.getTrade({
         query: {
           tradesSn: tradeSn,
@@ -642,6 +705,7 @@ export default {
             //   });
             //   return;
             // }
+            this.paymentFeedbackStage = 'returning';
             window.location.href = res.paidSuccessUrlH5;
             return;
           }
@@ -650,6 +714,7 @@ export default {
           }, 2000);
         })
         .catch(err => {
+          this.paymentFeedbackStage = null;
           Toast.fail(err.message);
         });
     },
@@ -657,8 +722,21 @@ export default {
     handlePay() {
       if (!this.validPayWay) return;
 
+      this.paymentFeedbackStage = 'preparing';
+      if (this.inWechat && this.payWay === 'Alipay_LegacyH5') {
+        return startWechatAlipayPayment(this.detail.sn).catch(error => {
+          this.paymentFeedbackStage = 'returning';
+          Toast.fail(error.message);
+          return this.$router.replace({
+            name: 'pay',
+            query: { sn: this.detail.sn, targetType: this.targetType, targetId: this.targetId },
+          });
+        });
+      }
+
       const isWxPay = this.payWay === 'WechatPay_H5' && this.inWechat;
       if (isWxPay) {
+        this.paymentFeedbackStage = 'returning';
         window.location.href =
           `${window.location.origin}/pay/center/wxpay_h5?pay_amount=` +
           `${this.detail.pay_amount}&title=${this.detail.title}&sn=${this.detail.sn}&targetType=${this.targetType}&targetId=${this.targetId}&payWay=${this.payWay}`;
@@ -682,25 +760,33 @@ export default {
         .then(res => {
           if (this.payWay === 'WechatPay_H5') {
             this.getTradeInfo(res.tradeSn).then(() => {
+              this.paymentFeedbackStage = 'returning';
               window.location.href = res.mwebUrl;
             });
             return;
           }
+          this.paymentFeedbackStage = 'returning';
           window.location.href = res.payUrl;
         })
         .catch(err => {
+          this.paymentFeedbackStage = null;
           Toast.fail(err.message);
         });
     },
 
     fetchPurchaseAgreement() {
+      this.orderReadStates.agreement = 'pending';
       Api.getPurchaseAgreement().then(res => {
         this.purchaseAgreement = res;
+        this.orderReadStates.agreement = res.enabled == 1 ? 'ready' : 'empty';
         if (res.open == 1) {
           this.showPurchaseAgreement = true;
           this.initAgreeContinueDisabled();
         }
         this.agreementDisabled = false;
+      }).catch(err => {
+        this.orderReadStates.agreement = 'error';
+        throw err;
       });
     },
 
@@ -757,18 +843,29 @@ export default {
     },
 
     async getBindItemBank() {
-      this.bindItemBankList = await Api.getBindItemBank({
-        params: {
-          bindType: this.targetType,
-          bindId: this.targetId,
-        }
-      })
+      this.orderReadStates.boundBank = 'pending';
+      try {
+        this.bindItemBankList = await Api.getBindItemBank({
+          params: {
+            bindType: this.targetType,
+            bindId: this.targetId,
+          }
+        });
+        this.orderReadStates.boundBank = this.bindItemBankList.length ? 'ready' : 'empty';
+      } catch (err) {
+        this.orderReadStates.boundBank = 'error';
+        throw err;
+      }
     }
   },
 };
 </script>
 
 <style lang="scss" scoped>
+.order-read-feedback {
+  padding: 12px 16px;
+}
+
 
 .purchase-agreement {
   top: 50%;

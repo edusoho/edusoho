@@ -8,6 +8,7 @@ use AppBundle\Common\Paginator;
 use Biz\Classroom\Service\ClassroomService;
 use Biz\Common\CommonException;
 use Biz\Course\Service\CourseService;
+use Biz\InfoSecurity\Service\MobileMaskService;
 use Biz\MemberOperation\Service\MemberOperationService;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -152,12 +153,18 @@ class MemberOperationRecordController extends BaseController
         $orders = ArrayToolkit::index($orders, 'id');
 
         $str = '学员名称,手机号,邮箱,退出日期,退出类型,退出原因,是否退款';
+        $mobileMaskService = $this->getMobileMaskService();
+        $canViewMobile = $mobileMaskService->canViewMobile();
 
         $exitRecords = [];
         foreach ($records as $record) {
+            $mobile = $profiles[$record['user_id']]['mobile'];
+            if (!$canViewMobile && !empty($mobile)) {
+                $mobile = $mobileMaskService->maskMobile($mobile);
+            }
             $member = '';
             $member .= is_numeric($users[$record['user_id']]['nickname']) ? $users[$record['user_id']]['nickname']."\t".',' : $users[$record['user_id']]['nickname'].',';
-            $member .= $profiles[$record['user_id']]['mobile'] ? $profiles[$record['user_id']]['mobile'].',' : '-'.',';
+            $member .= $mobile ? $mobile.',' : '-'.',';
             $member .= $users[$record['user_id']]['email'].',';
             $member .= date('Y-n-d H:i:s', $record['operate_time']).',';
             $reasonType = $this->getReasonType($record['reason_type']);
@@ -254,5 +261,13 @@ class MemberOperationRecordController extends BaseController
     protected function getOrderService()
     {
         return $this->createService('Order:OrderService');
+    }
+
+    /**
+     * @return MobileMaskService
+     */
+    protected function getMobileMaskService()
+    {
+        return $this->createService('InfoSecurity:MobileMaskService');
     }
 }

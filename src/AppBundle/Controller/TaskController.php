@@ -69,6 +69,19 @@ class TaskController extends BaseController
             }
         }
         $member = $this->getCourseMemberService()->getCourseMember($courseId, $user['id']);
+        if (!empty($member) && 'student' === $member['role'] && !$preview) {
+            $event = $this->getInformationCollectEventService()->getEventByActionAndLocation('buy_after', [
+                'targetType' => 'course',
+                'targetId' => $course['courseSetId'],
+            ]);
+            if (!empty($event) && 'open' === $event['status'] && empty($event['allowSkip'])
+                && !$this->getInformationCollectResultService()->isSubmited($user->getId(), $event['id'])) {
+                return $this->redirect($this->generateUrl('information_collect_event', [
+                    'eventId' => $event['id'],
+                    'goto' => $this->generateUrl('course_task_show', ['courseId' => $courseId, 'id' => $id]),
+                ]));
+            }
+        }
         if ('classroom' === $member['joinedType'] && !empty($member['classroomId'])) {
             $classroomMember = $this->getClassroomService()->getClassroomMember($member['classroomId'], $member['userId']);
             $classroom = $this->getClassroomService()->getClassroom($member['classroomId']);
@@ -237,8 +250,8 @@ class TaskController extends BaseController
             return $this->render('task/preview-notice-modal.html.twig', ['course' => $course]);
         }
 
-        //课程关闭
-        if (!empty($courseSet['status']) && 'published' != $courseSet['status']) {
+        //课程关闭(发布/已下架的课程不阻止预览, 仅关闭的课程阻止预览)
+        if (!empty($courseSet['status']) && 'closed' == $courseSet['status']) {
             return $this->render('task/preview-notice-modal.html.twig', ['courseSet' => $courseSet]);
         }
 
@@ -806,5 +819,15 @@ class TaskController extends BaseController
     private function getContractService()
     {
         return $this->createService('Contract:ContractService');
+    }
+
+    protected function getInformationCollectEventService()
+    {
+        return $this->createService('InformationCollect:EventService');
+    }
+
+    protected function getInformationCollectResultService()
+    {
+        return $this->createService('InformationCollect:ResultService');
     }
 }

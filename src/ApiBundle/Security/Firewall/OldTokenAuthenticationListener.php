@@ -25,6 +25,7 @@ class OldTokenAuthenticationListener extends BaseAuthenticationListener
         if (null === $rawToken = $this->getUserService()->getToken('mobile_login', $tokenInHeader)) {
             throw UserException::NOTFOUND_TOKEN();
         }
+        $this->checkAppVersionLimit($request, $rawToken);
 
         $token = $this->createTokenFromRequest($request, $rawToken['userId'], $rawToken['token']);
 

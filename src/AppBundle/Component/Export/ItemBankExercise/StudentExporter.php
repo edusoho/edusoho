@@ -27,6 +27,11 @@ class StudentExporter extends Exporter
 
     public function getCount()
     {
+        if (isset($this->conditions['memberStatus'])) {
+            return $this->getBiz()->dao('ItemBankExercise:StudentLearningDataDao')
+                ->countStudents($this->parameter['exerciseId'], $this->conditions);
+        }
+
         return $this->getExerciseMemberService()->count($this->conditions);
     }
 
@@ -56,6 +61,10 @@ class StudentExporter extends Exporter
             'student.profile.weibo',
         ];
 
+        if (isset($this->conditions['memberStatus'])) {
+            $fields[] = 'student.learning_status';
+        }
+
         return array_merge($fields, $userFieldsTitle);
     }
 
@@ -68,12 +77,10 @@ class StudentExporter extends Exporter
             'secret' => $translator->trans('user.fields.gender.secret'),
         ];
 
-        $exerciseMembers = $this->getExerciseMemberService()->search(
-            $this->conditions,
-            ['createdTime' => 'DESC'],
-            $start,
-            $limit
-        );
+        $orderBy = ['createdTime' => 'DESC'];
+        $exerciseMembers = isset($this->conditions['memberStatus'])
+            ? $this->getBiz()->dao('ItemBankExercise:StudentLearningDataDao')->searchStudents($this->parameter['exerciseId'], $this->conditions, $orderBy, $start, $limit)
+            : $this->getExerciseMemberService()->search($this->conditions, $orderBy, $start, $limit);
 
         $studentUserIds = ArrayToolkit::column($exerciseMembers, 'userId');
         $users = $this->getUserService()->findUsersByIds($studentUserIds);
@@ -94,12 +101,14 @@ class StudentExporter extends Exporter
             $member[] = $user['email'];
             $member[] = empty($user['mobile']) ? (empty($userProfile['mobile']) ? '-' : $userProfile['mobile']) : $user['mobile'];
             $member[] = $this->convertJoinedChannel($exerciseMember);
-            $member[] = date('Y-n-d H:i:s', $exerciseMember['createdTime']);
-            $member[] = 0 == $exerciseMember['deadline'] ? '长期有效' : date('Y-n-d H:i:s', $exerciseMember['deadline']);
-            $member[] = date('Y-n-d H:i:s', $exerciseMember['createdTime']);
-            $member[] = $exerciseMember['doneQuestionNum'];
-            $member[] = $exerciseMember['completionRate'].'%';
-            $member[] = $exerciseMember['masteryRate'].'%';
+            $member[] = $exerciseMember['createdTime'] ? date('Y-n-d H:i:s', $exerciseMember['createdTime']) : $translator->trans('student.learning_status.unknown');
+            $member[] = null === $exerciseMember['deadline']
+                ? $translator->trans('student.learning_status.unknown')
+                : (0 == $exerciseMember['deadline'] ? '长期有效' : date('Y-n-d H:i:s', $exerciseMember['deadline']));
+            $member[] = $exerciseMember['createdTime'] ? date('Y-n-d H:i:s', $exerciseMember['createdTime']) : $translator->trans('student.learning_status.unknown');
+            $member[] = $exerciseMember['doneQuestionNum'] ?? $translator->trans('student.learning_status.unknown');
+            $member[] = isset($exerciseMember['completionRate']) ? $exerciseMember['completionRate'].'%' : $translator->trans('student.learning_status.unknown');
+            $member[] = isset($exerciseMember['masteryRate']) ? $exerciseMember['masteryRate'].'%' : $translator->trans('student.learning_status.unknown');
             $member[] = $profile['truename'] ? $profile['truename'] : '-';
             $member[] = $gender[$profile['gender']];
             $member[] = $profile['qq'] ? $profile['qq'] : '-';
@@ -109,6 +118,10 @@ class StudentExporter extends Exporter
             $member[] = $profile['job'] ? $profile['job'] : '-';
             $member[] = $user['title'] ? $user['title'] : '-';
             $member[] = $profile['weibo'] ? $profile['weibo'] : '-';
+
+            if (isset($exerciseMember['memberStatus'])) {
+                $member[] = $translator->trans('student.learning_status.'.$exerciseMember['memberStatus']);
+            }
 
             foreach ($fields as $value) {
                 $member[] = $profile[$value] ? str_replace([PHP_EOL, '"'], '', $profile[$value]) : '-';
@@ -123,7 +136,7 @@ class StudentExporter extends Exporter
     private function convertJoinedChannel($member)
     {
         if ('import_join' === $member['joinedChannel']) {
-            $records = $this->getMemberOperationRecordService()->search(['exerciseId' => $member['exerciseId'], 'memberId' => $member['id'], 'operateType' => 'join'], ['id' => 'DESC'], 0, 1);
+            $records = $this->getMemberOperationRecordService()->search(['exerciseId' => $member['exerciseId'], 'memberId' => $member['currentMemberId'] ?? $member['historyMemberId'] ?? $member['id'], 'operateType' => 'join'], ['id' => 'DESC'], 0, 1);
             if (!empty($records)) {
                 $operator = $this->getUserService()->getUser($records[0]['operatorId']);
 
@@ -182,6 +195,9 @@ class StudentExporter extends Exporter
             'deadlineBefore' => $conditions['deadlineBefore'] ?? '',
             'locked' => 0,
         ];
+        if (isset($conditions['memberStatus'])) {
+            $params['memberStatus'] = $conditions['memberStatus'];
+        }
         if (isset($conditions['joinedChannel']) && in_array($conditions['joinedChannel'], ['course_join', 'classroom_join'])) {
             $bindExercises = $this->getItemBankExerciseService()->findExerciseBindByExerciseId($conditions['exerciseId']);
             $bindExercises = array_filter($bindExercises, function ($bindExercise) use ($conditions) {
@@ -196,9 +212,9 @@ class StudentExporter extends Exporter
             $params['userIds'] = array_column($autoJoinRecords, 'userId');
             $params['joinedChannel'] = 'bind_join';
         }
-        if (isset($params['userKeyword']) && '' != $params['userKeyword']) {
-            $userIdsByKeyword = $this->getUserService()->getUserIdsByKeyword($params['userKeyword']);
-            if (!empty($params['userIds'])) {
+        if (isset($conditions['userKeyword']) && '' != $conditions['userKeyword']) {
+            $userIdsByKeyword = $this->getUserService()->getUserIdsByKeyword($conditions['userKeyword']);
+            if (isset($params['userIds'])) {
                 $params['userIds'] = array_intersect($userIdsByKeyword, $params['userIds']);
             } else {
                 $params['userIds'] = $userIdsByKeyword;

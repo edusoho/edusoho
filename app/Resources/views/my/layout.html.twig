@@ -74,6 +74,12 @@
             <a href="{{path('my_wrong_question_book')}}">{{'my.wrong_question_book'|trans}}</a>
           </li>
 
+          {% if setting('registration.enabled') %}
+            <li class="list-group-item {% if side_nav == 'my-registration-records' %} active {% endif %}">
+              <a href="{{ path('my_registration_records') }}">{{ 'registration.my_records'|trans }}</a>
+            </li>
+          {% endif %}
+
           {% if setting('electronicContract.enabled') %}
             <li class="list-group-item {% if side_nav == 'my-contract' %} active {% endif %}">
               <a href="{{path('my_contract')}}">{{'my.contract'|trans}}</a>

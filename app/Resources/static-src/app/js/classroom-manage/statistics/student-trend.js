@@ -31,7 +31,7 @@ export default class ClassroomStudentTrend {
         request.setRequestHeader('Accept', 'application/vnd.edusoho.v2+json');
         request.setRequestHeader('X-CSRF-Token', $('meta[name=csrf-token]').attr('content'));
       },
-      data: {startDate: startDate, endDate: endDate},
+      data: {startDate, endDate, memberStatus: this.$container.data('memberStatus')},
       url: '/api/classroom/' + this.classroomId + '/report/student_trend',
       success: function(resp) {
         let dateArr = [],

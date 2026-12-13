@@ -8,6 +8,7 @@ use AppBundle\Common\SimpleValidator;
 use AppBundle\Common\StringToolkit;
 use AppBundle\Common\TimeMachine;
 use AppBundle\Component\OAuthClient\OAuthClientFactory;
+use AppBundle\Integration\TokenRevocationNotifier;
 use Biz\BaseService;
 use Biz\Card\Service\CardService;
 use Biz\Common\CommonException;
@@ -74,6 +75,8 @@ class UserServiceImpl extends BaseService implements UserService
 
     public function countUsers(array $conditions)
     {
+        $conditions = $this->prepareUserSearchConditions($conditions);
+
         if (isset($conditions['nickname'])) {
             $conditions['nickname'] = strtoupper($conditions['nickname']);
         }
@@ -83,6 +86,8 @@ class UserServiceImpl extends BaseService implements UserService
 
     public function searchUsers(array $conditions, array $orderBy, $start, $limit, $columns = [])
     {
+        $conditions = $this->prepareUserSearchConditions($conditions);
+
         if (isset($conditions['nickname'])) {
             $conditions['nickname'] = strtoupper($conditions['nickname']);
         }
@@ -90,6 +95,33 @@ class UserServiceImpl extends BaseService implements UserService
         $users = $this->getUserDao()->search($conditions, $orderBy, $start, $limit, $columns);
 
         return UserSerialize::unserializes($users);
+    }
+
+    private function prepareUserSearchConditions(array $conditions)
+    {
+        if (!empty($conditions['keyword']) && !empty($conditions['keywordType']) && 'truename' == $conditions['keywordType']) {
+            $conditions['truename'] = $conditions['keyword'];
+            unset($conditions['keywordType'], $conditions['keyword']);
+        }
+
+        if (empty($conditions['truename'])) {
+            return $conditions;
+        }
+
+        $truenameUserIds = $this->findUserIdsByProfileTruename($conditions['truename']);
+        unset($conditions['truename']);
+
+        if (isset($conditions['userIds'])) {
+            $conditions['userIds'] = array_values(array_intersect($conditions['userIds'], $truenameUserIds));
+        } else {
+            $conditions['userIds'] = $truenameUserIds;
+        }
+
+        if (empty($conditions['userIds'])) {
+            $conditions['userIds'] = [-1];
+        }
+
+        return $conditions;
     }
 
     public function changeRawPassword($id, $rawPassword)
@@ -1322,7 +1354,19 @@ class UserServiceImpl extends BaseService implements UserService
 
         $roles = array_merge($roles, $hiddenRoles);
 
-        $user = $this->getUserDao()->update($id, ['roles' => $roles]);
+        try {
+            $this->beginTransaction();
+            $user = $this->getUserDao()->update($id, ['roles' => $roles]);
+            if (RoleHelper::isStudent($roles)) {
+                $this->getStudentAssociationService()->deleteByStaffId($id);
+            } else {
+                $this->getStudentAssociationService()->deleteByStudentId($id);
+            }
+            $this->commit();
+        } catch (\Exception $e) {
+            $this->rollback();
+            throw $e;
+        }
 
         return UserSerialize::unserialize($user);
     }
@@ -1358,6 +1402,8 @@ class UserServiceImpl extends BaseService implements UserService
             return [];
         }
         $userToken = $this->getUserTokenDao()->getByToken($token);
+        $previousToken = $userToken['token'];
+        $previousType = isset($userToken['type']) ? $userToken['type'] : '';
         $userToken['token'] = base_convert(sha1(uniqid(mt_rand(), true)), 16, 36);
         $userToken['expiredTime'] = $expiredTime ? (int) $expiredTime : 0;
 
@@ -1365,6 +1411,9 @@ class UserServiceImpl extends BaseService implements UserService
             'token' => $userToken['token'],
             'expiredTime' => $userToken['expiredTime'],
         ]);
+        if ('mobile_login' === $previousType && $previousToken !== $userToken['token']) {
+            (new \AppBundle\Integration\TokenRevocationNotifier())->notify($previousToken);
+        }
 
         return $userToken;
     }
@@ -1398,6 +1447,9 @@ class UserServiceImpl extends BaseService implements UserService
         }
 
         $this->getUserTokenDao()->delete($token['id']);
+        if ('mobile_login' === $type) {
+            (new TokenRevocationNotifier())->notify($token['token']);
+        }
 
         return true;
     }
@@ -1757,6 +1809,9 @@ class UserServiceImpl extends BaseService implements UserService
             //清除用户课程/班级评价数据
             $this->getReviewService()->deleteReviewsByUserId($id);
 
+            $this->getStudentAssociationService()->deleteByStudentId($id);
+            $this->getStudentAssociationService()->deleteByStaffId($id);
+
             $this->dispatchEvent('user.delete', $user);
 
             $this->commit();
@@ -2066,8 +2121,10 @@ class UserServiceImpl extends BaseService implements UserService
         $backImg = $backImg->move($directory, $backImgPath);
 
         $approval['userId'] = $user['id'];
-        $approval['faceImg'] = $faceImg->getPathname();
-        $approval['backImg'] = $backImg->getPathname();
+        // Keep paths independent from the installation directory. The kernel root is
+        // the app/ directory, so data/private_files/... is stable after migration.
+        $approval['faceImg'] = $this->getApprovalImageRelativePath($faceImg->getPathname());
+        $approval['backImg'] = $this->getApprovalImageRelativePath($backImg->getPathname());
         $approval['status'] = 'approving';
         $approval['createdTime'] = time();
 
@@ -2079,6 +2136,18 @@ class UserServiceImpl extends BaseService implements UserService
         $this->getUserApprovalDao()->create($approval);
 
         return true;
+    }
+
+    protected function getApprovalImageRelativePath($path)
+    {
+        $rootDir = rtrim(ServiceKernel::instance()->getParameter('kernel.root_dir'), DIRECTORY_SEPARATOR);
+        $rootPrefix = $rootDir.DIRECTORY_SEPARATOR;
+
+        if (0 === strpos($path, $rootPrefix)) {
+            return substr($path, strlen($rootPrefix));
+        }
+
+        return $path;
     }
 
     public function passApproval($userId, $note = null)
@@ -2304,10 +2373,14 @@ class UserServiceImpl extends BaseService implements UserService
             return [-1];
         }
 
+        $userIds = $this->findUserIdsByProfileTruename($keyword);
+
         if (SimpleValidator::email($keyword)) {
             $user = $this->getUserByEmail($keyword);
 
-            return $user ? [$user['id']] : [-1];
+            $userIds[] = $user ? $user['id'] : null;
+
+            return $this->filterUserIds($userIds);
         }
 
         if (SimpleValidator::mobile($keyword)) {
@@ -2320,12 +2393,11 @@ class UserServiceImpl extends BaseService implements UserService
             );
             $mobileNameUser = $this->getUserByNickname($keyword);
 
-            $userIds = $profileUsers ? ArrayToolkit::column($profileUsers, 'id') : [];
+            $userIds = array_merge($userIds, $profileUsers ? ArrayToolkit::column($profileUsers, 'id') : []);
             $userIds[] = $mobileVerifiedUser ? $mobileVerifiedUser['id'] : null;
             $userIds[] = $mobileNameUser ? $mobileNameUser['id'] : null;
-            $userIds = array_unique($userIds);
 
-            return $userIds ?: [-1];
+            return $this->filterUserIds($userIds);
         }
 
         $users = $this->searchUsers(
@@ -2335,7 +2407,31 @@ class UserServiceImpl extends BaseService implements UserService
             $this->countUsers(['nickname' => $keyword]),
             ['id']
         );
-        $userIds = ArrayToolkit::column($users, 'id');
+        $userIds = array_merge($userIds, ArrayToolkit::column($users, 'id'));
+
+        return $this->filterUserIds($userIds);
+    }
+
+    public function findUserIdsByProfileTruename($truename)
+    {
+        if (empty($truename)) {
+            return [];
+        }
+
+        $profiles = $this->searchUserProfiles(
+            ['truename' => $truename],
+            ['id' => 'DESC'],
+            0,
+            PHP_INT_MAX,
+            ['id']
+        );
+
+        return ArrayToolkit::column($profiles, 'id');
+    }
+
+    private function filterUserIds(array $userIds)
+    {
+        $userIds = array_values(array_unique(array_filter($userIds)));
 
         return $userIds ?: [-1];
     }
@@ -2819,6 +2915,11 @@ class UserServiceImpl extends BaseService implements UserService
     protected function getTokenService()
     {
         return $this->createService('User:TokenService');
+    }
+
+    protected function getStudentAssociationService()
+    {
+        return $this->createService('User:StudentAssociationService');
     }
 
     protected function getReviewService()

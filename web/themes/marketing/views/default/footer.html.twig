@@ -1,0 +1,214 @@
+{% for config in themeConfig.content %}
+  {% if config.type == 'footer' %}
+    {% set configData = config.data %}
+    <div
+      class="{% if configData.color == '#021D43' %}mt-footer--dark-container{% else %}mt-footer--light-container{% endif %}">
+      <div class="mt-body">
+        <div class="mt-body__top">
+          {% if configData.brandUri %}
+            <img class="mt-body__top--left" src="{{ configData.brandUri }}" alt=""/>
+          {% endif %}
+          <div class="mt-body__top--right">
+            {% if configData.customizeContent is not empty %}
+              <div class="mt-customize-content">
+                {% for customizeContent in configData.customizeContent %}
+                  <div class="mt-customize-content__item">
+                    <div class="mt-customize-content__item--name">{{ customizeContent.name }}</div>
+                    <div class="mt-customize-content__item--link">
+                      {% for link in customizeContent.link %}
+                        <a class="mt-item" {% if link.url != '' %}href="{{ link.url }}"{% endif %} target="_blank">{{ link.name }}</a>
+                      {% endfor %}
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            {% endif %}
+            {% if configData.displayContactInfo %}
+            <div class="mt-contact-info">
+              <div class="mt-contact-info__title">关于我们</div>
+              <div class="mt-contact-info__content">
+                {% if configData.email or configData.phone or configData.address %}
+                  <div class="mt-contact-info__content--contact">
+                    {% if configData.email %}
+                      <div class="mt-item">
+                        <div class="mt-item__label">邮箱</div>
+                        <div class="mt-item__val">{{ configData.email }}</div>
+                      </div>
+                    {% endif %}
+                    {% if configData.phone %}
+                      <div class="mt-item">
+                        <div class="mt-item__label">电话</div>
+                        <div class="mt-item__val">{{ configData.phone }}</div>
+                      </div>
+                    {% endif %}
+                    {% if configData.address %}
+                      <div class="mt-item">
+                        <div class="mt-item__label">地址</div>
+                        <div class="mt-item__val">{{ configData.address }}</div>
+                      </div>
+                    {% endif %}
+                  </div>
+                {% endif %}
+                {% if configData.qrCode is not empty %}
+                  <div class="mt-contact-info__content--qr-code">
+                    {% for qrCode in configData.qrCode %}
+                      <div class="mt-item">
+                        {% if qrCode.uri %}
+                          <img class="mt-item__uri" src="{{ qrCode.uri }}" alt="">
+                        {% else %}
+                          <img class="mt-item__uri"
+                               src="{{ asset('themes/marketing/static-src/img/footer-defualt-qr-code.jpg') }}" alt="">
+                        {% endif %}
+                        <div class="mt-item__name">{{ qrCode.name }}</div>
+                      </div>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </div>
+              {% endif %}
+            </div>
+          </div>
+          <div class="mt-body__top--accordion" id="accordion" role="tablist" aria-multiselectable="true">
+            {% if configData.customizeContent is not empty %}
+              {% for customizeContent in configData.customizeContent %}
+                <div class="panel mt-item">
+                  <div class="mt-item__title-container" role="tab" id="heading-{{ loop.index0 }}">
+                    <div class="mt-item__title-container--content" role="button" data-toggle="collapse"
+                         data-parent="#accordion" href="#collapse-{{ loop.index0 }}"
+                         aria-expanded="{% if loop.index0 == 0 %}true{% else %}false{% endif %}"
+                         aria-controls="collapse-{{ loop.index0 }}">
+                      <div class="mt-text">{{ customizeContent.name }}</div>
+                      <img class="mt-white-arrow"
+                           src="{{ asset('themes/marketing/static-src/img/footer-white-down-arrow.svg') }}" alt="">
+                    </div>
+                  </div>
+                  <div class="mt-item__link-content panel-collapse collapse {% if loop.index0 == 0 %}in{% endif %}"
+                       id="collapse-{{ loop.index0 }}" role="tabpanel" aria-labelledby="heading-{{ loop.index0 }}">
+                    {% for link in customizeContent.link %}
+                      <a class="mt-item__link-content--item" {% if link.url != '' %}href="{{ link.url }}"{% endif %} target="_blank">{{ link.name }}</a>
+                    {% endfor %}
+                  </div>
+                </div>
+              {% endfor %}
+            {% endif %}
+            {% if friendlyLinks|default([]) is not empty %}
+              <div class="panel mt-item">
+                <div class="mt-item__title-container" role="tab" id="heading-{{ configData.customizeContent|length }}">
+                  <div class="mt-item__title-container--content" role="button" data-toggle="collapse"
+                       data-parent="#accordion" href="#collapse-{{ configData.customizeContent|length }}"
+                       aria-expanded="false" aria-controls="collapse-{{ configData.customizeContent|length }}">
+                    <div class="mt-text">友情链接</div>
+                    <img class="mt-white-arrow"
+                         src="{{ asset('themes/marketing/static-src/img/footer-white-down-arrow.svg') }}" alt="">
+                  </div>
+                </div>
+                <div
+                  class="mt-item__link-content panel-collapse collapse {% if configData.customizeContent|length == 0 %}in{% endif %}"
+                  id="collapse-{{ configData.customizeContent|length }}" role="tabpanel"
+                  aria-labelledby="heading-{{ configData.customizeContent|length }}">
+                  {% for friendlyLink in friendlyLinks %}
+                    <a class="mt-item__link-content--item" href="{{ friendlyLink.url }}"
+                       target="{{ friendlyLink.isNewWin ? '_blank' : '_self' }}">{{ friendlyLink.name }}</a>
+                  {% endfor %}
+                </div>
+              </div>
+            {% endif %}
+            {% if configData.displayContactInfo %}
+              <div class="panel mt-item">
+                <div class="mt-item__title-container" role="tab"
+                     id="heading-{{ configData.customizeContent|length + (friendlyLinks|default([]) is not empty ? 1 : 0) }}">
+                  <div class="mt-item__title-container--content" role="button" data-toggle="collapse"
+                       data-parent="#accordion"
+                       href="#collapse-{{ configData.customizeContent|length + (friendlyLinks|default([]) is not empty ? 1 : 0) }}"
+                       aria-expanded="false"
+                       aria-controls="collapse-{{ configData.customizeContent|length + (friendlyLinks|default([]) is not empty ? 1 : 0) }}">
+                    <div class="mt-text">关于我们</div>
+                    <img class="mt-white-arrow"
+                         src="{{ asset('themes/marketing/static-src/img/footer-white-down-arrow.svg') }}" alt="">
+                  </div>
+                </div>
+                <div
+                  class="mt-item__contact-content panel-collapse collapse {% if configData.customizeContent|length == 0 and friendlyLinks|default([]) is empty %}in{% endif %}"
+                  id="collapse-{{ configData.customizeContent|length + (friendlyLinks|default([]) is not empty ? 1 : 0) }}"
+                  role="tabpanel"
+                  aria-labelledby="heading-{{ configData.customizeContent|length + (friendlyLinks|default([]) is not empty ? 1 : 0) }}">
+                  <div class="mt-item__contact-content--top">
+                    {% if configData.email or configData.phone or configData.address %}
+                      {% if configData.email %}
+                        <div class="mt-top-item">
+                          <div class="mt-top-item__label">邮箱：</div>
+                          <div class="mt-top-item__val">{{ configData.email }}</div>
+                        </div>
+                      {% endif %}
+                      {% if configData.phone %}
+                        <div class="mt-top-item">
+                          <div class="mt-top-item__label">电话：</div>
+                          <div class="mt-top-item__val">{{ configData.phone }}</div>
+                        </div>
+                      {% endif %}
+                      {% if configData.address %}
+                        <div class="mt-top-item">
+                          <div class="mt-top-item__label">地址：</div>
+                          <div class="mt-top-item__val">{{ configData.address }}</div>
+                        </div>
+                      {% endif %}
+                    {% endif %}
+                  </div>
+                  {% if configData.qrCode is not empty %}
+                    <div class="mt-item__contact-content--bottom">
+                      {% for qrCode in configData.qrCode %}
+                        <div class="mt-bottom-item">
+                          {% if qrCode.uri %}
+                            <img class="mt-bottom-item__uri" src="{{ qrCode.uri }}" alt="">
+                          {% else %}
+                            <img class="mt-bottom-item__uri"
+                                 src="{{ asset('themes/marketing/static-src/img/footer-defualt-qr-code.jpg') }}" alt="">
+                          {% endif %}
+                          <div class="mt-bottom-item__name">{{ qrCode.name }}</div>
+                        </div>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                </div>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+        <div class="mt-body__bottom">
+          {% set friendlyLinks = data('FriendlyLinks', {}) %}
+          {% if friendlyLinks|default([]) is not empty %}
+            <div class="mt-body__bottom--friend-links">
+              <div class="mt-label">友情链接</div>
+              <div class="mt-content">
+                {% for friendlyLink in friendlyLinks %}
+                  <a href="{{ friendlyLink.url }}" class="mt-content__item"
+                     target="{{ friendlyLink.isNewWin ? '_blank' : '_self' }}">{{ friendlyLink.name }}</a>
+                {% endfor %}
+              </div>
+            </div>
+          {% endif %}
+          {% if friendlyLinks|default([]) is not empty and (setting('qualifications.recordCode') or setting('qualifications.icp')) %}
+            <div class="mt-body__bottom--divider"></div>
+          {% endif %}
+          <div class="mt-body__bottom--qualifications">
+            {% if setting('qualifications.recordCode') %}
+              <div class="mt-record">
+                <img class="mt-record__picture"
+                     src="{% if setting('qualifications.recordPicture') %}{{ asset(setting('qualifications.recordPicture')) }}{% else %}{{ filepath('','gongan.png' ) }}{% endif %}"
+                     alt=""/>
+                <div class="mt-record__code">浙公网安备 <a href="{{ setting('qualifications.recordUrl') }}"
+                                                           target="_blank">{{ setting('qualifications.recordCode') }}</a>
+                </div>
+              </div>
+            {% endif %}
+            {% if setting('qualifications.icp') %}
+              <div class="mt-icp">浙ICP备<a
+                  href="{{ setting('qualifications.icpUrl')|default('https://beian.miit.gov.cn') }}"
+                  target="_blank">{{ setting('qualifications.icp') }}</a></div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+{% endfor %}

@@ -1,5 +1,5 @@
 <!-- 学员趋势 -->
-<div class="statictic-body" id="js-student-trendency" data-course-id="{{ course.id }}">
+<div class="statictic-body" id="js-student-trendency" data-course-id="{{ course.id }}"{% if memberStatus is defined %} data-member-status="{{ memberStatus }}"{% endif %}>
     <div class="statictic-header">
         {{ 'course.dashboard.student_trend'|trans}}
     </div>

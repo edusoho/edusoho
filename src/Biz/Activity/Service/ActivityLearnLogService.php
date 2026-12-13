@@ -13,5 +13,5 @@ interface ActivityLearnLogService
      */
     public function calcLearnProcessByCourseIdAndUserId($courseId, $userId);
 
-    public function deleteLearnLogsByActivityId($activityId);
+    public function deleteLearnLogsByActivityId($activityId, $forceAsync = false);
 }

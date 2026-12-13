@@ -11,6 +11,12 @@
   */
 
 /*!
+  * vue-router v4.4.3
+  * (c) 2024 Eduardo San Martin Morote
+  * @license MIT
+  */
+
+/*!
  * Cropper.js v1.5.11
  * https://fengyuanchen.github.io/cropperjs
  *

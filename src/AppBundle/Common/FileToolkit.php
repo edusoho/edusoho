@@ -14,6 +14,8 @@ use Topxia\Service\Common\ServiceKernel;
 
 class FileToolkit
 {
+    const QIQIUYUN_CDN_URL_PATTERN = '(?:https?:)?//[^"/]*-sb-qn\.qiqiuyun\.net';
+
     public static function mungeFilename($fileName, $extensions)
     {
         $original = $fileName;
@@ -81,6 +83,43 @@ class FileToolkit
         $ext = strtolower(static::getFileExtension($file));
 
         return 'ico' == $ext ? true : false;
+    }
+
+    public static function normalizePublicFilePath($path)
+    {
+        if (empty($path) || !is_string($path)) {
+            return $path;
+        }
+
+        if (0 === strpos($path, 'public://')) {
+            return $path;
+        }
+
+        if (preg_match('#^'.static::QIQIUYUN_CDN_URL_PATTERN.'(/files/.+)$#i', $path, $matches)) {
+            return $matches[1];
+        }
+
+        if (preg_match('#^/?(files/.+)$#', $path, $matches)) {
+            return '/'.$matches[1];
+        }
+
+        return $path;
+    }
+
+    public static function normalizePublicFilePaths(array $data, array $keys)
+    {
+        foreach ($data as $key => $value) {
+            if (is_array($value)) {
+                $data[$key] = static::normalizePublicFilePaths($value, $keys);
+                continue;
+            }
+
+            if (in_array($key, $keys, true)) {
+                $data[$key] = static::normalizePublicFilePath($value);
+            }
+        }
+
+        return $data;
     }
 
     public static function generateFilename($ext = '')

@@ -102,7 +102,7 @@ class UserLoginTokenListener
             foreach ($tokens as $token) {
                 if (!isset($token['data']['client']) || 'app' == $token['data']['client']) {
                     $request->getSession()->invalidate();
-                    $response = $this->logout('此帐号已在别处登录，请重新登录', $request->isXmlHttpRequest());
+                    $response = $this->logout('此账号已在别处登录，请重新登录', $request->isXmlHttpRequest());
                     $event->setResponse($response);
 
                     return;
@@ -151,7 +151,7 @@ class UserLoginTokenListener
                 $response->send();
             }
             $request->getSession()->invalidate();
-            $response = $this->logout('此帐号已在别处登录，请重新登录');
+            $response = $this->logout('此账号已在别处登录，请重新登录');
 
             $event->setResponse($response);
         }

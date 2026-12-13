@@ -19,7 +19,7 @@
         {% set user = users[taskResult.userId] %}
         {% set testpaperResult = testpaperResults[taskResult.userId]|default(null) %}
         <tr>
-          <td>{{ user.nickname }}</td>
+          <td>{{ user.nickname }} {% if taskResult.memberStatus == "exited" %}<span class="cd-tag cd-tag-red">{{ "student.learning_status.exited"|trans }}</span>{% endif %}</td>
           <td>{{ taskResult.createdTime|date("Y-m-d H:i:s") }}</td>
           <td>
             {% if taskResult.finishedTime > 0 %}

@@ -9,6 +9,15 @@
     </div>
     <div class="panel-body">
       <div class="classroom-manage-statistics">
+        <div class="mlm mbm">
+          <div class="btn-group btn-group-sm" role="group" aria-label="{{ 'course.dashboard.learner_scope'|trans }}">
+            {% for scope, label in {active: 'classroom.manage.data_statistics.learner_scope.active', all: 'student.learning_status.all'} %}
+              <a class="btn {{ scope == memberStatus ? 'btn-primary' : 'btn-default' }}"
+                 {% if scope == memberStatus %}aria-current="true"{% endif %}
+                 href="{{ path('classroom_data_statistics', {id: classroom.id, memberStatus: scope}) }}">{{ label|trans }}</a>
+            {% endfor %}
+          </div>
+        </div>
         {% include 'classroom-manage/statistics/overview.html.twig' %}
         {% include 'classroom-manage/statistics/student-trend.html.twig' %}
         {% include 'classroom-manage/statistics/student-and-course-data.html.twig' %}

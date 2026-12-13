@@ -1,0 +1,13 @@
+
+.teacher-manage-row .set-number[data-v-5db581ef] {
+    display: none;
+    margin-left: 8px;
+}
+.teacher-manage-row:hover .set-number[data-v-5db581ef] {
+  display: inline-block;
+}
+.teacher-manage-container[data-v-5db581ef] .ant-pagination {
+  float: none;
+  text-align: center;
+}
+

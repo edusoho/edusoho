@@ -69,7 +69,7 @@ class ClassroomPool extends AbstractPool
     {
         $searchConditions = [];
         $collects = $this->getWrongQuestionCollectDao()->findCollectBYPoolId($pool['id']);
-        $wrongQuestions = $this->getWrongQuestionService()->searchWrongQuestion(['collect_ids' => ArrayToolkit::column($collects, 'id')], [], 0, PHP_INT_MAX);
+        $wrongQuestions = $this->getWrongQuestionService()->findWrongQuestionByCollectIds(ArrayToolkit::column($collects, 'id'));
         $wrongQuestions = ArrayToolkit::group($wrongQuestions, 'answer_scene_id');
         $courSets = $this->classroomCourseSetIdSearch($pool['target_id'], $wrongQuestions);
         $searchConditions['courseSets'] = $courSets;

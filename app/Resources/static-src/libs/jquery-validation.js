@@ -373,7 +373,7 @@ $.validator.addMethod('url', function (value, element) {
 }, Translator.trans('validate.valid_url_input.message'));
 
 $.validator.addMethod('chinese', function (value, element) {
-  return this.optional(element) || /^([\u4E00-\uFA29]|[\uE7C7-\uE7F3])*$/i.test($.trim(value));
+  return this.optional(element) || /^([\u4E00-\uFA29\u00B7\u2022\u30FB]|[\uE7C7-\uE7F3])*$/i.test($.trim(value));
 }, Translator.trans('validate.valid_chinese_input.message'));
 
 $.validator.addMethod('chinese_limit', function (value, element, params) {
@@ -433,6 +433,11 @@ $.validator.addMethod('next_day', function (value, element, params) {
 $.validator.addMethod('chinese_alphanumeric', function (value, element, params) {
   return this.optional(element) || /^([\u4E00-\uFA29]|[a-zA-Z0-9_.·])*$/i.test(value);
 }, jQuery.validator.format(Translator.trans('validate.chinese_alphanumeric.message')));
+
+// 真实姓名：允许姓名中间出现空格，不支持首尾空格与连续空格
+$.validator.addMethod('truename', function (value, element, params) {
+  return this.optional(element) || /^[\u4E00-\uFA29a-zA-Z0-9_.·]+(?: +[\u4E00-\uFA29a-zA-Z0-9_.·]+)*$/i.test(String(value).trim());
+}, jQuery.validator.format(Translator.trans('validate.truename.message')));
 
 $.validator.addMethod('only_alphanumeric', function (value, element, params) {
   return this.optional(element) || /^[a-zA-Z0-9]+$/i.test(value);

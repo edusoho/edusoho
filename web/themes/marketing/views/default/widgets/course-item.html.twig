@@ -1,0 +1,100 @@
+{% set goodsSetting = setting('goods_setting', {}) %}
+{% set videoMaxLevel = get_video_max_level(courseSet.course.id) %}
+
+<a href="{{ path('course_show', {id: courseSet.defaultCourseId}) }}" class="mt-content-container__course-body--course-item" target="_blank">
+  <div class="mt-tabs">
+    <div class="mt-tabs__left">
+      {% if courseSet.course.type == 'live' %}
+        <div class="mt-tabs__left--live-tab">直播课</div>
+      {% endif %}
+      {% if videoMaxLevel == '4k' %}
+        <div class="mt-tabs__left--video-tab">4k 臻享</div>
+      {% endif %}
+      {% if videoMaxLevel == '2k' %}
+        <div class="mt-tabs__left--video-tab">2k 优享</div>
+      {% endif %}
+      <div></div>
+    </div>
+    <div class="mt-tabs__right">
+      {% if courseSet.course.hidePrice != '1' and is_plugin_installed('Vip') and setting('vip.enabled') and courseSet.course.vipLevelId|default(0) > 0 %}
+        <div class="mt-tabs__right--tab">
+          <img src="{{ asset('themes/marketing/static-src/img/membership-free-icon.png') }}" alt="">
+          <div>会员免费</div>
+        </div>
+      {% endif %}
+      {% if courseSet.course.tryLookLength|default(0) > 0 and courseSet.course.vipLevelId|default(0) == 0 %}
+        <div class="mt-tabs__right--tab">
+          <img src="{{ asset('themes/marketing/static-src/img/try-look-icon.png') }}" alt="">
+          <div>试看</div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="mt-cover">
+    <img src="{{ filepath(course_set_cover(courseSet, 'large'), 'courseSet.png') }}" class="mt-cover__img" alt=""/>
+    {% if courseSet.discount + 0 < 10 %}
+      <div class="mt-cover__discount" data-endtime="{{ courseSet.discountEndtime }}">
+        <div class="mt-cover__discount--text">限时 7 折</div>
+        <div class="mt-cover__discount--end-time">
+          <span class="mt-num" data-type="days">0</span>
+          <span class="mt-text">天</span>
+          <span class="mt-num" data-type="hours">00</span>
+          <span class="mt-text">:</span>
+          <span class="mt-num" data-type="minutes">00</span>
+          <span class="mt-text">:</span>
+          <span class="mt-num" data-type="seconds">00</span>
+        </div>
+        <img class="mt-cover__discount--bg" src="{{ asset('themes/marketing/static-src/img/course-discount-bg.png') }}" alt="">
+      </div>
+    {% endif %}
+  </div>
+  <div class="mt-info">
+    <div class="mt-info__title">
+      {% if courseSet.course.agentEnable|default(false) %}
+        <img class="mt-info__title--agent-icon" src="{{ asset('themes/marketing/static-src/img/agent-icon.png') }}" alt="">
+      {% endif %}
+      <div class="{% if courseSet.course.services %}mt-info__title--single-line-title{% else %}mt-info__title--double-line-title{% endif %}">{{ courseSet.title }}</div>
+    </div>
+    {% if courseSet.course.services %}
+      <div class="mt-info__services">
+        {% for service in courseSet.course.services|default([])|slice(0, 2) %}
+          {% if service == 'homeworkReview'%}
+            <div class="mt-info__services--item">24小时作业批阅</div>
+          {% elseif service == 'testpaperReview'%}
+            <div class="mt-info__services--item">24小时阅卷点评</div>
+          {% elseif service == 'teacherAnswer'%}
+            <div class="mt-info__services--item">提问必答</div>
+          {% elseif service == 'liveAnswer'%}
+            <div class="mt-info__services--item">一对一在线答疑</div>
+          {% endif %}
+        {% endfor %}
+        <div class="mt-info__services--item">...</div>
+      </div>
+    {% endif %}
+    <div class="mt-info__teacher-task">
+      <div class="mt-info__teacher-task--teacher">
+        <img class="mt-avatar" src="{{ filepath(courseSet.teachers[0].smallAvatar, 'avatar.png') }}" alt="">
+        <div class="mt-name">{{ courseSet.teachers[0].nickname }}</div>
+      </div>
+      <div class="mt-info__teacher-task--task"><span>{{ courseSet.course.taskNum|default(0) }}</span> 课时</div>
+    </div>
+    <div class="mt-info__divider"></div>
+    <div class="{% if courseSet.course.hidePrice == '0' %}mt-info__price-num{% else %}mt-info__price-num--hide-price{% endif %}">
+      {% if courseSet.course.hidePrice == '0' %}
+        <div class="mt-info__price">
+          {% if courseSet.course.price == 0 %}
+            <span class="mt-info__price--free">免费</span>
+          {% else %}
+            <span class="mt-info__price--sign">¥</span>
+            <span class="mt-info__price--num">{{ courseSet.course.price }}</span>
+          {% endif %}
+        </div>
+      {% endif %}
+      {% if goodsSetting.show_number_data == 'join' %}
+        <div class="mt-info__student-num">{{ courseSet.course.studentNum }} 人加入</div>
+      {% elseif goodsSetting.show_number_data == 'visitor' %}
+        <div class="mt-info__student-num">{{ courseSet.course.hitNum }} 人浏览</div>
+      {% endif %}
+    </div>
+  </div>
+</a>

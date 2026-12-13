@@ -58,6 +58,7 @@ class ClassroomMember extends AbstractResource
             'deadlineAfter',
             'deadlineBefore',
             'userKeyword',
+            'memberStatus',
         ]);
         $conditions['classroomId'] = $classroomId;
         if (isset($conditions['userKeyword']) && '' != $conditions['userKeyword']) {
@@ -69,9 +70,23 @@ class ClassroomMember extends AbstractResource
             $conditions['role'] = $request->query->get('role');
         }
 
-        $total = $this->getClassroomService()->searchMemberCount($conditions);
-        $members = $this->getClassroomService()->searchMembers($conditions, ['createdTime' => 'DESC'], $offset, $limit);
-        if ('student' == $conditions['role'] ?? '') {
+        if (isset($conditions['memberStatus'])) {
+            $this->getClassroomService()->tryManageClassroom($classroomId);
+            $dao = $this->getBiz()->dao('Classroom:StudentLearningDataDao');
+            $total = $dao->countStudents($classroomId, $conditions);
+            $members = $dao->searchStudents($classroomId, $conditions, ['createdTime' => 'DESC'], $offset, $limit);
+            $members = $this->service('Classroom:ReportService')->addStudentLearningData($classroomId, $members);
+            foreach ($members as &$student) {
+                $student['role'] = ['student'];
+                $student['learningProgressPercent'] = $student['rate'];
+                $student['learningTime'] = null === $student['learnedTime'] ? null : round($student['learnedTime'] / 60);
+            }
+            unset($student);
+        } else {
+            $total = $this->getClassroomService()->searchMemberCount($conditions);
+            $members = $this->getClassroomService()->searchMembers($conditions, ['createdTime' => 'DESC'], $offset, $limit);
+        }
+        if (!isset($conditions['memberStatus']) && 'student' === ($conditions['role'] ?? '')) {
             $this->appendLearningProgress($members, $classroomId);
         }
 
@@ -80,7 +95,7 @@ class ClassroomMember extends AbstractResource
         foreach ($members as &$member) {
             $member['user'] = empty($users[$member['userId']]) ? null : $users[$member['userId']];
             // 是学员就不显示
-            $member['needHideNickname'] = is_array($roles) && count($roles) > 1 ? false : true;
+            $member['needHideNickname'] = !isset($conditions['memberStatus']) && !(is_array($roles) && count($roles) > 1);
             $member['joinedChannelText'] = $this->convertJoinedChannel($member);
             $member['remark'] = in_array($member['remark'], ['site.join_by_free', 'site.join_by_purchase']) ? '' : $member['remark'];
         }
@@ -126,7 +141,15 @@ class ClassroomMember extends AbstractResource
     private function convertJoinedChannel($member)
     {
         if ('import_join' === $member['joinedChannel']) {
-            $records = $this->getMemberOperationService()->searchRecords(['target_type' => 'classroom', 'target_id' => $member['classroomId'], 'user_id' => $member['userId'], 'operate_type' => 'join'], ['id' => 'DESC'], 0, 1);
+            $filters = ['target_type' => 'classroom', 'target_id' => $member['classroomId'], 'user_id' => $member['userId'], 'operate_type' => 'join'];
+            $memberId = $member['currentMemberId'] ?? $member['historyMemberId'] ?? null;
+            if ($memberId) {
+                $filters['member_id'] = $memberId;
+            }
+            if (!empty($member['exitedAt'])) {
+                $filters['operate_time_LT'] = $member['exitedAt'] + 1;
+            }
+            $records = $this->getMemberOperationService()->searchRecords($filters, ['operate_time' => 'DESC', 'id' => 'DESC'], 0, 1);
             if (!empty($records)) {
                 $operator = $this->getUserService()->getUser($records[0]['operator_id']);
 

@@ -2,10 +2,11 @@
 import {message} from 'ant-design-vue';
 import Api from '../../../api';
 import {goto} from '../../common';
-import {nextTick, onMounted, ref} from 'vue';
+import {nextTick, onMounted, ref, computed} from 'vue';
 import Selector from 'app/js/question-bank/common/selector';
 import AntConfigProvider from '../../components/AntConfigProvider.vue';
 import TagSelectModal from '../widgets/TagSelectModal.vue';
+import {trans} from 'vue3/js/common';
 
 const categoryId = ref('')
 const difficulty = ref('default')
@@ -22,44 +23,54 @@ const renderUrl = $('.js-question-html').data('url')
 const table = $('.js-question-html')
 const categoryContainer = $('.js-category-content')
 
+const questionBankId = $('.js-questionBank-id').val()
+
 const addQuestion = [
-  {label: '单选题', value: `/question_bank/${$('.js-questionBank-id').val()}/question/single_choice/create?goto=/question_bank/${$('.js-questionBank-id').val()}/questions&categoryId=`},
-  {label: '多选题', value: `/question_bank/${$('.js-questionBank-id').val()}/question/choice/create?goto=/question_bank/${$('.js-questionBank-id').val()}/questions&categoryId=`},
-  {label: '不定项选择题', value: `/question_bank/${$('.js-questionBank-id').val()}/question/uncertain_choice/create?goto=/question_bank/${$('.js-questionBank-id').val()}/questions&categoryId=`},
-  {label: '问答题', value: `/question_bank/${$('.js-questionBank-id').val()}/question/essay/create?goto=/question_bank/${$('.js-questionBank-id').val()}/questions&categoryId=`},
-  {label: '判断题', value: `/question_bank/${$('.js-questionBank-id').val()}/question/determine/create?goto=/question_bank/${$('.js-questionBank-id').val()}/questions&categoryId=`},
-  {label: '填空题', value: `/question_bank/${$('.js-questionBank-id').val()}/question/fill/create?goto=/question_bank/${$('.js-questionBank-id').val()}/questions&categoryId=`},
-  {label: '材料题', value: `/question_bank/${$('.js-questionBank-id').val()}/question/material/create?goto=/question_bank/${$('.js-questionBank-id').val()}/questions&categoryId=`},
+  {label: trans('question_bank.list_header.add_question.single_choice'), value: `/question_bank/${questionBankId}/question/single_choice/create?goto=/question_bank/${questionBankId}/questions&categoryId=`},
+  {label: trans('question_bank.list_header.add_question.choice'), value: `/question_bank/${questionBankId}/question/choice/create?goto=/question_bank/${questionBankId}/questions&categoryId=`},
+  {label: trans('question_bank.list_header.add_question.uncertain_choice'), value: `/question_bank/${questionBankId}/question/uncertain_choice/create?goto=/question_bank/${questionBankId}/questions&categoryId=`},
+  {label: trans('question_bank.list_header.add_question.essay'), value: `/question_bank/${questionBankId}/question/essay/create?goto=/question_bank/${questionBankId}/questions&categoryId=`},
+  {label: trans('question_bank.list_header.add_question.determine'), value: `/question_bank/${questionBankId}/question/determine/create?goto=/question_bank/${questionBankId}/questions&categoryId=`},
+  {label: trans('question_bank.list_header.add_question.fill'), value: `/question_bank/${questionBankId}/question/fill/create?goto=/question_bank/${questionBankId}/questions&categoryId=`},
+  {label: trans('question_bank.list_header.add_question.material'), value: `/question_bank/${questionBankId}/question/material/create?goto=/question_bank/${questionBankId}/questions&categoryId=`},
 ]
+
 const difficultyList = [
-  {label: '全部难度', value: 'default'},
-  {label: '简单', value: 'simple'},
-  {label: '一般', value: 'normal'},
-  {label: '困难', value: 'difficulty'},
+  {label: trans('question_bank.list_header.difficulty.all'), value: 'default'},
+  {label: trans('question_bank.list_header.difficulty.simple'), value: 'simple'},
+  {label: trans('question_bank.list_header.difficulty.normal'), value: 'normal'},
+  {label: trans('question_bank.list_header.difficulty.hard'), value: 'difficulty'},
 ]
+
 const typeList = [
-  {label: '全部题型', value: 'default'},
-  {label: '单选题', value: 'single_choice'},
-  {label: '多选题', value: 'choice'},
-  {label: '不定项选择题', value: 'uncertain_choice'},
-  {label: '问答题', value: 'essay'},
-  {label: '判断题', value: 'determine'},
-  {label: '填空题', value: 'fill'},
-  {label: '材料题', value: 'material'},
+  {label: trans('question_bank.list_header.type.all'), value: 'default'},
+  {label: trans('question_bank.list_header.type.single_choice'), value: 'single_choice'},
+  {label: trans('question_bank.list_header.type.choice'), value: 'choice'},
+  {label: trans('question_bank.list_header.type.uncertain_choice'), value: 'uncertain_choice'},
+  {label: trans('question_bank.list_header.type.essay'), value: 'essay'},
+  {label: trans('question_bank.list_header.type.determine'), value: 'determine'},
+  {label: trans('question_bank.list_header.type.fill'), value: 'fill'},
+  {label: trans('question_bank.list_header.type.material'), value: 'material'},
 ]
+
+const filterTagText = computed(() => {
+  return tagIds.value.length > 0 
+    ? trans('question_bank.list_header.filter_tag_with_count', {count: tagIds.value.length})
+    : trans('question_bank.list_header.filter_tag')
+})
 
 async function duplicateChecking() {
   if($("[name=question_count]").val() == 0) {
-    message.warning('该分类下暂无题目');
+    message.warning(trans('question_bank.list_header.no_questions_in_category'));
   }
-  const hide = message.loading('正在查重...', 0);
+  const hide = message.loading(trans('question_bank.list_header.checking_duplicates'), 0);
   try {
-    const res = await Api.questionBank.getRepeatQuestion($("[name=questionBankId]").val(), $("[name=category_id]").val())
+    const res = await Api.questionBank.getDuplicativeMaterial($("[name=questionBankId]").val(), $("[name=category_id]").val())
     hide();
     if (res.length > 0) {
       goto(`/question_bank/${$('.js-questionBank-id').val()}/check_duplicative_questions?categoryId=${categoryId.value ? categoryId.value : ''}`)
     } else {
-      message.warning('无重复题目');
+      message.warning(trans('question_bank.list_header.no_duplicate_questions'));
     }
   } catch (err) {
     hide()
@@ -87,7 +98,7 @@ function openTagSelectModal() {
   tagSelectModalVisible.value = true
 }
 
-function onOk(ids) {
+function onConfirm(ids) {
   tagIds.value = ids;
 }
 
@@ -205,12 +216,12 @@ onMounted(() => {
   <AntConfigProvider>
     <div class="flex flex-col gap-18 mb-36">
       <div class="flex items-center justify-between">
-        <div class="text-[16px] text-[#37393D] font-medium">题库名称</div>
+        <div class="text-[16px] text-[#37393D] font-medium">{{ trans('question_bank.list_header.title') }}</div>
         <div class="flex gap-10">
-          <a-button @click="duplicateChecking">试题查重</a-button>
-          <a-button @click="exportQuestion">导出题目</a-button>
+          <a-button @click="duplicateChecking">{{ trans('question_bank.list_header.duplicate_check') }}</a-button>
+          <a-button @click="exportQuestion">{{ trans('question_bank.list_header.export_questions') }}</a-button>
           <a-dropdown>
-            <a-button>添加题目</a-button>
+            <a-button>{{ trans('question_bank.list_header.add_question') }}</a-button>
             <template #overlay>
               <a-menu>
                 <a-menu-item v-for="(item, index) in addQuestion" :key="index">
@@ -219,7 +230,7 @@ onMounted(() => {
               </a-menu>
             </template>
           </a-dropdown>
-          <a-button @click="importQuestion">导入题目</a-button>
+          <a-button @click="importQuestion">{{ trans('question_bank.list_header.import_questions') }}</a-button>
         </div>
       </div>
       <div class="flex justify-between">
@@ -236,12 +247,12 @@ onMounted(() => {
           >
             <a-select-option v-for="(item, index) in typeList" :value="item.value" :key="index">{{ item.label }}</a-select-option>
           </a-select>
-          <a-input v-model:value="keyword" class="w-240" placeholder="请输入关键字" />
-          <a-button type="primary" ghost @click="openTagSelectModal">{{ `筛选标签${tagIds.length > 0 ? ` (${tagIds.length}) ` : ''}` }}</a-button>
+          <a-input v-model:value="keyword" class="w-240" :placeholder="trans('question_bank.list_header.keyword_placeholder')" />
+          <a-button type="primary" ghost @click="openTagSelectModal">{{ filterTagText }}</a-button>
         </div>
         <div class="flex gap-10">
-          <a-button @click="onReset">重置</a-button>
-          <a-button type="primary" @click="onSearch">搜索</a-button>
+          <a-button @click="onReset">{{ trans('question_bank.list_header.reset') }}</a-button>
+          <a-button type="primary" @click="onSearch">{{ trans('question_bank.list_header.search') }}</a-button>
         </div>
       </div>
     </div>
@@ -251,8 +262,8 @@ onMounted(() => {
     <input type="hidden" class="js-list-header-tagIds" :value=tagIds>
     <TagSelectModal
       v-model="tagSelectModalVisible"
-      :params="{mode: 'filter' ,tagIds: tagIds}"
-      @ok="onOk"
+      :params="{mode: 'filter', tagIds: tagIds}"
+      @ok="onConfirm"
     />
   </AntConfigProvider>
 </template>

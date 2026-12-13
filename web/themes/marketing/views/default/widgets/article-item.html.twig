@@ -1,0 +1,21 @@
+<a href="{{ path('article_detail', { id:article.id }) }}" class="mt-content-container__article-body--article-item" target="_blank">
+  <div class="mt-content">
+    <div class="mt-content__time">
+      <div class="mt-content__time--date">{{ article.publishedTime|date('m.d') }}</div>
+      <div class="mt-content__time--divider"></div>
+      <div class="mt-content__time--year">{{ article.publishedTime|date('Y') }}</div>
+    </div>
+    <div class="mt-content__detail">
+      <div class="mt-content__detail--title">{{ article.title }}</div>
+      <div class="mt-content__detail--category-name">{{ article.category.name|default('') }}</div>
+    </div>
+    {% if article.thumb %}
+      <img class="mt-content__cover" src="{{ filepath(article.thumb|default(null)) }}" alt=""/>
+    {% else %}
+      <img class="mt-content__cover" src="{{ asset('themes/marketing/static-src/img/article-defualt-cover.jpg') }}" alt="">
+    {% endif %}
+  </div>
+  {% if index < length - 2 %}
+    <div class="mt-divider"></div>
+  {% endif %}
+</a>

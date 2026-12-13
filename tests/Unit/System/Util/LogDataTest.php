@@ -71,4 +71,16 @@ class LogDataTest extends BaseTestCase
 
         $this->assertEquals('test3-test2', $result);
     }
+
+    public function testMakeUserLink()
+    {
+        $this->assertEquals('张三', LogDataUtils::makeUserLink('张三'));
+
+        $this->assertEquals(
+            '<a href="javascript:;" role="show-user" data-url="/admin/v2/user/abc">张三</a>',
+            LogDataUtils::makeUserLink('张三', '/admin/v2/user/abc')
+        );
+
+        $this->assertEquals('a&amp;b', LogDataUtils::makeUserLink('a&b'));
+    }
 }

@@ -55,6 +55,10 @@ class AuthServiceImpl extends BaseService implements AuthService
 
     protected function registerLimitValidator($registration)
     {
+        if ($this->biz['performance_testing.enabled']) {
+            return false;
+        }
+
         $authSettings = $this->getSettingService()->get('auth', []);
         $user = $this->getCurrentUser();
 

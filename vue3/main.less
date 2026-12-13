@@ -1,4 +1,5 @@
 @tailwind utilities;
+@import "./css/index";
 
 body {
   line-height: 22px;
@@ -109,4 +110,23 @@ a {
   border-color: #d9d9d9 !important;
   border-bottom-left-radius: 4px !important;
   border-bottom-right-radius: 4px !important;
+}
+
+/* Chrome, Safari, Edge */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+/* Firefox */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+/* IE 10+ */
+.no-scrollbar {
+  -ms-overflow-style: none;
+}
+
+.ant-radio-group {
+  label {
+    font-weight: 400 !important;
+  }
 }

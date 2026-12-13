@@ -1,0 +1,27 @@
+<a class="mt-item"  href="{{ path('item_bank_exercise_show', {id: exercise.id}) }}" target="_blank">
+  <img class="mt-item__cover" src="{{ filepath(exercise.cover.large|default(null), 'item_bank_exercise.png') }}" alt="">
+  <div class="mt-item__info">
+    <div class="mt-item__info--top">
+      <div class="mt-title">{{ exercise.title }}</div>
+      <div class="mt-tabs">
+        {% if 'aiPersonality' in exercise.assessmentTypes %}
+          <img class="mt-tabs__ai-personality" src="{{ asset('themes/marketing/static-src/img/ai-personality-tab.png') }}" alt="">
+          <div class="mt-tabs__ai-personality-mobile">AI 个性卷</div>
+        {% endif %}
+        {% if 'random' in exercise.assessmentTypes %}
+          <div class="mt-tabs__random">随机卷</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="mt-item__info--num">
+      <div class="mt-price">
+        {% if exercise.hidePrice != '1' %}
+          <div class="mt-price__sign">¥</div>
+          <div class="mt-price__num">{{ exercise.price }}</div>
+        {% endif %}
+      </div>
+      <div class="mt-student">{{ exercise.studentNum }} 人加入</div>
+    </div>
+    <img class="mt-item__info--bg" src="{{ asset('themes/marketing/static-src/img/item-bank-exercise-item-bg.png') }}" alt="">
+  </div>
+</a>

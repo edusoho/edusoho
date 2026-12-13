@@ -49,6 +49,7 @@ class SiteSettingController extends BaseController
             ksort($consult['qqgroup']);
             ksort($consult['phone']);
             if (!empty($consult['webchatURI'])) {
+                $consult['webchatURI'] = FileToolkit::normalizePublicFilePath($consult['webchatURI']);
                 $fields = explode('?', $consult['webchatURI']);
                 $consult['webchatURI'] = $fields[0].'?time='.time();
             }

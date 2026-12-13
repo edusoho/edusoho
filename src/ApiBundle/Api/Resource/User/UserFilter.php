@@ -19,7 +19,7 @@ class UserFilter extends Filter
         'email', 'locale', 'uri', 'type', 'roles', 'promotedSeq', 'locked', 'currentIp', 'gender', 'iam', 'city', 'qq', 'signature', 'company',
         'job', 'school', 'class', 'weibo', 'weixin', 'isQQPublic', 'isWeixinPublic', 'isWeiboPublic', 'following', 'follower', 'verifiedMobile',
         'promotedTime', 'lastPasswordFailTime', 'loginTime', 'approvalTime', 'vip', 'token', 'havePayPassword', 'fingerPrintSetting', 'weChatQrCode',
-        'aiAgentToken',
+        'aiAgentToken', 'assistantName', 'assistantAvatar',
     ];
 
     protected $mode = self::SIMPLE_MODE;
@@ -71,6 +71,6 @@ class UserFilter extends Filter
 
     protected function destroyedNicknameFilter(&$data)
     {
-        $data['nickname'] = (1 == $data['destroyed']) ? '帐号已注销' : $data['nickname'];
+        $data['nickname'] = (1 == $data['destroyed']) ? '账号已注销' : $data['nickname'];
     }
 }

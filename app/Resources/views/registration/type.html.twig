@@ -1,0 +1,35 @@
+{% extends 'layout.html.twig' %}
+{% import 'macro.html.twig' as web_macro %}
+
+{% block title %}{{ type.displayName }} - {{ 'registration.module_name'|trans }} - {{ parent() }}{% endblock %}
+
+{% set bodyClass = 'registration-page' %}
+
+{% block content %}
+  <nav class="registration-type-nav" aria-label="{{ 'registration.type_navigation'|trans }}">
+    {% for item in types %}
+      <a class="{% if item.typeCode == type.typeCode %}is-active{% endif %}" href="{{ path('registration_type', {typeCode: item.typeCode}) }}">
+        {{ item.displayName }}
+      </a>
+    {% endfor %}
+  </nav>
+
+  <header class="registration-list-header registration-list-header--{{ type.typeCode }}">
+    <span class="registration-type-section__icon" aria-hidden="true"><i class="es-icon es-icon-event"></i></span>
+    <div>
+      <h1>{{ type.displayName }}</h1>
+      {% if type.displayDescription %}<p>{{ type.displayDescription }}</p>{% endif %}
+    </div>
+  </header>
+
+  {% if projects %}
+    <div class="registration-project-grid registration-project-grid--list">
+      {% for project in projects %}
+        {% include 'registration/_project-card.html.twig' with {project: project} only %}
+      {% endfor %}
+    </div>
+    <nav class="registration-pagination">{{ web_macro.paginator(paginator) }}</nav>
+  {% else %}
+    <div class="registration-empty registration-empty--page">{{ 'registration.empty'|trans }}</div>
+  {% endif %}
+{% endblock %}

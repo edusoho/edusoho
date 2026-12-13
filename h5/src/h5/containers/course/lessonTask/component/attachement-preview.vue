@@ -59,7 +59,7 @@
 
 <script>
 import Api from '@/api';
-import { mapState } from 'vuex';
+import { mapState, mapActions } from 'vuex';
 
 const icons = {
   audio:
@@ -149,7 +149,8 @@ export default {
   computed: {
     ...mapState({
       storageSetting: state => state.storageSetting,
-      language: state => state.language
+      language: state => state.language,
+      cloudPlayServer: state => state.cloudPlayServer
     }),
     isMedia() {
       return ['video', 'audio'].indexOf(this.attachment.file_type) > -1
@@ -182,6 +183,7 @@ export default {
     }
   },
   methods: {
+    ...mapActions(['setCloudAddress']),
     isWechat() {
       const ua = navigator.userAgent.toLowerCase();
       if (ua.match(/MicroMessenger/i) == 'micromessenger') {
@@ -190,9 +192,13 @@ export default {
         return false;
       }
     },
-    loadPlayer() {
+    async loadPlayer() {
       if (this.isLoaded) return
-      
+
+      if (!this.cloudPlayServer) {
+        await this.setCloudAddress()
+      }
+
       // queueLength++
 
       const initPlayer = (data) => {
@@ -203,11 +209,12 @@ export default {
         );
       }
 
-      Api.getItemDetail({ 
-        params: { globalId: this.attachment.global_id } 
+      Api.getItemDetail({
+        params: { globalId: this.attachment.global_id }
       }).then(res => {
         res.data.id = this.playerId
         res.data.language = this.language === 'en' ? this.language : 'zh-CN'
+        res.data.playServer = this.cloudPlayServer
         // playerInitQueue.push(initPlayer.bind(null, res.data))
         initPlayer(res.data)
 

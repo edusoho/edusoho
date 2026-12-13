@@ -331,10 +331,7 @@ class StudentManageController extends BaseController
     {
         $course = $this->getCourseService()->tryManageCourse($courseId, $courseSetId);
 
-        $student = $this->getCourseMemberService()->getCourseMember($courseId, $userId);
-        if (empty($student)) {
-            $this->createNewException(MemberException::NOTFOUND_MEMBER());
-        }
+        $student = $this->createService('Course:StudentLearningDataService')->getStudent($courseId, $userId);
         $user = $this->getUserService()->getUser($student['userId']);
 
         $questionCount = $this->getCourseMemberService()->countQuestionsByCourseIdAndUserId($courseId, $userId);
@@ -346,6 +343,10 @@ class StudentManageController extends BaseController
         list($daysCount, $learnedTime, $learnedTimePerDay) = $this->getActivityLearnLogService()
             ->calcLearnProcessByCourseIdAndUserId($courseId, $userId);
 
+        $learnTimes = $this->createService('Visualization:CoursePlanLearnDataDailyStatisticsService')
+            ->sumLearnedTimeByCourseIdGroupByUserId($courseId, [$userId]);
+        $historicalLearnedTime = $learnTimes[$userId]['learnedTime'] ?? 0;
+
         return $this->render(
             'course-manage/student/process-modal.html.twig',
             [
@@ -356,6 +357,7 @@ class StudentManageController extends BaseController
                 'activityCount' => $activityCount,
                 'discussionCount' => $discussionCount,
                 'postCount' => $postCount,
+                'historicalLearnedTime' => round($historicalLearnedTime / 60),
                 'daysCount' => $daysCount,
                 'learnedTime' => round($learnedTime / 60 / 60, 2, PHP_ROUND_HALF_EVEN),
                 'learnedTimePerDay' => round($learnedTimePerDay / 60 / 60, 2, PHP_ROUND_HALF_EVEN),

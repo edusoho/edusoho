@@ -81,6 +81,13 @@ class GoodCheck extends AbstractResource
             return ['success' => false, 'code' => self::BEFORE_EVENT, 'context' => $beforeEvent];
         }
 
+        if ($this->canFreeJoin($goods['type'], $goodsSpecs['targetId'])) {
+            $afterEvent = $this->needInformationCollectionAfterJoin($goods, $goodsSpecs, $this->getJoinUrl($goods['type'], $goodsSpecs['targetId']));
+            if (!empty($afterEvent) && empty($afterEvent['allowSkip'])) {
+                return ['success' => false, 'code' => self::AFTER_EVENT, 'context' => $afterEvent];
+            }
+        }
+
         $this->tryFreeJoin($goods['type'], $goodsSpecs['targetId']);
 
         if ($this->isJoined($goods['type'], $goodsSpecs['targetId'])) {
@@ -202,6 +209,36 @@ class GoodCheck extends AbstractResource
         }
     }
 
+    protected function canFreeJoin($type, $id)
+    {
+        if ('course' === $type) {
+            $course = $this->getCourseService()->getCourse($id);
+
+            return (1 == $course['isFree'] || 0 == $course['originPrice']) && $course['buyable'];
+        }
+
+        if ('classroom' === $type) {
+            $classroom = $this->getClassroomService()->getClassroom($id);
+
+            return 0 == $classroom['price'] && $classroom['buyable'];
+        }
+
+        return false;
+    }
+
+    protected function getJoinUrl($type, $id)
+    {
+        if ('course' === $type) {
+            return $this->generateUrl('course_buy', ['id' => $id]);
+        }
+
+        if ('classroom' === $type) {
+            return $this->generateUrl('classroom_buy', ['id' => $id]);
+        }
+
+        return '';
+    }
+
     protected function isJoined($type, $id)
     {
         if ('course' === $type) {
@@ -243,12 +280,12 @@ class GoodCheck extends AbstractResource
         }
     }
 
-    protected function needInformationCollectionAfterJoin($goods, $goodsSpecs)
+    protected function needInformationCollectionAfterJoin($goods, $goodsSpecs, $goto = null)
     {
         $goodsEntity = $this->getGoodsService()->getGoodsEntityFactory()->create($goods['type']);
         $target = $goodsEntity->getTarget($goods);
         $event = $this->getInformationCollectEventService()->getEventByActionAndLocation('buy_after', ['targetType' => $goods['type'], 'targetId' => $target['id']]);
-        if (empty($event)) {
+        if (empty($event) || $this->getInformationCollectResultService()->isSubmited($this->getCurrentUser()->getId(), $event['id'])) {
             return [];
         }
 
@@ -259,10 +296,10 @@ class GoodCheck extends AbstractResource
         }
         $url = $this->generateUrl('information_collect_event', [
             'eventId' => $event['id'],
-            'goto' => empty($successUrl) ? '' : $successUrl,
+            'goto' => $goto ?: (empty($successUrl) ? '' : $successUrl),
         ]);
 
-        return ['eventId' => $event['id'], 'url' => $url];
+        return ['eventId' => $event['id'], 'url' => $url, 'allowSkip' => (bool) $event['allowSkip']];
     }
 
     /**
@@ -327,6 +364,11 @@ class GoodCheck extends AbstractResource
     protected function getInformationCollectEventService()
     {
         return $this->service('InformationCollect:EventService');
+    }
+
+    protected function getInformationCollectResultService()
+    {
+        return $this->service('InformationCollect:ResultService');
     }
 
     /**

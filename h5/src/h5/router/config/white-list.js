@@ -10,6 +10,8 @@ const whiteList = [
   '/sts',
   '/face_verification',
   '/itemBank/explore/new',
+  '/marketing/weixin_pay',
+  '/alipay_continue',
 ];
 
 export default whiteList;

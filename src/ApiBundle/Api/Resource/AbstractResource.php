@@ -4,6 +4,7 @@ namespace ApiBundle\Api\Resource;
 
 use ApiBundle\Api\ApiRequest;
 use ApiBundle\Api\Util\ObjectCombinationUtil;
+use AppBundle\Util\CdnUrl;
 use Biz\Common\CommonException;
 use Biz\System\Service\SettingService;
 use Biz\User\CurrentUser;
@@ -119,18 +120,15 @@ abstract class AbstractResource
 
     protected function getOffsetAndLimit(ApiRequest $request)
     {
-        $offset = $request->query->get('offset');
-        $limit = $request->query->get('limit');
+        $offset = (int) $request->query->get('offset', static::DEFAULT_PAGING_OFFSET);
+        $limit = (int) $request->query->get('limit', static::DEFAULT_PAGING_LIMIT);
 
-        if (!$offset) {
-            $offset = static::DEFAULT_PAGING_OFFSET;
-        }
-
-        if (!$limit) {
+        $offset = max(static::DEFAULT_PAGING_OFFSET, $offset);
+        if ($limit <= 0) {
             $limit = static::DEFAULT_PAGING_LIMIT;
         }
 
-        return [$offset, $limit > self::MAX_PAGING_LIMIT ? self::MAX_PAGING_LIMIT : $limit];
+        return [$offset, min(self::MAX_PAGING_LIMIT, $limit)];
     }
 
     protected function getSort(ApiRequest $request)
@@ -263,5 +261,102 @@ abstract class AbstractResource
     protected function getSettingService()
     {
         return $this->getBiz()->service('System:SettingService');
+    }
+
+    /**
+     * @param $path
+     * @param string $defaultKey
+     * @param string $cdnType, 默认为 'default'
+     * @param string|bool $useCdn 'auto'|'yes'|'no'|true|false，默认为'auto'，根据系统配置决定是否使用CDN
+     *
+     * @return mixed|string
+     */
+    public function getFileUrl($path, $defaultKey = '', $cdnType = 'default', $useCdn = 'auto')
+    {
+        if (empty($path)) {
+            if (empty($defaultKey)) {
+                return '';
+            }
+
+            $defaultSetting = $this->getSettingService()->get('default', []);
+            if (('course.png' == $defaultKey && !empty($defaultSetting['defaultCoursePicture'])) || 'avatar.png' == $defaultKey && !empty($defaultSetting['defaultAvatar']) && empty($defaultSetting[$defaultKey])) {
+                $path = $defaultSetting[$defaultKey];
+            } else {
+                return $this->getBaseUrl($cdnType, $useCdn).'/assets/img/default/'.$defaultKey;
+            }
+        }
+
+        if (false !== strpos($path, $this->getHttpHost().'://')) {
+            return $path;
+        }
+        if (false !== strpos($path, 'http://') || false !== strpos($path, 'https://')) {
+            return $path;
+        }
+
+        $path = str_replace('public://', '', $path);
+        $path = str_replace('files/', '', $path);
+        $files = 0 == strpos($path, '/') ? '/files' : '/files/';
+        $path = $this->getBaseUrl($cdnType, $useCdn).$files."{$path}";
+
+        return $path;
+    }
+
+    protected function getHttpHost()
+    {
+        return $this->getSchema()."://{$_SERVER['HTTP_HOST']}";
+    }
+
+    protected function getSchema()
+    {
+        $https = empty($_SERVER['HTTPS']) ? '' : $_SERVER['HTTPS'];
+        if (!empty($https) && 'off' !== strtolower($https)) {
+            return 'https';
+        }
+
+        return 'http';
+    }
+
+    protected function getCdn($type = 'default')
+    {
+        $cdn = new CdnUrl();
+
+        return $cdn->get($type);
+    }
+
+    protected function getBaseUrl($type = 'default', $useCdn = 'auto')
+    {
+        // 处理 $useCdn 参数：支持字符串和布尔值
+        $shouldUseCdn = null;
+        if (is_bool($useCdn)) {
+            $shouldUseCdn = $useCdn;
+        } elseif (is_string($useCdn)) {
+            $useCdn = strtolower($useCdn);
+            if ('yes' === $useCdn || 'true' === $useCdn) {
+                $shouldUseCdn = true;
+            } elseif ('no' === $useCdn || 'false' === $useCdn) {
+                $shouldUseCdn = false;
+            } elseif ('auto' === $useCdn) {
+                $shouldUseCdn = null; // null 表示根据系统配置决定
+            }
+        }
+
+        // 如果明确指定不使用CDN，直接返回本地URL
+        if (false === $shouldUseCdn) {
+            return $this->getHttpHost();
+        }
+
+        // 尝试获取CDN配置
+        $cdnUrl = $this->getCdn($type);
+        
+        // 如果系统配置了CDN
+        if (!empty($cdnUrl)) {
+            // 如果明确指定使用CDN，或者为auto（根据系统配置），则使用CDN
+            if (true === $shouldUseCdn || null === $shouldUseCdn) {
+                return $this->getSchema().':'.$cdnUrl;
+            }
+        }
+
+        // 如果系统没有配置CDN，或者明确指定不使用CDN，返回本地URL
+        return $this->getHttpHost();
     }
 }

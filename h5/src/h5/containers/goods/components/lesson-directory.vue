@@ -10,6 +10,7 @@
         :id="lessonItem.tasks[lessonItem.index].id"
         :class="{ 'py-16': showPaddingY(lessonItem.tasks[lessonItem.index].videoMaxLevel), 'zb-ks': doubleLine(lessonItem.tasks[lessonItem.index]) }"
         class="lesson-title flex justify-between items-center relative px-12"
+        :aria-disabled="!taskEntryReady || null"
         @click="
           lessonCellClick(
             lessonItem.tasks[lessonItem.index],
@@ -142,6 +143,7 @@
           v-for="(taskItem, taskIndex) in lessonItem.tasks"
           :key="taskIndex"
           :id="taskItem.id"
+          :aria-disabled="!taskEntryReady || null"
           @click="lessonCellClick(taskItem, lessonIndex, taskIndex)"
         >
           <div class="litem" v-if="showTask(taskItem, taskIndex)">
@@ -180,15 +182,21 @@
 <script>
 import redirectMixin from '@/mixins/saveRedirect';
 import copyUrl from '@/mixins/copyUrl';
-import { mapState, mapMutations } from 'vuex';
+import { mapMutations } from 'vuex';
 import * as types from '@/store/mutation-types';
 import { Toast } from 'vant';
+import {
+  getExternalSourceGoodsId,
+  getSourceGoodsQuery,
+  isSourceGoodsUserLoggedIn,
+} from '@/utils/source-goods-course';
 import { closedToast } from '@/utils/on-status.js';
 
 export default {
   name: 'LessonDirectory',
   mixins: [redirectMixin, copyUrl],
   props: {
+    planCourse: { type: Object, default: null },
     lesson: {
       type: Array,
       default: () => [],
@@ -229,11 +237,18 @@ export default {
     },
   },
   computed: {
-    ...mapState('course', {
-      details: state => state.details,
-      joinStatus: state => state.joinStatus,
-      selectedPlanId: state => state.selectedPlanId,
-    }),
+    taskEntryReady() {
+      return !this.planCourse || this.planCourse.canOpenTask();
+    },
+    details() {
+      return this.planCourse ? this.planCourse.details : this.$store.state.course.details;
+    },
+    joinStatus() {
+      return this.planCourse ? this.details.member : this.$store.state.course.joinStatus;
+    },
+    selectedPlanId() {
+      return this.planCourse ? this.details.id : this.$store.state.course.selectedPlanId;
+    },
     hasLesson() {
       return this.lesson.length > 0;
     },
@@ -252,6 +267,41 @@ export default {
     }
   },
   methods: {
+    sourceGoodsQuery() {
+      return getSourceGoodsQuery(this.$route);
+    },
+    sourceGoodsId() {
+      return getExternalSourceGoodsId(this.$route, this.goods && this.goods.id);
+    },
+    hasValidSourceGoods() {
+      const sourceGoodsId = this.sourceGoodsId();
+      const sourceGoods = this.details && this.details.sourceGoods;
+
+      return !!(
+        sourceGoodsId &&
+        sourceGoods &&
+        sourceGoods.valid &&
+        Number(sourceGoods.id) === Number(sourceGoodsId)
+      );
+    },
+    sourceGoodsJoinToast() {
+      const sourceGoods = this.details && this.details.sourceGoods;
+      const sourceGoodsType = sourceGoods && sourceGoods.type === 'classroom'
+        ? this.$t('goods.classroom')
+        : this.$t('goods.course');
+
+      Toast(this.$t('goods.pleaseJoinFirstStudyTarget', { target: sourceGoodsType }));
+    },
+    goLogin() {
+      const method = this.hasValidSourceGoods() ? 'replace' : 'push';
+
+      return this.$router[method]({
+        name: 'login',
+        query: {
+          redirect: this.$route.fullPath,
+        },
+      });
+    },
     ...mapMutations('course', {
       setSourceType: types.SET_SOURCETYPE,
     }),
@@ -269,7 +319,8 @@ export default {
         this.details.tryLookable &&
         Number(this.details.tryLookable) &&
         task.type === 'video' &&
-        task.activity.mediaStorage
+        task.activity &&
+        task.activity.mediaStorage === 'cloud'
       ) {
         return true;
       }
@@ -338,6 +389,8 @@ export default {
       return true
     },
     lessonCellClick(task) {
+      if (!this.taskEntryReady) return;
+
       if(!this.isCanLearn(task)) {
         return closedToast('course');
       }
@@ -349,51 +402,89 @@ export default {
       }
 
       const details = this.details;
+      const hasValidSourceGoods = this.hasValidSourceGoods();
+      const sourceGoods = details && details.sourceGoods;
+      const isLoggedIn = hasValidSourceGoods
+        ? isSourceGoodsUserLoggedIn(sourceGoods, this.$store.state.token)
+        : !!this.$store.state.token;
 
-      !details.allowAnonymousPreview &&
-        this.$router.push({
-          name: 'login',
-          query: {
-            redirect: this.redirect,
-          },
-        });
-      if (
-        !this.joinStatus &&
-        (Number(task.isFree) || Number(details.tryLookable))
-      ) {
-        // trylook and free video click
+      // 1) 已登录课程学员或来源商品学员 → 进入正常学习页
+      if (this.joinStatus || (hasValidSourceGoods && sourceGoods.isMember)) {
+        if (isLoggedIn) {
+          return this.$router.push({
+            name: 'course_task_show',
+            params: {
+              id: this.selectedPlanId,
+              taskId: task.id,
+            },
+            query: this.sourceGoodsQuery(),
+          });
+        }
+        // 学员身份但未登录(理论上 joinStatus 已隐含登录,这里兜底)
+        return this.showTypeDetail(task);
+      }
+
+      // 2) 判断任务是否为免费任务或可试看的云视频(对齐 PC 端规则)
+      const isTaskFree = Number(task.isFree) === 1;
+      // 试看条件: 课程开启试看 + 任务为视频 + 视频资源存储为 cloud(与后端 checkPreview 严格一致)
+      const isCourseTryLookableVideo =
+        Number(details.tryLookable) === 1 &&
+        task.type === 'video' &&
+        task.activity &&
+        task.activity.mediaStorage === 'cloud';
+
+      // 3) 合法预览任务:免费 或 可试看的云视频
+      if (isTaskFree || isCourseTryLookableVideo) {
+        // 3.1 游客 + 站点关闭匿名试看 → 跳登录(并立即结束,避免二次试看跳转)
+        if (!isLoggedIn && !Number(details.allowAnonymousPreview)) {
+          return this.goLogin();
+        }
+
         switch (task.type) {
           case 'video':
           case 'audio':
-            this.$router.push({
+          case 'ppt':
+            return this.$router.push({
               name: 'course_try',
+              query: {
+                courseId: this.selectedPlanId,
+                taskId: task.id,
+                sourceType: task.type,
+                ...this.sourceGoodsQuery(),
+              },
             });
-
-            this.setSourceType({
-              sourceType: task.type,
-              taskId: task.id,
-            });
-            break;
           case 'doc':
           case 'text':
-          case 'ppt':
-            this.$router.push({
+            return this.$router.push({
               name: 'course_web',
               query: {
                 courseId: this.selectedPlanId,
                 taskId: task.id,
                 type: task.type,
                 preview: 1,
+                ...this.sourceGoodsQuery(),
               },
             });
-            break;
           default:
             return Toast(this.$t('goods.pleaseJoinTheCourses'));
         }
-      } else {
-        this.joinStatus ? this.showTypeDetail(task) : Toast(this.$t('goods.pleaseJoinTheCourses'));
       }
-      // join after click
+
+      // 4) 来源商品上下文下，不可预览任务需要先登录；登录后仍未加入来源商品则提示加入来源商品
+      if (hasValidSourceGoods) {
+        if (!isLoggedIn) {
+          return this.goLogin();
+        }
+
+        return this.sourceGoodsJoinToast();
+      }
+
+      // 5) 普通课程商品页:游客 + 关闭匿名 → 跳登录;其他情况提示加入课程
+      if (!isLoggedIn && !Number(details.allowAnonymousPreview)) {
+        return this.goLogin();
+      }
+
+      return Toast(this.$t('goods.pleaseJoinTheCourses'));
     },
     showTypeDetail(task) {
       if (task.status !== 'published') {
@@ -431,6 +522,7 @@ export default {
               courseId: this.selectedPlanId,
               taskId: task.id,
               type: task.type,
+              ...this.sourceGoodsQuery(),
             },
           });
           break;

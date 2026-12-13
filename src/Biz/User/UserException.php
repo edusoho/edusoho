@@ -46,6 +46,14 @@ class UserException extends AbstractException
 
     const STAFF_PASSWORD_REQUIRE_STRONG = 4000150;
 
+    const ASSOCIATED_STAFF_LIMIT_EXCEEDED = 4000151;
+
+    const INVALID_ASSOCIATED_STAFF = 4000152;
+
+    const STUDENT_ASSOCIATION_PERMISSION_DENIED = 4030153;
+
+    const INVALID_ASSOCIATED_STUDENT = 4000154;
+
     // 抛这个错误app会重新登陆
     const NOTFOUND_TOKEN = 4040117;
 
@@ -172,5 +180,9 @@ class UserException extends AbstractException
         4000148 => 'exception.user.password_require_high_level',
         4000149 => 'exception.user.original_password_error',
         4000150 => 'exception.user.staff_password_require_strong',
+        4000151 => 'exception.user.associated_staff_limit_exceeded',
+        4000152 => 'exception.user.invalid_associated_staff',
+        4030153 => 'exception.user.student_association_permission_denied',
+        4000154 => 'exception.user.invalid_associated_student',
     ];
 }

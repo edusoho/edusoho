@@ -45,7 +45,7 @@ async function getBindItemBankExercise() {
   }
   try {
     loading.value = true;
-    bindItemBankExerciseList.value = await Api.itemBank.getBindItemBankExercise(params);
+    bindItemBankExerciseList.value = await Api.itemBankExerciseBind.search(params);
     ids.value = bindItemBankExerciseList.value.map(item => item.id);
   } finally {
     loading.value = false;
@@ -62,12 +62,12 @@ async function sequenceItemBankExerciseBind() {
     bindType: props.bindType,
     bindId: props.bindId,
   }
-  await Api.itemBank.sequenceBindItemBankExercise(params);
+  await Api.itemBankExerciseBindSeq.add(params);
   await getBindItemBankExercise();
 }
 
 async function deleteBindItemBank(id) {
-  await Api.itemBank.deleteBindItemBank(id);
+  await Api.itemBankExerciseBind.remove(id);
   await getBindItemBankExercise();
 }
 
@@ -116,7 +116,7 @@ onBeforeMount(async () => {
             group="people"
             @end="sequenceItemBankExerciseBind"
             item-key="id">
-            <template #item="{element}">
+            <template #item="{ element }">
               <div class="flex justify-between px-24 py-16 border border-[#DFE2E6] border-solid rounded-6 mb-16 bg-white cursor-all-scroll">
                 <div class="flex space-x-16">
                   <div class="flex items-center">

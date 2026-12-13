@@ -20,7 +20,7 @@ class EmailRegistrationTemplate extends BaseTemplate implements EmailTemplateInt
         $emailBody = str_replace($valuesToBeReplace, $valuesToReplace, $emailBody);
 
         return array(
-            'title' => empty($emailTitle) ? '请激活你的帐号 完成注册' : $emailTitle,
+            'title' => empty($emailTitle) ? '请激活你的账号 完成注册' : $emailTitle,
             'body' => empty($emailBody) ? '验证邮箱内容' : $emailBody,
         );
     }

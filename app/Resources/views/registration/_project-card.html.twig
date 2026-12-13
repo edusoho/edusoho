@@ -1,0 +1,39 @@
+<article class="registration-project-card">
+  <a class="registration-project-card__cover" href="{{ path('registration_show', {typeCode: project.typeCode, slug: project.slug}) }}">
+    {% if project.cover %}
+      <img src="{{ filepath(project.cover.uri) }}" alt="{{ project.displayTitle }}">
+    {% else %}
+      <span>{{ 'registration.cover.placeholder'|trans }}</span>
+    {% endif %}
+  </a>
+  <div class="registration-project-card__body">
+    {% if project.displaySubtitle %}
+      <div class="registration-project-card__subtitle">{{ project.displaySubtitle }}</div>
+    {% endif %}
+    <h3 class="registration-project-card__title">
+      <a href="{{ path('registration_show', {typeCode: project.typeCode, slug: project.slug}) }}">{{ project.displayTitle }}</a>
+    </h3>
+    <p class="registration-project-card__summary">{{ project.displaySummary }}</p>
+    <div class="registration-project-card__meta">
+      <span class="registration-project-card__location">
+        <i class="es-icon es-icon-locationon" aria-hidden="true"></i>
+        {{ project.displayLocation|default('registration.location.unspecified'|trans) }}
+      </span>
+      <span class="registration-project-card__deadline">
+        {% if project.applyStatus == 'deadline_reached' %}
+          {{ 'registration.status.deadline_reached'|trans }}
+        {% elseif project.applyStatus == 'full' %}
+          {{ 'registration.status.full'|trans }}
+        {% elseif project.applyStatus == 'disabled' %}
+          {{ 'registration.status.disabled'|trans }}
+        {% else %}
+          {{ 'registration.deadline'|trans }} {{ project.deadline|date('Y.m.d') }}
+        {% endif %}
+      </span>
+    </div>
+    <a class="registration-project-card__link" href="{{ path('registration_show', {typeCode: project.typeCode, slug: project.slug}) }}">
+      {{ 'registration.view_details'|trans }}
+      <i class="es-icon es-icon-chevronright" aria-hidden="true"></i>
+    </a>
+  </div>
+</article>

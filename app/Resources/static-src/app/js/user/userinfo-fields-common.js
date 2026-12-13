@@ -39,6 +39,7 @@ export default class UserInfoFieldsItemValidate {
         email: {
           required: true,
           email: true,
+          maxlength: 255,
           remote: {
             url: $('#email').data('url'),
             type: 'get',
@@ -52,6 +53,7 @@ export default class UserInfoFieldsItemValidate {
         mobile: {
           required: true,
           phone: true,
+          maxlength: 32,
           remote: {
             url: $('#mobile').data('url'),
             type: 'get',
@@ -64,34 +66,44 @@ export default class UserInfoFieldsItemValidate {
         },
         truename: {
           required: true,
-          chinese_alphanumeric: true,
+          trim: true,
+          truename: true,
           minlength: 2,
           maxlength: 36,
         },
         qq: {
           required: true,
           qq: true,
+          maxlength: 32,
         },
         idcard: {
           required: true,
           maxlength: 50,
-          only_alphanumeric: true
+          only_alphanumeric: true,
+          idcard_format: true,
         },
         gender: {
           required: true,
         },
         company: {
           required: true,
+          trim: true,
+          maxlength: 255,
         },
         job: {
           required: true,
+          trim: true,
+          maxlength: 255,
         },
         weibo: {
           required: true,
           url: true,
+          maxlength: 255,
         },
         weixin: {
           required: true,
+          weixin: true,
+          maxlength: 20,
         }
       },
       messages: {
@@ -198,6 +210,9 @@ export default class UserInfoFieldsItemValidate {
       $(`[name="dateField${i}"]`).rules('add', {
         required: true,
         date: true,
+      });
+      $(`[name="selectField${i}"]`).rules('add', {
+        required: true,
       });
     }
     for (i = 1; i <= 10; i++) {

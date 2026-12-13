@@ -61,8 +61,9 @@ export default {
       pagination: {
         current: 1,
         total: 0,
-        pageSize: 10,
+        pageSize: 20,
       },
+      pageSizeOptions: ['10', '20', '30', '40', '50'],
       selectedRowKeys: [],
     };
   },
@@ -79,10 +80,11 @@ export default {
         onOk: this.closeDrawer,
       });
     },
-    async fetchTestPaper(params) {
+    async fetchTestPaper(params = {}) {
       this.loading = true;
       const {data, paging} = await Testpaper.search(Object.assign({
-        limit: 20,
+        limit: this.pagination.pageSize,
+        offset: 0,
         itemBankId: this.itemBankId,
         exerciseId: this.exerciseId,
         moduleId: this.moduleId,
@@ -97,6 +99,46 @@ export default {
       this.loading = false;
       this.pageData = data;
       this.pagination = pagination;
+    },
+    getTableTotal(total) {
+      return Translator.trans('question.bank.paper.pageTotal', {total});
+    },
+    async searchTestPaper() {
+      const pager = {...this.pagination};
+      pager.current = 1;
+      this.pagination = pager;
+
+      await this.fetchTestPaper({
+        type: this.type,
+        limit: pager.pageSize,
+        offset: 0,
+      });
+    },
+    async resetSearch() {
+      this.type = undefined;
+      this.keywordType = 'name';
+      this.keyword = undefined;
+      await this.searchTestPaper();
+    },
+    async handleTableChange(pagination) {
+      const pager = { ...this.pagination };
+      pager.current = pagination.current;
+      pager.pageSize = pagination.pageSize;
+      this.pagination = pager;
+
+      const params = {
+        type: this.type,
+        limit: pagination.pageSize,
+        offset: (pagination.current - 1) * pagination.pageSize
+      };
+
+      await this.fetchTestPaper(params);
+    },
+    async handlePaginationChange(page, pageSize) {
+      await this.handleTableChange({
+        current: page,
+        pageSize
+      });
     },
     onSelectChange(selectedRowKeys) {
       this.selectedRowKeys = selectedRowKeys;
@@ -145,7 +187,7 @@ export default {
     }
   },
   async created() {
-    await this.fetchTestPaper(this.pagination);
+    await this.fetchTestPaper();
   },
   mounted() {
     const hiddenInput = document.getElementById('add-test-paper-drawer-visible');
@@ -165,7 +207,10 @@ export default {
         const pager = {...this.pagination};
         pager.current = 1;
         this.pagination = pager;
-        await this.fetchTestPaper(this.pagination);
+        await this.fetchTestPaper({
+          limit: pager.pageSize,
+          offset: 0,
+        });
       } else {
         this.selectedRowKeys = [];
       }
@@ -204,8 +249,8 @@ export default {
           </a-select-option>
         </a-select>
         <a-input v-model="keyword" :placeholder="'question.bank.paper.typeKeyword'|trans" style="flex: 1 0 0"></a-input>
-        <a-button type="primary" @click="fetchTestPaper({type})">{{ 'site.search_hint'|trans }}</a-button>
-        <a-button @click="type = undefined; keywordType = 'name'; keyword = undefined;">
+        <a-button type="primary" @click="searchTestPaper">{{ 'site.search_hint'|trans }}</a-button>
+        <a-button @click="resetSearch">
           {{ 'question.bank.reset.btn'|trans }}
         </a-button>
       </div>
@@ -253,7 +298,20 @@ export default {
           </a-checkbox>
           <span>{{ 'question.bank.paper.selectedItems'|trans({'select': this.selectedRowKeys.length}) }}</span>
         </div>
-        <div>
+        <div class="drawer-pagination">
+          <a-pagination
+            show-quick-jumper
+            show-size-changer
+            :page-size-options="pageSizeOptions"
+            :show-total="total => getTableTotal(total)"
+            v-model="pagination.current"
+            :page-size="pagination.pageSize"
+            :total="pagination.total"
+            @showSizeChange="handlePaginationChange"
+            @change="handlePaginationChange"
+          />
+        </div>
+        <div class="drawer-operate">
           <a-button :style="{ marginRight: '8px' }" @click="confirm">
             {{ 'site.cancel'|trans }}
           </a-button>

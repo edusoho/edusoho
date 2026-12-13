@@ -85,7 +85,7 @@ class SystemInitializer
 
     public function initAdminUser($fields)
     {
-        $this->output->write("  创建管理员帐号:{$fields['email']}, 密码：{$fields['password']}   ");
+        $this->output->write("  创建管理员账号:{$fields['email']}, 密码：{$fields['password']}   ");
         $fields['emailVerified'] = 1;
 
         $user = $this->getUserService()->getUserByEmail($fields['email']);
@@ -319,7 +319,7 @@ EOD;
 
         $default = [
             'register_mode' => 'email',
-            'email_activation_title' => '请激活您的{{sitename}}帐号',
+            'email_activation_title' => '请激活您的{{sitename}}账号',
             'email_activation_body' => trim($emailBody),
             'welcome_enabled' => 'opened',
             'welcome_sender' => $user['nickname'],

@@ -24,7 +24,12 @@
 				template: '<span class="cke_questionblank">[[]]</span>',
 
 				downcast: function() {
-					return new CKEDITOR.htmlParser.text( '[[' + this.data.name + ']]' );
+					// 填空内容是纯文本，写出题干时必须转义，否则 <p>、<body> 会被当成标签把题干拆行
+					var name = ( this.data.name || '' )
+						.replace( /&/g, '&amp;' )
+						.replace( /</g, '&lt;' )
+						.replace( />/g, '&gt;' );
+					return new CKEDITOR.htmlParser.text( '[[' + name + ']]' );
 				},
 
 				init: function() {

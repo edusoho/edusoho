@@ -165,19 +165,19 @@
         </div>
         {#添加admin_v2#}
         {% if classroom_permit(classroom.id, 'Manage') and (has_permission('admin_classroom_content_manage') or has_permission('admin_v2_classroom_content_manage')) %}
-            <a class="class-setting hidden-xs hidden-sm" href="{{ path('classroom_manage',{id:classroom.id}) }}"
+            <a class="class-setting {% if not is_mobile_client() %} hidden-xs hidden-sm {% endif %}" href="{{ path('classroom_manage',{id:classroom.id}) }}"
             title="{{ 'classroom.classroom_manage'|trans({'%name%':setting('classroom.name')|default('classroom'|trans)}) }}">
             <i class="es-icon es-icon-setting"></i>
           </a>
         {% elseif classroom_permit(classroom.id, 'Handle') %}
-          <a class="class-setting hidden-xs hidden-sm" href="{{ path('classroom_manage_testpaper', {id:classroom.id,status:'reviewing'}) }}"
+          <a class="class-setting {% if not is_mobile_client() %} hidden-xs hidden-sm {% endif %}" href="{{ path('classroom_manage_testpaper', {id:classroom.id,status:'reviewing'}) }}"
             title="{{ 'classroom.classroom_manage'|trans({'%name%':setting('classroom.name')|default('classroom'|trans)}) }}">
             <i class="es-icon es-icon-setting"></i>
           </a>
         {% endif %}
         {# 退出班级 #}
         {% if 'student' in member.role or 'auditor' in member.role %}
-          <a class="class-setting hidden-xs hidden-sm" data-toggle="modal" data-target="#modal" 
+          <a class="class-setting {% if not is_mobile_client() %} hidden-xs hidden-sm {% endif %}"  data-toggle="modal" data-target="#modal"
             data-url="{{ path('course_exit_modal', { action: path('classroom_exit', {id:classroom.id}), type: 'classroom'}) }}" href="javascript:;">
             <i class="es-icon es-icon-exit"></i>
           </a>

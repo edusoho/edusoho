@@ -44,6 +44,11 @@ class CommonException extends AbstractException
 
     const UPGRADE_APP_VERSION = 4050301;
 
+    //未登录或已踢下线
+    const UNAUTHORIZED_OR_KICKED_OFFLINE = 4030318;
+
+    const APP_VERSION_TOO_LOW = 4030319;
+
     public $messages = [
         4030301 => 'exception.common_drag_captcha_error',
         4030302 => 'exception.common_drag_captcha_expired',
@@ -63,5 +68,7 @@ class CommonException extends AbstractException
         4030316 => 'exception.switch_old_version.error',
         500317 => 'exception.fields_format_error',
         4050301 => 'exception.common_upgrade_app_version',
+        4030318 => 'exception.unauthorized_or_kicked_offline',
+        4030319 => 'exception.common_app_version_too_low',
     ];
 }

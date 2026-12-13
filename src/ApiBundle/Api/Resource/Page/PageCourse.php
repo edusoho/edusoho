@@ -53,7 +53,7 @@ class PageCourse extends AbstractResource
             $request->query->get('showOptionalNum', 1)
         );
 
-        $course['allowAnonymousPreview'] = $this->getSettingService()->get('course.allowAnonymousPreview', 1);
+        $course['allowAnonymousPreview'] = $this->getSettingService()->node('course.allowAnonymousPreview', 1);
         $course['courses'] = $this->getCourseService()->findPublishedCoursesByCourseSetId($course['courseSet']['id']);
         $course['courses'] = ArrayToolkit::sortPerArrayValue($course['courses'], 'seq');
         $course['courses'] = $this->getCourseService()->appendSpecsInfo($course['courses']);
@@ -63,10 +63,16 @@ class PageCourse extends AbstractResource
         $course = $this->getCourseService()->appendSpecInfo($course);
         $goods = $this->getGoodsService()->getGoods($course['goodsId']);
         $course['hitNum'] = empty($goods['hitNum']) ? 0 : $goods['hitNum'];
+        $course['courseGoodsId'] = $this->resolveCourseGoodsId($course);
 
         if ($course['parentId'] > 0) {
             $classroom = $this->getClassroomService()->getClassroomByCourseId($course['id']);
             empty($classroom) || $course['classroom'] = $this->getClassroomService()->appendSpecInfo($classroom);
+        }
+
+        $sourceGoodsId = (int) $request->query->get('fromGoodsId', 0);
+        if ($sourceGoodsId > 0) {
+            $course['sourceGoods'] = $this->buildSourceGoods($course, $sourceGoodsId, empty($user['id']) ? 0 : $user['id']);
         }
 
         if ($this->isPluginInstalled('vip')) {
@@ -236,12 +242,89 @@ class PageCourse extends AbstractResource
         return empty($result['data']) ? null : reset($result['data']);
     }
 
+    protected function buildSourceGoods($course, $sourceGoodsId, $userId)
+    {
+        $isLogin = $userId > 0;
+        $invalidSource = [
+            'id' => (int) $sourceGoodsId,
+            'valid' => false,
+            'isMember' => false,
+            'isLogin' => $isLogin,
+        ];
+        $goods = $this->getGoodsService()->getGoods($sourceGoodsId);
+        if (empty($goods) || !in_array($goods['type'], ['course', 'classroom'])) {
+            return $invalidSource;
+        }
+
+        $product = $this->getProductService()->getProduct($goods['productId']);
+        if (empty($product) || $product['targetType'] !== $goods['type']) {
+            return $invalidSource;
+        }
+
+        if ('classroom' === $goods['type']) {
+            $sourceTargetId = $product['targetId'];
+            $isRelated = $this->getClassroomService()->isCourseInClassroom($course['id'], $sourceTargetId);
+            if (!$isRelated) {
+                $classroomCourses = $this->getClassroomService()->findClassroomIdsByParentCourseId($course['id']);
+                $isRelated = in_array($sourceTargetId, ArrayToolkit::column($classroomCourses, 'classroomId'));
+            }
+        } else {
+            $sourceTargetId = $course['id'];
+            $isRelated = true;
+        }
+
+        $specs = $this->getGoodsService()->getGoodsSpecsByGoodsIdAndTargetId($goods['id'], $sourceTargetId);
+        if (!$isRelated || empty($specs)) {
+            return $invalidSource;
+        }
+
+        $isMember = false;
+        if ($userId > 0) {
+            $goodsEntity = $this->getGoodsService()->getGoodsEntityFactory()->create($goods['type']);
+            $isMember = $goodsEntity->isSpecsMember($goods, $specs, $userId);
+        }
+
+        return [
+            'id' => (int) $goods['id'],
+            'type' => $goods['type'],
+            'status' => $goods['status'],
+            'valid' => true,
+            'isMember' => (bool) $isMember,
+            'isLogin' => $isLogin,
+        ];
+    }
+
+    protected function resolveCourseGoodsId($course)
+    {
+        if (!empty($course['goodsId'])) {
+            return (int) $course['goodsId'];
+        }
+
+        if (empty($course['parentId'])) {
+            return 0;
+        }
+
+        $parentCourse = $this->getCourseService()->getCourse($course['parentId']);
+        if (empty($parentCourse)) {
+            return 0;
+        }
+
+        $parentCourse = $this->getCourseService()->appendSpecInfo($parentCourse);
+
+        return empty($parentCourse['goodsId']) ? 0 : (int) $parentCourse['goodsId'];
+    }
+
     /**
      * @return GoodsService
      */
     private function getGoodsService()
     {
         return $this->service('Goods:GoodsService');
+    }
+
+    private function getProductService()
+    {
+        return $this->service('Product:ProductService');
     }
 
     /**

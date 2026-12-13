@@ -1,10 +1,10 @@
 import {ajaxClient, apiClient} from '../api-client';
 
 export default {
-  async getTags(params) {
+  async search() {
+    return apiClient.get(`/tag`);
+  },
+  async searchMatchJsonp(params) {
     return ajaxClient.get('/tag/match_jsonp', {params});
   },
-  async getTag() {
-      return apiClient.get(`/tag`);
-  }
 }

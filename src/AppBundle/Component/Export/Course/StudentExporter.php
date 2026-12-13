@@ -6,6 +6,7 @@ use AppBundle\Common\ArrayToolkit;
 use AppBundle\Component\Export\Exporter;
 use Biz\Activity\Service\ActivityService;
 use Biz\Course\Service\ThreadService;
+use Biz\InfoSecurity\Service\MobileMaskService;
 use Biz\MemberOperation\Service\MemberOperationService;
 use Biz\Visualization\Service\CoursePlanLearnDataDailyStatisticsService;
 use Codeages\Biz\ItemBank\Answer\Service\AnswerReportService;
@@ -31,6 +32,10 @@ class StudentExporter extends Exporter
 
     public function getCount()
     {
+        if (isset($this->conditions['memberStatus'])) {
+            return $this->getBiz()->service('Course:StudentLearningDataService')->countStudents($this->parameter['courseId'], $this->conditions);
+        }
+
         return $this->getCourseMemberService()->countMembers($this->conditions);
     }
 
@@ -61,6 +66,10 @@ class StudentExporter extends Exporter
             'student.profile.weibo',
         ];
 
+        if (isset($this->conditions['memberStatus'])) {
+            $fields[] = 'student.learning_status';
+        }
+
         return array_merge($fields, $userFieldsTitle);
     }
 
@@ -74,12 +83,10 @@ class StudentExporter extends Exporter
             'secret' => $translator->trans('user.fields.gender.secret'),
         ];
 
-        $courseMembers = $this->getCourseMemberService()->searchMembers(
-            $this->conditions,
-            ['createdTime' => 'DESC'],
-            $start,
-            $limit
-        );
+        $orderBy = ['createdTime' => 'DESC'];
+        $courseMembers = isset($this->conditions['memberStatus'])
+            ? $this->getBiz()->service('Course:StudentLearningDataService')->searchStudents($course['id'], $this->conditions, $orderBy, $start, $limit)
+            : $this->getCourseMemberService()->searchMembers($this->conditions, $orderBy, $start, $limit);
 
         $courseMembers = $this->getThreadService()->fillThreadCounts(['courseId' => $course['id'], 'type' => 'question'], $courseMembers);
 
@@ -111,12 +118,17 @@ class StudentExporter extends Exporter
 
         $userHomeworkCounts = $this->findUserTaskCount($course['id'], 'homework');
         $userTestpaperCounts = $this->findUserTaskCount($course['id'], 'testpaper');
+        $mobileMaskService = $this->getMobileMaskService();
+        $canViewMobile = $mobileMaskService->canViewMobile();
 
         $datas = [];
         foreach ($courseMembers as $courseMember) {
             $member = [];
             $userId = $courseMember['userId'];
             $profile = $profiles[$userId];
+            if (!$canViewMobile && !empty($profile['mobile'])) {
+                $profile['mobile'] = $mobileMaskService->maskMobile($profile['mobile']);
+            }
             $user = $users[$userId];
             $userHomeworkCount = empty($userHomeworkCounts[$courseMember['userId']]) ? 0 : $userHomeworkCounts[$courseMember['userId']];
             $userTestpaperCount = empty($userTestpaperCounts[$courseMember['userId']]) ? 0 : $userTestpaperCounts[$courseMember['userId']];
@@ -124,8 +136,12 @@ class StudentExporter extends Exporter
             $member[] = is_numeric($user['nickname']) ? $user['nickname'] . "\t" : $user['nickname'];
             $member[] = $user['email'];
             $member[] = $this->transJoinChannel($courseMember);
-            $member[] = date('Y-n-d H:i', $courseMember['createdTime']);
-            $member[] = empty($courseMember['deadline']) ? $this->container->get('translator')->trans('course.expiry_date.forever_mode') : date('Y-n-d H:i', $courseMember['deadline']);
+            $member[] = $courseMember['createdTime'] ? date('Y-n-d H:i', $courseMember['createdTime']) : $translator->trans('student.learning_status.unknown');
+            if (isset($courseMember['memberStatus']) && null === $courseMember['deadline']) {
+                $member[] = $translator->trans('student.learning_status.unknown');
+            } else {
+                $member[] = empty($courseMember['deadline']) ? $translator->trans('course.expiry_date.forever_mode') : date('Y-n-d H:i', $courseMember['deadline']);
+            }
             $member[] = empty($courseMember['startLearnTime']) ? '-' : date('Y-n-d H:i:s', $courseMember['startLearnTime']);
             $member[] = $courseMember['learningProgressPercent'] . '%';
             $member[] = $courseMember['threadCount'];
@@ -142,6 +158,10 @@ class StudentExporter extends Exporter
             $member[] = $courseMember['learningTime'] ?: '-';
             $member[] = $profile['weibo'] ? $profile['weibo'] : '-';
 
+            if (isset($courseMember['memberStatus'])) {
+                $member[] = $translator->trans('student.learning_status.'.$courseMember['memberStatus']);
+            }
+
             foreach ($fields as $value) {
                 $member[] = $profile[$value] ? str_replace([PHP_EOL, '"'], '', $profile[$value]) . "\t" : '-';
             }
@@ -155,7 +175,15 @@ class StudentExporter extends Exporter
     private function transJoinChannel($member)
     {
         if ('import_join' === $member['joinedChannel']) {
-            $records = $this->getMemberOperationService()->searchRecords(['target_type' => 'course', 'target_id' => $member['courseId'], 'user_id' => $member['userId'], 'operate_type' => 'join'], ['id' => 'DESC'], 0, 1);
+            $filters = ['target_type' => 'course', 'target_id' => $member['courseId'], 'user_id' => $member['userId'], 'operate_type' => 'join'];
+            $memberId = $member['currentMemberId'] ?? $member['historyMemberId'] ?? null;
+            if ($memberId) {
+                $filters['member_id'] = $memberId;
+            }
+            if (!empty($member['exitedAt'])) {
+                $filters['operate_time_LT'] = $member['exitedAt'] + 1;
+            }
+            $records = $this->getMemberOperationService()->searchRecords($filters, ['operate_time' => 'DESC', 'id' => 'DESC'], 0, 1);
             if (!empty($records)) {
                 $operator = $this->getUserService()->getUser($records[0]['operator_id']);
                 return "{$operator['nickname']}添加";
@@ -209,6 +237,11 @@ class StudentExporter extends Exporter
     {
         if (isset($conditions['userKeyword']) && $conditions['userKeyword'] != '') {
             $conditions['userIds'] = $this->getUserService()->getUserIdsByKeyword($conditions['userKeyword']);
+        }
+
+        if (isset($conditions['memberStatus'])) {
+            return ArrayToolkit::parts($conditions, ['courseId', 'memberStatus', 'startTimeGreaterThan', 'startTimeLessThan',
+                'joinedChannel', 'deadlineAfter', 'deadlineBefore', 'userIds']);
         }
 
         return [
@@ -292,6 +325,14 @@ class StudentExporter extends Exporter
     protected function getSettingService()
     {
         return $this->getBiz()->service('System:SettingService');
+    }
+
+    /**
+     * @return MobileMaskService
+     */
+    protected function getMobileMaskService()
+    {
+        return $this->getBiz()->service('InfoSecurity:MobileMaskService');
     }
 
     /**

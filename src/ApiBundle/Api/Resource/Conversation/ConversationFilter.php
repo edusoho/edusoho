@@ -2,16 +2,16 @@
 
 namespace ApiBundle\Api\Resource\Conversation;
 
-use ApiBundle\Api\Resource\Filter;
-use ApiBundle\Api\Resource\User\UserFilter;
 use ApiBundle\Api\Resource\Classroom\ClassroomFilter;
 use ApiBundle\Api\Resource\Course\CourseFilter;
+use ApiBundle\Api\Resource\Filter;
+use ApiBundle\Api\Resource\User\UserFilter;
 
 class ConversationFilter extends Filter
 {
-    protected $publicFields = array(
-        'convNo', 'user', 'classroom', 'course',
-    );
+    protected $publicFields = [
+        'convNo', 'user', 'classroom', 'course', 'latestMessageContent','id'
+    ];
 
     protected function publicFields(&$data)
     {

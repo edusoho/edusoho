@@ -101,7 +101,11 @@ course:
                 path: course_show
                 param:
                     id: courseId
-            '%nickname%': nickname
+            '%userLink%':
+                type: user
+                param:
+                    id: userId
+                    name: nickname
             '%remark%': remark
     remove_student:
         templateParam:
@@ -110,7 +114,11 @@ course:
                 path: course_show
                 param:
                     id: courseId
-            '%nickname%': nickname
+            '%userLink%':
+                type: user
+                param:
+                    id: userId
+                    name: nickname
     join_course:
         templateParam:
             '%url%':
@@ -168,7 +176,11 @@ course:
                 path: course_show
                 param:
                     id: courseId
-            '%nickname%': nickname
+            '%userLink%':
+                type: user
+                param:
+                    id: userId
+                    name: nickname
 classroom:
     create:
         templateParam:
@@ -192,7 +204,11 @@ classroom:
                 path: classroom_show
                 param:
                     id: classroomId
-            '%nickname%': nickname
+            '%userLink%':
+                type: user
+                param:
+                    id: userId
+                    name: nickname
             '%remark%': remark
     remove_student:
         templateParam:
@@ -201,7 +217,11 @@ classroom:
                 path: classroom_show
                 param:
                     id: classroomId
-            '%nickname%': nickname
+            '%userLink%':
+                type: user
+                param:
+                    id: userId
+                    name: nickname
     exit_classroom:
         templateParam:
             '%url%':
@@ -209,7 +229,11 @@ classroom:
                 path: classroom_show
                 param:
                     id: classroomId
-            '%nickname%': nickname
+            '%userLink%':
+                type: user
+                param:
+                    id: userId
+                    name: nickname
     join_classroom:
         templateParam:
             '%url%':
@@ -327,10 +351,28 @@ thread:
         modalField: all
 user:
     verifiedMobile-changed:
+        templateParam:
+            '%userLink%':
+                type: user
+                param:
+                    id: id
+                    name: [showTitle, nickname]
         modalField: all
     email-changed:
+        templateParam:
+            '%userLink%':
+                type: user
+                param:
+                    id: id
+                    name: [showTitle, nickname]
         modalField: all
     update:
+        templateParam:
+            '%userLink%':
+                type: user
+                param:
+                    id: id
+                    name: [showTitle, nickname]
         modalField:
             - title
             - truename
@@ -344,11 +386,71 @@ user:
             - weixin
             - site
     nickname_change:
+        templateParam:
+            '%userLink%':
+                type: user
+                param:
+                    id: id
+                    name: [showTitle, nickname]
         modalField: all
     change_role:
+        templateParam:
+            '%userLink%':
+                type: user
+                param:
+                    id: id
+                    name: [showTitle, nickname]
         modalField: all
     delete_user:
+        templateParam:
+            '%userLink%':
+                type: user
+                param:
+                    id: id
+                    name: [showTitle, nickname]
         modalField: all
+    password-changed:
+        templateParam:
+            '%userLink%':
+                type: user
+                param:
+                    id: id
+                    name: [showTitle, nickname]
+    pay-password-changed:
+        templateParam:
+            '%userLink%':
+                type: user
+                param:
+                    id: id
+                    name: [showTitle, nickname]
+    password-security-answers:
+        templateParam:
+            '%userLink%':
+                type: user
+                param:
+                    id: id
+                    name: [showTitle, nickname]
+    avatar-changed:
+        templateParam:
+            '%userLink%':
+                type: user
+                param:
+                    id: id
+                    name: [showTitle, nickname]
+    lock:
+        templateParam:
+            '%userLink%':
+                type: user
+                param:
+                    id: id
+                    name: [showTitle, nickname]
+    unlock:
+        templateParam:
+            '%userLink%':
+                type: user
+                param:
+                    id: id
+                    name: [showTitle, nickname]
 system:
     update_settings.site:
         modalField: all
@@ -424,6 +526,8 @@ system:
             - video_fingerprint
             - video_fingerprint_time
             - enable_hls_encryption_plus
+            - cloud_video_ua_blacklist_enabled
+            - cloud_video_ua_blacklist
     update_settings.live-course:
         modalField: all
     update_settings.cloud_sms:

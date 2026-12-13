@@ -101,14 +101,14 @@ export default {
     }
   },
   methods: {
-    async getRepeatQuestion(subject, test = 0) {
+    getRepeatQuestion(subject, test = 0) {
       const that = this
 
       if (!test) {
         that.loading = true
       }
 
-      await $.ajax({
+      $.ajax({
         url: $("[name=check_duplicated_questions_url]").val(),
         contentType: "application/json;charset=utf-8",
         type: "post",
@@ -120,10 +120,10 @@ export default {
           );
         }
       }).done(function (res) {
-        that.duplicatedIds = res.duplicatedIds
+        that.duplicatedIds = (res && res.duplicatedIds) || {}
         that.repeatList = []
 
-        for (const key in res.duplicatedIds) {
+        for (const key in that.duplicatedIds) {
           that.repeatList.push(Number(key));
         }
 
@@ -151,6 +151,14 @@ export default {
         } else {
           that.getImportData(subject)
         }
+      }).fail(function () {
+        // 查重请求失败时也要结束加载态，否则按钮会一直转圈
+        if (!test) {
+          that.loading = false
+        }
+        that.$message.error(
+          Translator.trans("created.question.import.check.failed")
+        )
       })
     },
     forceRemoveModalDom() {
@@ -186,6 +194,8 @@ export default {
       });
     },
     getImportData(subject) {
+      const that = this
+
       this.redirect = false;
       $.ajax({
         url: $("[name=saveUrl]").val(),
@@ -199,9 +209,23 @@ export default {
           );
         }
       }).done(function (resp) {
-        if (resp.goto) {
+        if (resp && resp.goto) {
           window.location.href = resp.goto;
+          return;
         }
+
+        // 没有跳转地址时不能停在加载态，明确告诉用户导入已完成
+        that.loading = false;
+        that.redirect = true;
+        that.$message.error(
+          Translator.trans("created.question.import.no.redirect")
+        );
+      }).fail(function () {
+        that.loading = false;
+        that.redirect = true;
+        that.$message.error(
+          Translator.trans("created.question.import.save.failed")
+        );
       })
     },
     deleteAttachmentCallback() {

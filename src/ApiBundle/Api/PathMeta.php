@@ -2,9 +2,11 @@
 
 namespace ApiBundle\Api;
 
+use ApiBundle\Api\Exception\ErrorCode;
 use ApiBundle\Api\Resource\AbstractResource;
 use Biz\Common\CommonException;
 use Doctrine\Common\Inflector\Inflector;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 
 class PathMeta
 {
@@ -61,11 +63,12 @@ class PathMeta
     public function getResMethod()
     {
         $isSingleMethod = ('me' == $this->resNames[0] && count($this->resNames) - 1 == count($this->slugs)) || (count($this->resNames) == count($this->slugs));
-        if ($isSingleMethod) {
-            return $this->singleMap[$this->httpMethod];
-        } else {
-            return $this->listMap[$this->httpMethod];
+        $methodMap = $isSingleMethod ? $this->singleMap : $this->listMap;
+        if (!isset($methodMap[$this->httpMethod])) {
+            throw new MethodNotAllowedHttpException(array_keys($methodMap), 'exception.common_not_allowed_method', null, ErrorCode::METHOD_NOT_ALLOWED);
         }
+
+        return $methodMap[$this->httpMethod];
     }
 
     public function getSlugs()

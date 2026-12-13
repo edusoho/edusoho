@@ -1,0 +1,8 @@
+{% if parameter('lms_integration_enabled', false) and 'ROLE_SUPER_ADMIN' in app.user.roles|default([]) %}
+  <div class="pull-right hidden-xs lms-console-entry-wrap" style="margin: 13px 20px 0 0;">
+    <a href="/console" target="_blank" rel="noopener noreferrer" class="lms-console-entry" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid #20c681; border-radius: 4px; color: #ddd; line-height: 20px; text-decoration: none;">
+      <span aria-hidden="true" style="display: inline-block; padding: 0 5px; border-radius: 3px; background: #20c681; color: #fff; font-size: 10px;">AI</span>
+      {{ lms_console_entry_name() ?: 'admin.lms_setting.console_entry'|trans }}
+    </a>
+  </div>
+{% endif %}

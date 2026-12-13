@@ -25,4 +25,24 @@ class OrderFacadeServiceProviderTest extends BaseTestCase
         $this->assertInstanceOf('Biz\OrderFacade\Command\Deduct\PickedDeductWrapper', $biz['order.product.picked_deduct_wrapper']);
         $this->assertInstanceOf('Biz\OrderFacade\Command\Deduct\AvailableDeductWrapper', $biz['order.product.available_deduct_wrapper']);
     }
+
+    public function testWechatAppPaymentDefaultsToFormalEnvWhenSettingMissing()
+    {
+        $biz = $this->getBiz();
+        $this->createService('System:SettingService')->set('wechat_app', [
+            'enabled' => 1,
+            'appid' => 'wx-appid',
+            'secret' => 'wx-secret',
+            'offerId' => '145001',
+            'virtualPayEnv' => 1,
+            'virtualPayAppKey' => 'formal-key',
+            'virtualPaySandboxAppKey' => 'sandbox-key',
+        ]);
+
+        $biz->register(new OrderFacadeServiceProvider());
+
+        $paymentOptions = $biz['payment.platforms.options'];
+        $this->assertEquals(0, $paymentOptions['wechat_app']['env']);
+        $this->assertEquals('', $paymentOptions['wechat_app']['sandboxAppKey']);
+    }
 }

@@ -1,0 +1,17 @@
+.course-manage .manage-menu {
+  border-bottom: none;
+}
+.course-manage .manage-menu .manage-menu-item {
+  padding: 0;
+  margin-right: 48px;
+}
+.course-manage .manage-menu .manage-menu-item a {
+  text-decoration: none;
+}
+.course-manage .manage-menu .manage-menu-item--space {
+  margin-right: 0;
+}
+.course-manage .manage-menu-blank .manage-menu-item:hover {
+  border-bottom: 2px solid transparent;
+}
+

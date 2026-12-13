@@ -1,3 +1,7 @@
+const questionCount = function(n) {
+  return `${n}道`;
+};
+
 const lang = {
   otherScore1: '漏选得分',
   locale: 'zh-CN',
@@ -126,6 +130,7 @@ const lang = {
     stemErrorMessage: '缺少题干，请点击"编辑"进行设置',
     stemAnsweringArea: '缺少答题区，请点击"编辑"进行设置',
     answerErrorMessage: '缺少答案，请点击"编辑"进行设置',
+    multipleAnswerErrorMessage: '答案数量不正确，请点击"编辑"进行设置',
     subQuestions: '缺少子题，请点击"编辑"进行设置',
     rightAnswerErrorMessage: '此空缺少正确答案，请点击“编辑”进行设置。',
     choiceErrorMessage: '缺少选项，请点击“编辑”进行设置',
@@ -193,6 +198,7 @@ const lang = {
     reviewRedioRule: '请判定题目结果',
     reviewPlaceholder: '请输入',
     reviewErrorTips: '请选择题目判定结果或输入得分',
+    questionCount,
     Number_of_topics: function(n) {
       return `共${n}题`;
     },
@@ -234,7 +240,7 @@ const lang = {
     gapFilling: '填空题',
     essayQuestion: '问答题',
     materialQuestion: '材料题',
-    seekSolution: '请教小知老师解题思路～',
+    seekSolution: '请教{assistantName}解题思路～',
   },
   attachmentPreview: {
     File_not_supported: '文件类型暂不支持预览',
@@ -324,7 +330,7 @@ const lang = {
     Cell_Score: '分',
     Title_tip: '请输入试卷名称',
     Order_Error: function(n) {
-      return `第${n}题有违规`;
+      return `第${n}题存在错误，请修改后再导入`;
     }
   },
   itemReport: {
@@ -335,6 +341,7 @@ const lang = {
     no_comment: '无评语'
   },
   itemReview: {
+    imageUploadingTips: '评语中有图片正在上传，请等待上传完成后再提交',
     FinishReview: '完成批阅',
     Student_score: '学员成绩',
     Total_score: '试卷总分：',

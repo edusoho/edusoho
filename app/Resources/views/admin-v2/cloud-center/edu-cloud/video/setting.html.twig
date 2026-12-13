@@ -313,11 +313,9 @@
         <div class="head-leader-edit" {% if not headLeader|default(null) %} style="display:none;" {% endif %}>
           <span data-role="placeholder">{{ headLeader.filename|default('') }}</span>
           <button class="btn btn-link btn-sm edit-btn" type="button"><i class="glyphicon glyphicon-edit"></i> {{ 'admin.edu_cloud.edu_video.video_header_edit_btn'|trans }}</button>
-          {% if headLeader.convertStatus|default(null) != 'success' %}
-            <div class="alert alert-warning" data-role="waiting-tip">
-              {{'admin.edu_cloud.edu_video.video_header_tips'|trans|raw}}
-            </div>
-          {% endif %}
+          <div class="alert alert-warning" data-role="waiting-tip" {% if headLeader.convertStatus|default(null) == 'success' %}style="display:none;"{% endif %}>
+            {{'admin.edu_cloud.edu_video.video_header_tips'|trans|raw}}
+          </div>
         </div>
 
         <div class="file-chooser-main"
@@ -327,11 +325,10 @@
         >
           {% set token = uploader_token('headLeader', 0, 'private') %}
           <div id="balloon-uploader"
-               data-init-url="{{ path('uploader_init', {uploaderToken:token}) }}"
-               data-finish-url="{{ path('uploader_finished', {uploaderToken:token}) }}"
-               data-upload-auth-url="{{ path('uploader_auth', {token:token}) }}"
+               data-init-url="{{ url('uploader_init_v2', {uploaderToken:token}, true) }}"
+               data-finish-url="{{ url('uploader_finished_v2', {uploaderToken:token}, true) }}"
                data-accept="{{ uploader_accept('attachment', 'video')|json_encode }}"
-               data-process="{{ uploader_process('headLeader') }}">
+               data-file-single-size-limit="{{ 10 * 1024 * 1024 }}">
           </div>
 
           <div class="alert alert-info">
@@ -455,6 +452,18 @@
         {% else %}
           <div class="help-block">{{ 'admin.edu_cloud.edu_video.enable_hls_encryption_plus_upgrade_tips'|trans }}</div>
         {% endif %}
+      </div>
+    </div>
+    <div class="row form-group">
+      <div class="col-md-3 control-label">
+        <label>{{ 'admin.edu_cloud.edu_video.ua_blacklist'|trans }}：</label>
+      </div>
+      <div class="controls col-md-8 radios">
+        {{ radios('cloud_video_ua_blacklist_enabled', {'0':'admin.edu_cloud.edu_video.close_radio'|trans, '1':'admin.edu_cloud.edu_video.open_radio'|trans}, storageSetting.cloud_video_ua_blacklist_enabled|default(0)) }}
+        <div class="text-muted mts">{{ 'admin.edu_cloud.edu_video.ua_blacklist_switch_tips'|trans }}</div>
+        <textarea id="cloud_video_ua_blacklist" name="cloud_video_ua_blacklist" rows="6" class="form-control mtm" placeholder="{{ 'admin.edu_cloud.edu_video.ua_blacklist_placeholder'|trans }}" data-validation-message="{{ 'admin.edu_cloud.edu_video.ua_blacklist_validate'|trans }}">{{ storageSetting.cloud_video_ua_blacklist|default([])|join("\n") }}</textarea>
+        <div class="help-block js-cloud-video-ua-blacklist-error" style="display: none;"></div>
+        <div class="text-muted mts">{{ 'admin.edu_cloud.edu_video.ua_blacklist_tips'|trans }}</div>
       </div>
     </div>
     <div class="row form-group">

@@ -59,7 +59,7 @@ class WrongBookBankExercise extends AbstractResource
     protected function bankExerciseSourceConstant()
     {
         return [
-            'chapter' => '章节练习',
+            'chapter' => '题库练习',
             'testpaper' => '试卷练习',
         ];
     }

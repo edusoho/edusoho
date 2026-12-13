@@ -1,0 +1,94 @@
+.dashboard-card .card {
+  white-space: nowrap;
+}
+.dashboard-card .ant-card {
+  background: #ffffff;
+  box-shadow: 0 0 16px 0 rgba(0, 0, 0, 0.1);
+}
+.dashboard-card .ant-card-body {
+  padding: 20px 24px;
+}
+.dashboard-card .ant-card-body .card-title {
+  font-size: 16px;
+  color: #999999;
+  font-weight: 400;
+}
+.dashboard-card .ant-card-body .card-count {
+  font-size: 28px;
+  text-align: left;
+  font-weight: 400;
+}
+.dashboard-card .ant-card-body .icon {
+  position: relative;
+  top: 8px;
+  width: 80px;
+  height: 80px;
+  border-radius: 4px;
+}
+.dashboard-card .ant-card-body .icon-add-student {
+  color: #5ccfea;
+  border: 1px solid rgba(92, 207, 234, 0.2);
+}
+.dashboard-card .ant-card-body .icon-add-student-success {
+  color: #ffc173;
+  border: 1px solid rgba(255, 193, 115, 0.2);
+}
+.dashboard-card .ant-card-body .icon-live-broad {
+  color: #42d668;
+  border: 1px solid rgba(66, 214, 104, 0.2);
+}
+.dashboard-card .ant-card-body .icon-edit-group {
+  color: #ff6666;
+  border: 1px solid rgba(255, 102, 102, 0.2);
+}
+.dashboard-card .ant-card-body .right-block {
+  display: inline-block;
+  padding-left: 20%;
+}
+@media screen and (max-width: 1750px) {
+.dashboard-card .icon {
+    width: 60px !important;
+    height: 60px !important;
+}
+.dashboard-card .text-size {
+    font-size: 14px !important;
+}
+.dashboard-card .right-block {
+    padding-left: 10% !important;
+}
+}
+@media screen and (max-width: 1440px) {
+.dashboard-card .icon {
+    position: unset !important;
+    width: 48px !important;
+    height: 48px !important;
+}
+.dashboard-card .right-block {
+    padding-left: 5% !important;
+}
+}
+
+.title[data-v-2d54051f] {
+  position: relative;
+  height: 52px;
+  line-height: 36px;
+  margin-top: 36px;
+}
+.title .text[data-v-2d54051f] {
+  font-size: 16px;
+  color: #333333;
+  font-weight: 500;
+}
+.title .title-button[data-v-2d54051f] {
+  position: absolute;
+  right: 0;
+}
+
+
+.diagram-layout[data-v-911103bc] {
+  margin-top: 40px;
+  background: #ffffff;
+  box-shadow: 0 0 16px 0 rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+}
+

@@ -5,6 +5,7 @@ namespace ApiBundle\Api\Resource\Me;
 use ApiBundle\Api\ApiRequest;
 use ApiBundle\Api\Resource\AbstractResource;
 use ApiBundle\Api\Util\AssetHelper;
+use Biz\AI\Constant\AICompanionAssistantConfig;
 use Biz\AI\Util\AgentToken;
 use Codeages\Biz\Pay\Service\AccountService;
 
@@ -63,9 +64,28 @@ class Me extends AbstractResource
         $agentToken = (new AgentToken())->make();
         if (!empty($agentToken)) {
             $user['aiAgentToken'] = $agentToken;
+            $user = array_merge($user, $this->getAssistantIdentity());
         }
 
         return $user;
+    }
+
+    private function getAssistantIdentity()
+    {
+        $setting = $this->getSettingService()->get(AICompanionAssistantConfig::SETTING_NAME, []);
+        $path = AICompanionAssistantConfig::DEFAULT_AVATAR_PATH;
+        if (!empty($setting['assistantAvatar'])) {
+            global $kernel;
+            $webRoot = realpath($kernel->getRootDir().'/../web');
+            if ($webRoot && is_file($webRoot.'/'.$setting['assistantAvatar'])) {
+                $path = $setting['assistantAvatar'];
+            }
+        }
+
+        return [
+            'assistantName' => AICompanionAssistantConfig::getName($setting),
+            'assistantAvatar' => AssetHelper::uriForPath('/'.ltrim($path, '/')),
+        ];
     }
 
     protected function getUserService()

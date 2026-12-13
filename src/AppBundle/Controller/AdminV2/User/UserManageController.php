@@ -72,8 +72,9 @@ class UserManageController extends UserCommonController
     public function editAction(Request $request, $id)
     {
         $editTwigUrl = 'admin-v2/user/user-manage/edit-modal.html.twig';
+        $manageAssociations = $this->getCurrentUser()->hasPermission('admin_v2_user_manage');
 
-        return $this->edit($request, $id, $this->route, $editTwigUrl);
+        return $this->edit($request, $id, $this->route, $editTwigUrl, $manageAssociations);
     }
 
     public function orgUpdateAction(Request $request, $id)
@@ -88,7 +89,7 @@ class UserManageController extends UserCommonController
         $showTwigUrlOne = 'admin-v2/user/user-manage/show-destroyed-modal.html.twig';
         $showTwigUrlTwo = 'admin-v2/user/user-manage/show-modal.html.twig';
 
-        return $this->show($request, $id, $showTwigUrlOne, $showTwigUrlTwo);
+        return $this->show($request, $id, $showTwigUrlOne, $showTwigUrlTwo, true);
     }
 
     public function rolesAction(Request $request, $id)

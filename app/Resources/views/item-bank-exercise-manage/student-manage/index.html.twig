@@ -14,6 +14,7 @@
          data-enable-add-and-remove="{{ app.user.isAdmin() or setting('course.teacher_manage_student', 0) }}"
          data-enable-export="{{ (app.user.isAdmin() or setting('course.teacher_export_student', false)) and canExport }}"
          data-exercise-status="{{ exercise.status }}"
+         data-require-sms-verification="{{ requireSmsVerification }}"
     ></div>
   </div>
 

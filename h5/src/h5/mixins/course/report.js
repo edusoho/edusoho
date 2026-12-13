@@ -124,8 +124,10 @@ export default {
       }
 
       if (this.sign === '') {
+        const lastLearnTime = parseInt(localStorage.getItem(this.playKey));
         let data = {
           client: 'h5',
+          lastLearnTime: Number.isNaN(lastLearnTime) ? 0 : lastLearnTime,
         };
         let flowSign = localStorage.getItem('flowSign');
         if (flowSign) {

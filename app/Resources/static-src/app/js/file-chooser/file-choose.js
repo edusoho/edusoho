@@ -30,6 +30,13 @@ class FileChooser extends Emitter{
   }
 
   initFileChooser() {
+    console.info('[file-chooser] init', {
+      uploadPanelLength: $('#chooser-upload-panel').length,
+      materialPanelLength: $('#chooser-material-panel').length,
+      coursePanelLength: $('#chooser-course-panel').length,
+      hasSelect2: Boolean($.fn && $.fn.select2),
+    });
+
     this.materialLibChoose = new MaterialLibChoose($('#chooser-material-panel'));
     this.courseFileChoose = new CourseFileChoose($('#chooser-course-panel'));
     this.videoImport = new VideoImport($('#import-video-panel'));

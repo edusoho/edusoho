@@ -83,12 +83,7 @@ module.exports = {
       name: 'jquery-validation/dist/jquery.validate.js'
     },
     {
-      name: 'bootstrap',
-      ignore: [
-        'grunt/**',
-        'js/**',
-        'less/**',
-      ]
+      name: 'bootstrap/dist/js'
     },
     {
       name: 'viewerjs/dist/viewer.css'
@@ -99,7 +94,7 @@ module.exports = {
     },
     {
       from: 'node_modules/@codeages/agent-web-sdk/dist',
-      to: 'web/static-dist/libs/agent-web-sdk'
+      to: 'web/static-dist/libs/agent-web-sdk/1.2.7/'
     },
   ],
   extryCssName: '{main,header,bootstrap,mobile,admin,item-bank}',

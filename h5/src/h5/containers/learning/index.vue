@@ -59,6 +59,7 @@ import lazyLoading from '&/components/e-lazy-loading/e-lazy-loading.vue';
 import infiniteScroll from '&/components/e-infinite-scroll/e-infinite-scroll.vue';
 import Api from '@/api';
 import preloginMixin from '@/mixins/preLogin';
+import { mergePagingResult } from '@/utils/paging';
 
 export default {
   components: {
@@ -153,33 +154,16 @@ export default {
     updateActive(key, title) {
       this.active = key;
     },
-    judgeIsAllCourse(courseInfomation) {
-      return this.courseList.length == courseInfomation.paging.total;
-    },
-
-    judgeIsAllClass(classInfomation) {
-      return this.classList.length == classInfomation.paging.total;
-    },
-
-    judgeIsAllBank(bankInfomation) {
-      return this.bankList.length == bankInfomation.paging.total;
-    },
-
     requestCourses(setting) {
       this.isCourseRequestComplete = false;
       return Api.myStudyCourses({
         params: setting,
       })
         .then(data => {
-          // eslint-disable-next-line prefer-const
-          let isAllCourse;
-          if (!isAllCourse) {
-            this.courseList = [...this.courseList, ...data.data];
-            this.offset_course = this.courseList.length;
-          }
-
-          isAllCourse = this.judgeIsAllCourse(data);
-          this.isAllCourse = isAllCourse;
+          const result = mergePagingResult(this.courseList, data);
+          this.courseList = result.items;
+          this.offset_course = result.offset;
+          this.isAllCourse = result.finished;
           this.isCourseRequestComplete = true;
         })
         .catch(err => {
@@ -193,15 +177,10 @@ export default {
         params: { ...setting, format: 'pagelist' },
       })
         .then(data => {
-          // eslint-disable-next-line prefer-const
-          let isAllClass;
-          if (!isAllClass) {
-            this.classList = [...this.classList, ...data.data];
-            this.offset_class = this.classList.length;
-          }
-
-          isAllClass = this.judgeIsAllClass(data);
-          this.isAllClass = isAllClass;
+          const result = mergePagingResult(this.classList, data);
+          this.classList = result.items;
+          this.offset_class = result.offset;
+          this.isAllClass = result.finished;
           this.isClassRequestComplete = true;
         })
         .catch(err => {
@@ -215,15 +194,10 @@ export default {
         params: { ...setting, format: 'pagelist' },
       })
         .then(data => {
-          // eslint-disable-next-line prefer-const
-          let isAllBank;
-          if (!isAllBank) {
-            this.bankList = [...this.bankList, ...data.data];
-            this.offset_bank = this.bankList.length;
-          }
-
-          isAllBank = this.judgeIsAllBank(data);
-          this.isAllBank = isAllBank;
+          const result = mergePagingResult(this.bankList, data);
+          this.bankList = result.items;
+          this.offset_bank = result.offset;
+          this.isAllBank = result.finished;
           this.isBankRequestComplete = true;
         })
         .catch(err => {
@@ -258,7 +232,6 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-
   /deep/ .van-tabs__line {
     display: none;
   }

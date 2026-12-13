@@ -3,7 +3,7 @@
 {% block title %}{{'classroom.auditor_manage'|trans}} - {{ parent() }}{% endblock %}
 
 {% set submenu = 'aduitor' %}
-{% do script(['app/js/classroom-manage/students-manage/index.js']) %}
+{% do script(['app/js/classroom-manage/auditor-manage/index.js']) %}
 
 {% block maincontent %}
  <div class="alert alert-info "><i class="es-icon es-icon-infooutline mrm"></i>{{'classroom.auditor_buy_tips'|trans({'%name%':setting('classroom.name')|default('classroom'|trans),'%classroomName%':setting('classroom.name')|default('classroom'|trans)})}}</div>

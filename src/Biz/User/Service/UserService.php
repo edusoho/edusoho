@@ -294,7 +294,7 @@ interface UserService
     public function clearUserCounter($userId, $name);
 
     /**
-     * 绑定第三方登录的帐号到系统中的用户帐号.
+     * 绑定第三方登录的账号到系统中的用户账号.
      */
     public function bindUser($type, $fromId, $toId, $token);
 
@@ -410,6 +410,8 @@ interface UserService
     public function generateNickname($registration, $maxLoop = 100);
 
     public function getUserIdsByKeyword($word);
+
+    public function findUserIdsByProfileTruename($truename);
 
     public function updateUserNewMessageNum($id, $num);
 

@@ -119,7 +119,7 @@ class EduCloudServiceImpl extends BaseService implements EduCloudService
     private function getUserSmsAccountFromCloud()
     {
         /*
-        * @accessCloud->false: 没有云平台帐号或者未接入教育云
+        * @accessCloud->false: 没有云平台账号或者未接入教育云
         */
         try {
             $api = $this->createCloudApi();

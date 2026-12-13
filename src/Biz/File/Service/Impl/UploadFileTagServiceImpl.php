@@ -69,6 +69,11 @@ class UploadFileTagServiceImpl extends BaseService implements UploadFileTagServi
         return $result;
     }
 
+    public function batchAdd($fileIds, $tagIds)
+    {
+        return $this->edit($fileIds, $tagIds);
+    }
+
     /**
      * @return UploadFileTagDao
      */

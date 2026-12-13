@@ -41,15 +41,15 @@ const filterOption = (input, option) => {
 onMounted(async () => {
   try {
     spinning.value = true;
-    const res = await Api.aiCompanionStudy.getAgentStatus();
+    const res = await Api.agent.searchStatus();
     masking.value = res.enable !== true;
-    agentConfig.value = await Api.itemBank.getItemBankExercises(props.exerciseId);
+    agentConfig.value = await Api.itemBank.get(props.exerciseId);
     formState.isActive = agentConfig.value?.isAgentActive === '1';
     formState.domainId = agentConfig.value?.agentDomainId === '' ? null : agentConfig.value.agentDomainId;
   } finally {
     spinning.value = false;
   }
-  const options = await Api.aiCompanionStudy.getDomains();
+  const options = await Api.domain.search();
   domainOptions.value = options.map(item => ({
     label: item.name,
     value: item.id,
@@ -57,7 +57,7 @@ onMounted(async () => {
   if (formState.domainId) {
     return
   }
-  const domain = await Api.aiCompanionStudy.getDomainId({exerciseId: props.exerciseId});
+  const domain = await Api.domain.addMatch({exerciseId: props.exerciseId});
   if (domain.id.trim()) {
     formState.domainId = domain.id;
   }
@@ -70,11 +70,11 @@ const save = async () => {
       isActive: formState.isActive === true ? '1' : '0',
       domainId: formState.domainId,
     };
-    await Api.itemBank.setItemBankExerciseAgent(props.exerciseId, params);
+    await Api.itemBank.addAgent(props.exerciseId, params);
   } finally {
     spinning.value = false;
   }
-  agentConfig.value = await Api.itemBank.getItemBankExercises(props.exerciseId);
+  agentConfig.value = await Api.itemBank.get(props.exerciseId);
   message.success('保存成功');
 };
 </script>

@@ -9,7 +9,7 @@ const i18n = createI18n({
       empty: '暂无题目',
       message: {
         closed: '题库已关闭，无法继续学习',
-        expired: '学习有效期已过期，无法继续学习',
+        sourceClosed: '关联课程或班级已关闭，无法继续学习',
       },
       btn: {
         continue: '继续做题',
@@ -23,7 +23,7 @@ const i18n = createI18n({
       empty: 'No title for now',
       message: {
         closed: 'The question bank has been closed. You cannot continue to study.',
-        expired: 'The learning validity period has expired and you are unable to continue the learning.',
+        sourceClosed: 'The associated course or classroom has been closed. You cannot continue to study.',
       },
       btn: {
         continue: 'Proceed',

@@ -3,6 +3,8 @@
 namespace Biz\Question\Adapter;
 
 use Codeages\Biz\ItemBank\Item\Constant\ItemDifficulty;
+use DOMDocument;
+use DOMXPath;
 use ExamParser\Constants\QuestionElement;
 use ExamParser\Constants\QuestionErrors;
 use Topxia\Service\Common\ServiceKernel;
@@ -153,9 +155,43 @@ class QuestionParseAdapter
 
     private function purifyHtml($html, $trusted = false)
     {
-        return ServiceKernel::instance()->getBiz()['html_helper']->purify($html, $trusted, ['allowedOuterLink' => true, 'allowedImgSrc' => true]);
+        // 首先对 LaTeX 公式进行编码，防止被 HTMLPurifier 误处理; 比如 data-tex 中末尾的空格会被去掉，导致前端无法正确渲染
+        $encodedHtml = $this->encodeLatex($html);
+        $cleanHtml =ServiceKernel::instance()->getBiz()['html_helper']->purify($encodedHtml, $trusted, ['allowedOuterLink' => true, 'allowedImgSrc' => true]);
+        return $this->decodeLatex($cleanHtml);
     }
 
+    /**
+     * 将 HTML 中的 data-tex 属性进行 Base64 编码
+     * @param $html
+     * @return array|string|string[]|null
+     */
+    function encodeLatex($html) {
+        return preg_replace_callback(
+            '/data-tex="(.*?)"/',
+            function ($matches) {
+                $encoded = base64_encode($matches[1]);
+                return 'data-tex="' . $encoded . '"';
+            },
+            $html
+        );
+    }
+
+    /**
+     * 将 HTML 中的 data-tex 解码回原始公式
+     * @param $html
+     * @return array|string|string[]|null
+     */
+    function decodeLatex($html) {
+        return preg_replace_callback(
+            '/data-tex="(.*?)"/',
+            function ($matches) {
+                $decoded = base64_decode($matches[1]);
+                return 'data-tex="' . $decoded . '"';
+            },
+            $html
+        );
+    }
 
     protected function escapeCodeInQuestions($questions) {
         // 检查 questions 是否为数组

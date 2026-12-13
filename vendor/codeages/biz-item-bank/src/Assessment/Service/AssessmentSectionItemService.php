@@ -33,4 +33,6 @@ interface AssessmentSectionItemService
     public function deleteAssessmentSectionItems($toDeleteSectionItems);
 
     public function findDeletedAssessmentSectionItems($assessmentId);
+
+    public function sortAssessmentSectionItemsSeq($assessmentIds);
 }

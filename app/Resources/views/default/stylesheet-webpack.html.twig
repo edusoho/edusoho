@@ -5,7 +5,7 @@
 {% if mobile %}
   <link href="{{ asset('static-dist/app/css/mobile.css') }}" rel="stylesheet" />
 {% endif %}
-{% if maincolor != 'default' and setting('theme.code', 'jianmo') == 'jianmo' %}
+{% if maincolor != 'default' and setting('theme.code', 'jianmo') in ['jianmo', 'marketing'] %}
   <link href="{{ asset('static-dist/app/css/main-' ~ maincolor ~ '.css') }}" rel="stylesheet" />
 {% endif %}
 {% if navigationcolor != 'default' and setting('theme.code', 'jianmo') == 'jianmo' %}

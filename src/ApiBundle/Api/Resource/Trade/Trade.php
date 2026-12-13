@@ -8,6 +8,8 @@ use ApiBundle\Api\Resource\AbstractResource;
 use ApiBundle\Api\Resource\Trade\Factory\BaseTrade;
 use ApiBundle\Api\Resource\Trade\Factory\TradeFactory;
 use Biz\Common\CommonException;
+use Biz\Order\OrderException;
+use Biz\OrderFacade\AlipayBrowserPayment;
 use Biz\OrderFacade\Exception\OrderPayCheckException;
 use Biz\OrderFacade\Service\OrderFacadeService;
 use Codeages\Biz\Order\Service\OrderService;
@@ -19,6 +21,10 @@ class Trade extends AbstractResource
 {
     public function get(ApiRequest $request, $tradeSn)
     {
+        $trade = $this->getPayService()->getTradeByTradeSn($tradeSn);
+        if (AlipayBrowserPayment::usesResultPage($trade) && $trade['user_id'] != $this->getCurrentUser()->getId()) {
+            throw OrderException::BEYOND_AUTHORITY();
+        }
         $trade = $this->getPayService()->queryTradeFromPlatform($tradeSn);
 
         return [
@@ -45,8 +51,12 @@ class Trade extends AbstractResource
         }
 
         $order = empty($params['orderSn']) ? [] : $this->getOrderService()->getOrderBySn($params['orderSn']);
+        if ($order && $order['user_id'] != $this->getCurrentUser()->getId()) {
+            throw OrderException::BEYOND_AUTHORITY();
+        }
 
         try {
+            $params['browser_handoff'] = (bool) $request->getAttribute('alipayBrowserHandoff');
             $this->fillParams($params);
             if (!empty($params['orderSn']) && $order) {
                 try {

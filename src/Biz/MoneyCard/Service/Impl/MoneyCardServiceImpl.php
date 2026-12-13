@@ -152,7 +152,7 @@ class MoneyCardServiceImpl extends BaseService implements MoneyCardService
 
                 $this->getCardService()->updateCardByCardIdAndCardType($moneyCard['id'], 'moneyCard', ['status' => 'invalid']);
 
-                $message = "您的一张价值为{$batch['coin']}{$this->getCoinName()}的学习卡已经被管理员作废，详情请联系管理员。";
+                $message = $this->trans('money_card.notify.card_locked', $this->getCoinNotifyParameters($batch));
 
                 $this->getNotificationService()->notify($card['userId'], 'default', $message);
             }
@@ -187,7 +187,7 @@ class MoneyCardServiceImpl extends BaseService implements MoneyCardService
             if (!empty($card)) {
                 $this->getCardService()->updateCardByCardIdAndCardType($moneyCard['id'], 'moneyCard', ['status' => 'receive']);
                 $this->updateMoneyCard($card['cardId'], ['cardStatus' => 'receive']);
-                $message = "您的一张价值为{$batch['coin']}{$this->getCoinName()}的学习卡已经被管理员启用。";
+                $message = $this->trans('money_card.notify.card_unlocked', $this->getCoinNotifyParameters($batch));
 
                 $this->getNotificationService()->notify($card['userId'], 'default', $message);
             } else {
@@ -211,7 +211,7 @@ class MoneyCardServiceImpl extends BaseService implements MoneyCardService
         if (!empty($card)) {
             $this->getCardService()->updateCardByCardIdAndCardType($moneyCard['id'], 'moneyCard', ['status' => 'deleted']);
 
-            $message = "您的一张价值为{$batch['coin']}{$this->getCoinName()}的学习卡已经被管理员删除，详情请联系管理员。";
+            $message = $this->trans('money_card.notify.card_deleted', $this->getCoinNotifyParameters($batch));
 
             $this->getNotificationService()->notify($card['userId'], 'default', $message);
         }
@@ -251,7 +251,7 @@ class MoneyCardServiceImpl extends BaseService implements MoneyCardService
             if (!empty($card)) {
                 $this->getCardService()->updateCardByCardIdAndCardType($moneyCard['id'], 'moneyCard', ['status' => 'invalid']);
 
-                $message = "您的一张价值为{$batch['coin']}{$this->getCoinName()}的学习卡已经被管理员作废，详情请联系管理员。";
+                $message = $this->trans('money_card.notify.card_locked', $this->getCoinNotifyParameters($batch));
 
                 $this->getNotificationService()->notify($card['userId'], 'default', $message);
             }
@@ -304,7 +304,7 @@ class MoneyCardServiceImpl extends BaseService implements MoneyCardService
             if (!empty($card) && 'invalid' == $card['status']) {
                 $this->getCardService()->updateCardByCardIdAndCardType($moneyCard['id'], 'moneyCard', ['status' => 'receive']);
                 $this->updateMoneyCard($card['cardId'], ['cardStatus' => 'receive']);
-                $message = "您的一张价值为{$batch['coin']}{$this->getCoinName()}的学习卡已经被管理员启用。";
+                $message = $this->trans('money_card.notify.card_unlocked', $this->getCoinNotifyParameters($batch));
 
                 $this->getNotificationService()->notify($card['userId'], 'default', $message);
             }
@@ -335,7 +335,7 @@ class MoneyCardServiceImpl extends BaseService implements MoneyCardService
             if (!empty($card)) {
                 $this->getCardService()->updateCardByCardIdAndCardType($moneyCard['id'], 'moneyCard', ['status' => 'deleted']);
 
-                $message = "您的一张价值为{$batch['coin']}{$this->getCoinName()}的学习卡已经被管理员删除，详情请联系管理员。";
+                $message = $this->trans('money_card.notify.card_deleted', $this->getCoinNotifyParameters($batch));
 
                 $this->getNotificationService()->notify($card['userId'], 'default', $message);
             }
@@ -348,7 +348,19 @@ class MoneyCardServiceImpl extends BaseService implements MoneyCardService
     {
         $coin = $this->getSettingService()->get('coin');
 
-        return empty($coin['coin_name']) ? '虚拟币' : $coin['coin_name'];
+        if (empty($coin['coin_name']) || '虚拟币' == $coin['coin_name']) {
+            return $this->trans('finance.coin');
+        }
+
+        return $coin['coin_name'];
+    }
+
+    private function getCoinNotifyParameters($batch)
+    {
+        return [
+            '%coin_number%' => $batch['coin'],
+            '%coin_name%' => $this->getCoinName(),
+        ];
     }
 
     protected function makeRands($median, $number, $cardPrefix, $passwordLength)
@@ -463,7 +475,10 @@ class MoneyCardServiceImpl extends BaseService implements MoneyCardService
                 'from_user_id' => 0,
                 'amount' => $batch['coin'] * 100,
                 'amount_type' => 'coin',
-                'title' => '学习卡'.$moneyCard['cardId'].'充值'.$batch['coin'],
+                'title' => $this->trans('cashflow.title.money_card_recharge', [
+                    '%cardId%' => $moneyCard['cardId'],
+                    '%amount%' => $batch['coin'],
+                ]),
                 'buyer_id' => $this->getCurrentUser()->getId(),
                 'action' => 'recharge',
             ];
@@ -611,7 +626,7 @@ class MoneyCardServiceImpl extends BaseService implements MoneyCardService
                     'receivedNumber' => $receivedNumber,
                 ]);
 
-                $message = "您有一张价值为{$batch['coin']}{$this->getCoinName()}的充值卡领取成功";
+                $message = $this->trans('money_card.notify.card_receive_success', $this->getCoinNotifyParameters($batch));
                 $this->getNotificationService()->notify($userId, 'default', $message);
                 $this->dispatchEvent('moneyCard.receive', $batch);
             }
@@ -671,7 +686,7 @@ class MoneyCardServiceImpl extends BaseService implements MoneyCardService
                 'receivedNumber' => $receivedNumber,
             ]);
 
-            $message = $this->trans('money_card.notify.card_receive_success', ['coin_number' => $batch['coin'], 'coin_name' => $this->getCoinName()]);
+            $message = $this->trans('money_card.notify.card_receive_success', $this->getCoinNotifyParameters($batch));
             $this->getNotificationService()->notify($userId, 'default', $message);
             $this->dispatchEvent('moneyCard.receive', $batch);
 

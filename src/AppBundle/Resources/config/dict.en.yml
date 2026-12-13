@@ -192,10 +192,10 @@ videoStorageType:
     net: Internat
 
 userRole:
-    ROLE_USER: User
+    ROLE_USER: Student
     ROLE_TEACHER: Teacher
     ROLE_ADMIN: Admin
-    ROLE_SUPER_ADMIN: Super user
+    ROLE_SUPER_ADMIN: Super Admin
 
 memberLevel:
     1: Silver
@@ -217,6 +217,16 @@ boughtType:
 
 userKeyWordType:
     nickname: Nickname
+    truename: Name
+    wechatNickname: Wechat Nickname
+    verifiedMobile: Mobile
+    email: Email
+    loginIp: Login Ip
+    idcard: IdCard
+
+staffKeyWordType:
+    nickname: Staff Name
+    truename: Name
     wechatNickname: Wechat Nickname
     verifiedMobile: Mobile
     email: Email
@@ -285,6 +295,7 @@ userKeyWordTypes:
 
 userStatisticsTypes:
     nickname: Nickname
+    truename: Real name
     mobile: Mobile
 
 questionType:
@@ -458,13 +469,13 @@ refund_reason:
 exit_reason:
     refund: 退款成功
     remove: 移除
-    exit: 主动退出
+    exit: Voluntary exit
 
 join_reason:
     vip_join: 会员加入
     free_join: 免费加入
     buy_join: 购买加入
-    import_join: 导入用户
+    import_join: Import Users
     assistant_join: 助教加入
     auditor_join: 旁听加入
 

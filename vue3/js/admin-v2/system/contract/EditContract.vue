@@ -112,7 +112,7 @@ const saveCropperImage = async () => {
     const formData = new FormData();
     formData.append('file', blob, sealName.value);
     formData.append('group', 'system');
-    fileData.value = await Api.file.upload(formData);
+    fileData.value = await Api.file.add(formData);
     formState.seal = fileData.value.id;
     sealUrl.value = canvas.toDataURL('image/png');
     cropperModalVisible.value = false;
@@ -255,7 +255,7 @@ const onFinish = async () => {
             v-model:open="cropperModalVisible"
             @cancel="cropperModalVisible = false; sealUrl = ''; formState.seal = ''">
 
-            <vue-cropper ref="cropperInstance" :src="imgUrl" :aspectRatio="1/1"></vue-cropper>
+            <vue-cropper ref="cropperInstance" :src="imgUrl" :aspectRatio="1/1" :width="400" :height="400"></vue-cropper>
             <template #title>{{ t('modal.title.cropPicture') }}</template>
             <template #footer>
               <div class="flex justify-between">

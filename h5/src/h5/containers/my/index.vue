@@ -6,6 +6,14 @@
     <user />
 
     <div class="px-16 py-24 mx-16 bg-fill-1" style="border-radius: 6px;">
+      <a v-if="lmsIntegrationEnabled" class="flex items-center justify-between block mb-24" href="/app/?authSource=token">
+        <div class="flex items-center">
+          <img class="mr-12" :src="icon.aiLearningIcon" :srcset="icon.aiLearningIcon2" style="height: 22px;" />
+          <div class="text-text-5 text-14" style="line-height: 22px;">{{ lmsLearningEntryName || $t('learning.aiLearning') }}</div>
+        </div>
+        <i class="van-icon van-icon-arrow" />
+      </a>
+
       <div class="flex items-center justify-between mb-24" @click="$router.push({ name: 'myOrder' })">
         <div class="flex items-center">
           <img class="mr-12" :src="icon.orderIcon" :srcset="icon.orderIcon2" style="height: 22px;" />
@@ -31,8 +39,7 @@
         <i class="van-icon van-icon-arrow" />
       </div>
 
-      <!-- <a v-if="isShowDistributorEntrance" :href="drpSetting.distributor_login_url"> -->
-      <a class="flex items-center justify-between block mb-24" :href="drpSetting.distributor_login_url">
+      <a class="flex items-center justify-between block mb-24" href="#" :aria-busy="isEnteringDistributor" @click.prevent="enterDistributor">
         <div class="flex items-center">
           <img class="mr-12" :src="icon.activityIcon" :srcset="icon.activityIcon2" style="height: 22px;" />
           <div class="text-text-5 text-14" style="line-height: 22px;">{{ $t('enter.distribution') }}</div>
@@ -79,6 +86,7 @@ import User from './user.vue';
 import { mapState } from 'vuex';
 import preloginMixin from '@/mixins/preLogin';
 import Api from '@/api';
+import { Toast } from 'vant';
 import icon from './icon'
 
 const entryData = [
@@ -102,6 +110,7 @@ export default {
       hasBusinessDrainage: false,
       isShowDistributorEntrance: false, // 是否展示分销中心入口
       drpSetting: {},
+      isEnteringDistributor: false,
       entryData,
       icon,
     };
@@ -111,6 +120,14 @@ export default {
     ...mapState({
       isLoading: state => state.isLoading,
     }),
+    lmsLearningEntryName() {
+      const settings = this.$store.state.settings;
+      const key = this.$i18n.locale.indexOf('en') === 0 ? 'lmsLearningEntryNameEn' : 'lmsLearningEntryName';
+      return settings && typeof settings[key] === 'string' ? settings[key] : '';
+    },
+    lmsIntegrationEnabled() {
+      return !!(this.$store.state.settings && this.$store.state.settings.lmsIntegrationEnabled === true);
+    },
   },
   created() {
     setTimeout(() => {
@@ -122,6 +139,24 @@ export default {
     this.showDistributorEntrance();
   },
   methods: {
+    async enterDistributor() {
+      if (this.isEnteringDistributor) {
+        return;
+      }
+      this.isEnteringDistributor = true;
+      try {
+        const { url } = await Api.createDrpLoginTicket();
+        const target = new URL(url, window.location.origin);
+        if (!url || target.origin !== window.location.origin || target.pathname !== '/drp/login/bridge' || !target.searchParams.get('ticket')) {
+          throw new Error(this.$t('toast.distributorLoginFailed'));
+        }
+        window.location.assign(target.href);
+      } catch (error) {
+        Toast.fail(this.$t('toast.distributorLoginFailed'));
+      } finally {
+        this.isEnteringDistributor = false;
+      }
+    },
     showDistributorEntrance() {
       if (!this.DrpSwitch) {
         this.isShowDistributorEntrance = false;

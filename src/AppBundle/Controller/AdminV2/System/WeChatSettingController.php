@@ -3,6 +3,7 @@
 namespace AppBundle\Controller\AdminV2\System;
 
 use AppBundle\Common\ArrayToolkit;
+use AppBundle\Common\FileToolkit;
 use AppBundle\Component\OAuthClient\OAuthClientFactory;
 use AppBundle\Controller\AdminV2\BaseController;
 use AppBundle\Util\UploadToken;
@@ -53,6 +54,7 @@ class WeChatSettingController extends BaseController
             $loginConnect = array_merge($loginConnect, ArrayToolkit::trim($fields['loginConnect']));
             $payment = array_merge($payment, ArrayToolkit::trim($fields['payment']));
             $newWeChatSetting = ArrayToolkit::trim($fields['wechatSetting']);
+            $newWeChatSetting = FileToolkit::normalizePublicFilePaths($newWeChatSetting, ['account_code']);
 
             $loginConnect = $this->decideEnabledLoginConnect($loginConnect);
 

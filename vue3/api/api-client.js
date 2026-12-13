@@ -30,19 +30,18 @@ apiClient.interceptors.response.use(
     return response.data;
   },
   (error) => {
-    if ([401].includes(error.response.status)) {
+    const response = error.response;
+    if (response && response.status === 401) {
       loginAgain();
 
-      return;
+      return Promise.reject(error);
     }
 
-    try {
-      if (![].includes(error.response.data.error.code)) {
-        message.error(error.response.data.error.message);
-      }
-    } catch (e) {
-      console.log(e);
-    }
+    const apiError = response && response.data && response.data.error;
+    const fallback = window.app && window.app.lang === 'en'
+      ? 'Request failed. Please try again.'
+      : '请求失败，请稍后重试';
+    message.error(apiError && apiError.message ? apiError.message : fallback);
 
     return Promise.reject(error);
   }

@@ -86,7 +86,7 @@ async function onSorted(list, { movedItem, sourceIndex, targetIndex }) {
   const params = {
     ids: ids
   }
-  await Api.questionTag.sortTagGroup(params)
+  await Api.questionTagGroupSort.add(params)
   await searchTagGroup(searchParams)
 }
 
@@ -97,13 +97,13 @@ async function onSearch(params) {
 }
 
 async function onCreate(params) {
-  await Api.questionTag.createTagGroup(params)
+  await Api.questionTagGroup.add(params)
   await searchTagGroup(searchParams)
 }
 
 async function searchTagGroup(params) {
   loading.value = true;
-  table.list = await Api.questionTag.searchTagGroup(params);
+  table.list = await Api.questionTagGroup.search(params);
   loading.value = false;
 }
 searchTagGroup(searchParams);
@@ -116,12 +116,12 @@ async function updateTagGroup(id, {name, status}) {
   if (name !== undefined) {
     params.name = name;
   }
-  await Api.questionTag.updateTagGroup(id, params);
+  await Api.questionTagGroup.update(id, params);
   await searchTagGroup(searchParams);
 }
 
 async function deleteTagGroup(id) {
-  Api.questionTag.deleteTagGroup(id);
+  Api.questionTagGroup.remove(id);
   await searchTagGroup(searchParams);
 }
 
@@ -162,7 +162,7 @@ function genRules(record) {
           if (value === originalName) {
             return Promise.resolve();
           }
-          const res = await Api.questionTag.isGroupNameExists({ name: value });
+          const res = await Api.questionTagGroupNameCheck.add({ name: value });
           if (!res.ok) {
             return Promise.reject("标签类型名称不得重复");
           }

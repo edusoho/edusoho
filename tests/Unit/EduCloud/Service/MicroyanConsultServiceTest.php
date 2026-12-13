@@ -38,7 +38,7 @@ class MicroyanConsultServiceTest extends BaseTestCase
 
         $result = $this->getMicroyanConsultService()->buildCloudConsult(array('code' => '10001'), array('code' => '10001'));
         $this->assertEquals(0, $result['cloud_consult_is_buy']);
-        $this->assertEquals('帐号已过期,请联系客服人员:4008041114！', $result['error']);
+        $this->assertEquals('账号已过期,请联系客服人员:4008041114！', $result['error']);
 
         $result = $this->getMicroyanConsultService()->buildCloudConsult(array('error' => '123'), array('error' => '123'));
         $this->assertEquals(0, $result['cloud_consult_is_buy']);

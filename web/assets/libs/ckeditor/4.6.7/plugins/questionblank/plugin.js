@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 ( function() {
 	CKEDITOR.plugins.add( 'questionblank', {
@@ -24,7 +24,12 @@
 				template: '<span class="cke_questionblank">[[]]</span>',
 
 				downcast: function() {
-					return new CKEDITOR.htmlParser.text( '[[' + this.data.name + ']]' );
+					// 填空内容是纯文本，写出题干时必须转义，否则 <p>、<body> 会被当成标签把题干拆行
+					var name = ( this.data.name || '' )
+						.replace( /&/g, '&amp;' )
+						.replace( /</g, '&lt;' )
+						.replace( />/g, '&gt;' );
+					return new CKEDITOR.htmlParser.text( '[[' + name + ']]' );
 				},
 
 				init: function() {
@@ -45,7 +50,8 @@
 		},
 
 		afterInit: function( editor ) {
-			var questionblankReplaceRegex = /\[\[([^\[\]])+\]\]/g;
+			// 答案本身可能带一层方括号（如 ["<body>"]），与 fill-answer.js 的 FILL_REGEX 保持一致
+			var questionblankReplaceRegex = /\[\[(?:[^[\]]+|\[[^[\]]+\])+\]\]/g;
 
 			editor.dataProcessor.dataFilter.addRules( {
 				text: function( text, node ) {

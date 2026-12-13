@@ -195,8 +195,19 @@ class Live {
     }).catch(error => {
       this.pushing = false;
       this._clearInterval();
-      cd.message({type: 'danger', message: Translator.trans('task_show.user_login_protect_tip')});
-      window.location.href = `/my/course/${this.courseId}`
+
+      // 捕获错误信息, 根据不同的 code 做不同处理
+      if (error.responseJSON && error.responseJSON.error) {
+        const errObj = error.responseJSON.error;
+        const code = errObj.code;
+        switch (code) {
+        case 4030318: //对应后端CommonException::UNAUTHORIZED_OR_KICKED_OFFLINE
+          window.location.href = `/my/course/${this.courseId}`;
+          break;
+        default:
+          break;
+        }
+      }
     });
   }
 

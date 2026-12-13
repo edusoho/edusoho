@@ -2,6 +2,7 @@
 
 namespace AppBundle\Controller\AdminV2\System;
 
+use AppBundle\Common\FileToolkit;
 use AppBundle\Controller\AdminV2\BaseController;
 use Biz\System\Service\SettingService;
 use Symfony\Component\HttpFoundation\Request;
@@ -28,6 +29,7 @@ class ManagementSettingController extends BaseController
     public function saveQualificationAction(Request $request)
     {
         $qualifications = $request->request->all();
+        $qualifications = FileToolkit::normalizePublicFilePaths($qualifications, ['recordPicture']);
         $site = $this->getSettingService()->get('site', []);
         $site = array_replace($site, $qualifications);
 
@@ -46,13 +48,13 @@ class ManagementSettingController extends BaseController
     {
         if ($request->isMethod('POST')) {
             $permits = $request->request->all();
+            $permits = FileToolkit::normalizePublicFilePaths($permits, ['license_picture', 'picture']);
             foreach ($permits['permits'] as $key => $permit) {
                 if (empty($permit['name']) && empty($permit['record_number']) && empty($permit['picture']) && 0 != $key) {
                     unset($permits['permits'][$key]);
                     continue;
                 }
                 $permits['permits'][$key]['name'] = trim($permit['name']);
-                $permits['permits'][$key]['picture'] = preg_replace('/^(.*\/)files/', '/files', $permits['permits'][$key]['picture']);
             }
             $permits['license_name'] = trim($permits['license_name']);
             $this->getSettingService()->set('license', $permits);

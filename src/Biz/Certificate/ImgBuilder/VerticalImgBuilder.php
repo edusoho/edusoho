@@ -57,24 +57,12 @@ class VerticalImgBuilder extends ImgBuilder
 
     protected function setCertificateContent(Certificate $certificate)
     {
-        $contents = $this->processContentSegmentation(
-            $certificate->getCertificateContent(),
-            $length = 40,
-            $hans_length = 2
+        $this->drawCertificateContent(
+            $certificate,
+            454 * $this->imageXRatio,
+            1156 * $this->imageYRatio,
+            40
         );
-        foreach ($contents as $key => $content) {
-            $this->imageTtfText(
-                [
-                    'x' => 454 * $this->imageXRatio,
-                    'y' => 1156 * $this->imageYRatio + $key * 112,
-                    'fontSize' => 0.5 * $this->defaultFontSize,
-                    'color' => 51,
-                    'fontWeight' => 1,
-                    'bottomPicUrl' => $certificate->getCertificateBasemap(),
-                    'txt' => $content,
-                ]
-            );
-        }
     }
 
     protected function setCertificateCode(Certificate $certificate)

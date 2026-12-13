@@ -49,20 +49,40 @@ class Classroom extends AbstractResource
             unset($conditions['title']);
         }
 
+        $sort = $this->getSort($request);
+        if (isset($sort['recommendedSeq'])) {
+            $conditions['recommended'] = 1;
+            $sort['recommendedSeq'] = 'ASC';
+        }
         list($offset, $limit) = $this->getOffsetAndLimit($request);
         if ($this->isPluginInstalled('Vip') && isset($conditions['vipLevelId'])) {
             $vipClassroomIds = $this->getVipClassroomIdsByVipLevelId($conditions['vipLevelId']);
             $conditions['classroomIds'] = empty($vipClassroomIds) ? [-1] : $vipClassroomIds;
             unset($conditions['vipLevelId']);
         }
+        $searchLimit = empty($conditions['ids']) ? $limit : count($conditions['ids']);
         $classrooms = $this->getClassroomService()->searchClassrooms(
             $conditions,
-            $this->getSort($request),
+            $sort,
             $offset,
-            $limit,
+            $searchLimit,
             [],
             true
         );
+
+        // 按照ids顺序排序
+        if (!empty($conditions['ids'])) {
+            $idOrder = array_values($conditions['ids']);
+            $classroomsIndexed = ArrayToolkit::index($classrooms, 'id');
+            $sortedClassrooms = [];
+            foreach ($idOrder as $id) {
+                if (isset($classroomsIndexed[$id])) {
+                    $sortedClassrooms[] = $classroomsIndexed[$id];
+                }
+            }
+            $classrooms = $sortedClassrooms;
+            $classrooms = array_slice($classrooms, 0, $limit);
+        }
 
         $this->getOCUtil()->multiple($classrooms, ['creator', 'teacherIds', 'headTeacherId', 'assistantIds']);
 

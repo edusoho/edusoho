@@ -394,9 +394,24 @@
 .ibs-review-form-item {
   .ant-form-item-label {
     float: left;
-    width: 70px;
+    width: 120px;
     text-align: right;
+    white-space: nowrap;
     color: #333;
+  }
+}
+
+@media (max-width: 768px) {
+  .ibs-review-form-item {
+    .ant-form-item-label {
+      float: none;
+      width: auto;
+      text-align: left;
+    }
+
+    .ant-form-item-control-wrapper {
+      margin-left: 0;
+    }
   }
 }
 
