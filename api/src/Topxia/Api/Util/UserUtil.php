@@ -2,19 +2,24 @@
 
 namespace Topxia\Api\Util;
 
+use AppBundle\Common\RemoteImage;
+use AppBundle\Common\SafeHttpClient;
+use Biz\Content\Service\FileService;
 use Biz\System\Service\SettingService;
-use Topxia\Service\Common\ServiceKernel;
+use Biz\User\Service\AuthService;
+use Biz\User\Service\UserService;
 use Symfony\Component\HttpFoundation\File\File;
+use Topxia\Service\Common\ServiceKernel;
 
 class UserUtil
 {
     public function generateUser($type, $token, $oauthUser, $setData)
     {
-        $registration = array();
+        $registration = [];
 
         $randString = base_convert(sha1(uniqid(mt_rand(), true)), 16, 36);
         $oauthUser['name'] = preg_replace('/[^\x{4e00}-\x{9fa5}a-zA-z0-9_.]+/u', '', $oauthUser['name']);
-        $oauthUser['name'] = str_replace(array('-'), array('_'), $oauthUser['name']);
+        $oauthUser['name'] = str_replace(['-'], ['_'], $oauthUser['name']);
 
         if (empty($oauthUser['name'])) {
             $oauthUser['name'] = "{$type}".substr($randString, 9, 3);
@@ -29,7 +34,7 @@ class UserUtil
             $registration['nickname'] = $setData['nickname'];
             $registration['email'] = $setData['email'];
         } else {
-            $nicknames = array();
+            $nicknames = [];
             if (mb_strlen($oauthUser['name'], 'utf-8') < 4) {
                 $oauthUser['name'] .= substr($randString, 0, 3);
             }
@@ -39,7 +44,7 @@ class UserUtil
             $nicknames[] = mb_substr($oauthUser['name'], 0, 8, 'utf-8').substr($randString, 6, 3);
 
             foreach ($nicknames as $name) {
-                if (ServiceKernel::instance()->createService('User:UserService')->isNicknameAvaliable($name)) {
+                if ($this->getUserService()->isNicknameAvaliable($name)) {
                     $registration['nickname'] = $name;
                     break;
                 }
@@ -62,56 +67,42 @@ class UserUtil
             unset($registration['email']);
         }
 
-        $user = ServiceKernel::instance()->createService('User:AuthService')->register($registration, $type);
+        $user = $this->getAuthService()->register($registration, $type);
 
         return $user;
     }
 
     public function fillUserAttr($userId, $userInfo)
     {
-        $user = ServiceKernel::instance()->createService('User:UserService')->getUser($userId);
+        $user = $this->getUserService()->getUser($userId);
         if (!empty($userInfo['avatar'])) {
-            $curl = curl_init($userInfo['avatar']);
+            $images = new RemoteImage(new SafeHttpClient());
+            try {
+                $original = $images->download($userInfo['avatar'], 10, false);
+            } catch (\Exception $e) {
+                return $user;
+            }
 
-            $smallName = date('Ymdhis').'_small.jpg';
-            $mediumName = date('Ymdhis').'_medium.jpg';
-            $largeName = date('Ymdhis').'_large.jpg';
-
-            $smallPath = ServiceKernel::instance()->getParameter('topxia.upload.public_directory').'/tmp/'.$smallName;
-            $mediumPath = ServiceKernel::instance()->getParameter('topxia.upload.public_directory').'/tmp/'.$mediumName;
-            $largePath = ServiceKernel::instance()->getParameter('topxia.upload.public_directory').'/tmp/'.$largeName;
-            curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
-            curl_setopt($curl, CURLOPT_FOLLOWLOCATION, 1);
-            $imageData = curl_exec($curl);
-            curl_close($curl);
-            $tp = @fopen($smallPath, 'a');
-            fwrite($tp, $imageData);
-            fclose($tp);
-            $tp = @fopen($mediumPath, 'a');
-            fwrite($tp, $imageData);
-            fclose($tp);
-            $tp = @fopen($largePath, 'a');
-            fwrite($tp, $imageData);
-            fclose($tp);
-
-            $file = ServiceKernel::instance()->createService('Content:FileService')->uploadFile('user', new File($smallPath));
-            $fields[] = array(
-                'type' => 'large',
-                'id' => $file['id'],
-            );
-
-            $file = ServiceKernel::instance()->createService('Content:FileService')->uploadFile('user', new File($mediumPath));
-            $fields[] = array(
-                'type' => 'medium',
-                'id' => $file['id'],
-            );
-
-            $file = ServiceKernel::instance()->createService('Content:FileService')->uploadFile('user', new File($largePath));
-            $fields[] = array(
-                'type' => 'small',
-                'id' => $file['id'],
-            );
-            $user = ServiceKernel::instance()->createService('User:UserService')->changeAvatar($userId, $fields);
+            $fields = [];
+            try {
+                foreach (['large', 'medium', 'small'] as $type) {
+                    $path = $original.'.'.$type.'.'.pathinfo($original, PATHINFO_EXTENSION);
+                    try {
+                        if (!copy($original, $path)) {
+                            throw new \RuntimeException('Avatar copy failed');
+                        }
+                        $file = $this->getFileService()->uploadFile('user', new File($path));
+                        $fields[] = ['type' => $type, 'id' => $file['id']];
+                    } finally {
+                        if (is_file($path)) {
+                            @unlink($path);
+                        }
+                    }
+                }
+            } finally {
+                @unlink($original);
+            }
+            $user = $this->getUserService()->changeAvatar($userId, $fields);
         }
 
         return $user;
@@ -123,5 +114,29 @@ class UserUtil
     protected function getSettingService()
     {
         return ServiceKernel::instance()->createService('System:SettingService');
+    }
+
+    /**
+     * @return UserService
+     */
+    protected function getUserService()
+    {
+        return ServiceKernel::instance()->createService('User:UserService');
+    }
+
+    /**
+     * @return AuthService
+     */
+    protected function getAuthService()
+    {
+        return ServiceKernel::instance()->createService('User:AuthService');
+    }
+
+    /**
+     * @return FileService
+     */
+    protected function getFileService()
+    {
+        return ServiceKernel::instance()->createService('Content:FileService');
     }
 }

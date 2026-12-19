@@ -6,7 +6,8 @@ use ApiBundle\Api\ApiRequest;
 use ApiBundle\Api\Resource\AbstractResource;
 use Biz\Common\CommonException;
 use Biz\Question\Traits\QuestionFlatTrait;
-use Codeages\Biz\ItemBank\Answer\Service\AnswerRecordService;
+use Biz\Testpaper\Service\AnswerRecordAccessService;
+use Biz\Testpaper\TestpaperException;
 use Codeages\Biz\ItemBank\Assessment\Service\AssessmentSectionItemService;
 use Codeages\Biz\ItemBank\Item\Service\ItemService;
 
@@ -33,9 +34,9 @@ class AnswerRecordQuestionText extends AbstractResource
 
     private function getAssessmentItem($answerRecordId, $questionId)
     {
-        $answerRecord = $this->getAnswerRecordService()->get($answerRecordId);
-        if (empty($answerRecord) || ($this->getCurrentUser()->getId() != $answerRecord['user_id'])) {
-            return false;
+        $answerRecord = $this->getAnswerRecordAccessService()->getRecordForView($answerRecordId);
+        if (!$this->canReadQuestionText($answerRecord)) {
+            throw TestpaperException::FORBIDDEN_ACCESS_TESTPAPER();
         }
         $question = $this->getItemService()->getQuestionIncludeDeleted($questionId);
         if (empty($question)) {
@@ -47,6 +48,15 @@ class AnswerRecordQuestionText extends AbstractResource
         }
 
         return $this->getSectionItemService()->getItemByAssessmentIdAndItemId($answerRecord['assessment_id'], $item['id']);
+    }
+
+    private function canReadQuestionText($answerRecord)
+    {
+        if (!$answerRecord || $this->getCurrentUser()->getId() != $answerRecord['user_id']) {
+            return false;
+        }
+
+        return $this->getAnswerRecordAccessService()->canViewAnswers($answerRecord);
     }
 
     private function makeContent($type, $seq, $question)
@@ -75,14 +85,6 @@ class AnswerRecordQuestionText extends AbstractResource
     }
 
     /**
-     * @return AnswerRecordService
-     */
-    private function getAnswerRecordService()
-    {
-        return $this->service('ItemBank:Answer:AnswerRecordService');
-    }
-
-    /**
      * @return ItemService
      */
     private function getItemService()
@@ -96,5 +98,13 @@ class AnswerRecordQuestionText extends AbstractResource
     private function getSectionItemService()
     {
         return $this->service('ItemBank:Assessment:AssessmentSectionItemService');
+    }
+
+    /**
+     * @return AnswerRecordAccessService
+     */
+    private function getAnswerRecordAccessService()
+    {
+        return $this->service('Testpaper:AnswerRecordAccessService');
     }
 }

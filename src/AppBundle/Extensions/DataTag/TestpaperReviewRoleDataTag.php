@@ -7,6 +7,7 @@ use Biz\Activity\Service\HomeworkActivityService;
 use Biz\Activity\Service\TestpaperActivityService;
 use Biz\Course\Service\CourseService;
 use Biz\Task\Service\TaskService;
+use Biz\Testpaper\Service\AnswerRecordAccessService;
 use Codeages\Biz\ItemBank\Answer\Service\AnswerRecordService;
 
 class TestpaperReviewRoleDataTag extends BaseDataTag implements DataTag
@@ -16,7 +17,8 @@ class TestpaperReviewRoleDataTag extends BaseDataTag implements DataTag
         $answerSceneId = 0;
         if (isset($arguments['answerRecordId'])) {
             $answerRecord = $this->getAnswerRecordService()->get($arguments['answerRecordId']);
-            $answerSceneId = $answerRecord['answer_scene_id'];
+
+            return $answerRecord && $this->getAnswerRecordAccessService()->canCorrectResult($answerRecord);
         }
         if (isset($arguments['answerSceneId'])) {
             $answerSceneId = $arguments['answerSceneId'];
@@ -29,6 +31,14 @@ class TestpaperReviewRoleDataTag extends BaseDataTag implements DataTag
         }
 
         return $this->getCourseService()->hasCourseManagerRole($task['courseId']);
+    }
+
+    /**
+     * @return AnswerRecordAccessService
+     */
+    protected function getAnswerRecordAccessService()
+    {
+        return $this->createService('Testpaper:AnswerRecordAccessService');
     }
 
     protected function getTaskByAnswerSceneId($answerSceneId)

@@ -705,6 +705,13 @@ t.add("task_manage.delete_hint", "Are you sure you want to delete the task?", "j
 t.add("task_manage.delete_success_hint", "Deleted successfully", "js", "en");
 t.add("task_manage.delete_failed_hint", "Delete failed", "js", "en");
 t.add("testpaper.widget.save_success_hint", "Saved", "js", "en");
+t.add("testpaper_manage.edit_login_required", "Your session expired. Sign in again.", "js", "en");
+t.add("testpaper_manage.edit_forbidden", "You do not have permission to edit this submission.", "js", "en");
+t.add("testpaper_manage.comment_save_failed", "Your comment was not saved. Your draft is still here. Please retry.", "js", "en");
+t.add("testpaper_manage.correction_save_failed", "Could not save the correction. Please retry.", "js", "en");
+t.add("testpaper_manage.review_permission_denied", "Unable to access this submission. Check your sign-in status and grading permissions.", "js", "en");
+t.add("testpaper_manage.review_save_failed", "Could not save the review. Check your grading permissions and the submission status before retrying.", "js", "en");
+t.add("testpaper_manage.review_load_failed", "Unable to load this submission. Refresh the page to try again.", "js", "en");
 t.add("testpaper_manage.save_error_hint", "Operation failed", "js", "en");
 t.add("testpaper_manage.save_success_hint", "Operation succeeded", "js", "en");
 t.add("testpaper_manage.result_graph.score_distribution", "Score Distribution", "js", "en");

@@ -14,8 +14,8 @@ use Biz\Classroom\Service\ClassroomService;
 use Biz\Common\CommonException;
 use Biz\Course\Service\CourseService;
 use Biz\Course\Service\CourseSetService;
+use Biz\Course\Service\StudentLearningDataService;
 use Biz\Question\Traits\QuestionImportTrait;
-use Biz\QuestionBank\QuestionBankException;
 use Biz\QuestionBank\Service\QuestionBankService;
 use Biz\Task\Service\TaskService;
 use Biz\Testpaper\TestpaperException;
@@ -389,7 +389,7 @@ class ManageController extends BaseController
 
     private function applyStudentStatus($courseId, $memberStatus, array $conditions)
     {
-        $studentIds = $this->createService('Course:StudentLearningDataService')
+        $studentIds = $this->getStudentLearningDataService()
             ->getRecordStudentIds($courseId, $memberStatus, $conditions['user_ids'] ?? null);
         if (null !== $studentIds) {
             $conditions['user_ids'] = $studentIds ?: [-1];
@@ -400,7 +400,7 @@ class ManageController extends BaseController
 
     private function findStudentStatuses($courseId, array $userIds)
     {
-        $students = $this->createService('Course:StudentLearningDataService')->findStudentsByUserIds($courseId, $userIds);
+        $students = $this->getStudentLearningDataService()->findStudentsByUserIds($courseId, $userIds);
 
         return array_column($students, 'memberStatus', 'userId');
     }
@@ -752,15 +752,7 @@ class ManageController extends BaseController
 
     public function saveImportTestpaperAction(Request $request, $token)
     {
-        $content = $this->replaceRemoteImgToLocalImg($request->getContent());
-        $content = $this->replaceFormulaToLocalImg($content);
-        $postData = json_decode($content, true);
-        $token = $this->getTokenService()->verifyToken('upload.course_private_file', $token);
-        $data = $token['data'];
-        if (!$this->getQuestionBankService()->canManageBank($data['questionBankId'])) {
-            $this->createNewException(QuestionBankException::FORBIDDEN_ACCESS_BANK());
-        }
-        $questionBank = $this->getQuestionBankService()->getQuestionBank($data['questionBankId']);
+        list($questionBank, $postData) = $this->prepareQuestionImport($token, $request->getContent());
         $items = $postData['items'];
         $assessment = [
             'name' => $postData['fileName'],
@@ -1032,5 +1024,13 @@ class ManageController extends BaseController
     protected function getHomeworkActivityService()
     {
         return $this->getBiz()->service('Activity:HomeworkActivityService');
+    }
+
+    /**
+     * @return StudentLearningDataService
+     */
+    protected function getStudentLearningDataService()
+    {
+        return $this->createService('Course:StudentLearningDataService');
     }
 }

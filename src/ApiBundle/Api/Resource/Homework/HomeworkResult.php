@@ -4,7 +4,9 @@ namespace ApiBundle\Api\Resource\Homework;
 
 use ApiBundle\Api\ApiRequest;
 use ApiBundle\Api\Resource\AbstractResource;
+use ApiBundle\Api\Resource\Assessment\AssessmentFilter;
 use AppBundle\Common\ArrayToolkit;
+use Biz\Activity\Constant\ActivityMediaType;
 use Biz\Activity\Service\ActivityService;
 use Biz\Activity\Service\HomeworkActivityService;
 use Biz\Activity\Service\TestpaperActivityService;
@@ -13,6 +15,7 @@ use Biz\Course\Service\CourseService;
 use Biz\Task\Service\TaskService;
 use Biz\Task\TaskException;
 use Biz\Testpaper\HomeworkException;
+use Biz\Testpaper\Service\AnswerRecordAccessService;
 use Biz\Testpaper\Wrapper\AssessmentResponseWrapper;
 use Biz\Testpaper\Wrapper\TestpaperWrapper;
 use Codeages\Biz\ItemBank\Answer\Constant\AnswerRecordStatus;
@@ -113,40 +116,87 @@ class HomeworkResult extends AbstractResource
 
     public function get(ApiRequest $request, $homeworkId, $homeworkResultId)
     {
-        $user = $this->getCurrentUser();
-
-        $homeworkRecord = $this->getAnswerRecordService()->get($homeworkResultId);
-        if (empty($homeworkRecord)) {
+        $record = $this->getAnswerRecordAccessService()->getRecordForView($homeworkResultId);
+        if (empty($record)) {
             throw HomeworkException::NOTFOUND_RESULT();
         }
 
-        $homework = $this->getAssessmentService()->showAssessment($homeworkRecord['assessment_id']);
+        $scene = $this->getAuthorizedHomeworkScene($homeworkId, $record);
+        $report = empty($record['answer_report_id']) ? [] : $this->getAnswerReportService()->getSimple($record['answer_report_id']);
+        if ($report && !$this->getAnswerRecordAccessService()->isReportForRecord($record, $report)) {
+            throw HomeworkException::FORBIDDEN_ACCESS_HOMEWORK();
+        }
+
+        $homework = $this->getAssessmentService()->showAssessment($record['assessment_id']);
         if (empty($homework)) {
             throw HomeworkException::NOTFOUND_HOMEWORK();
         }
 
-        $scene = $this->getAnswerSceneService()->get($homeworkRecord['answer_scene_id']);
-        $homeworkActivity = $this->getHomeworkActivityService()->getByAnswerSceneId($scene['id']);
-        $activity = $this->getActivityService()->getByMediaIdAndMediaType($homeworkActivity['id'], 'homework');
-        $canTakeCourse = $this->getCourseService()->canTakeCourse($activity['fromCourseId']);
-        if (!$canTakeCourse) {
-            throw CourseException::FORBIDDEN_TAKE_COURSE();
+        $showAnswers = $this->getAnswerRecordAccessService()->canViewAnswers($record);
+        if (!$showAnswers) {
+            // 在包装题干之前清空未公布的答案，填空题包装时会把答案填入题干。
+            $homework = (new AssessmentFilter())->hideAnswers($homework);
         }
-
-        if ('doing' === $homeworkRecord['status'] && ($homeworkRecord['user_id'] != $user['id'])) {
-            throw HomeworkException::FORBIDDEN_ACCESS_HOMEWORK();
-        }
-
         $testpaperWrapper = new TestpaperWrapper();
-        $questionReports = $this->getAnswerQuestionReportService()->findByAnswerRecordId($homeworkRecord['id']);
-        $answerReport = $this->getAnswerReportService()->getSimple($homeworkRecord['answer_report_id']);
-        $homeworkResult = $testpaperWrapper->wrapTestpaperResult($homeworkRecord, $homework, $scene, $answerReport);
-        $homeworkResult['items'] = array_values($testpaperWrapper->wrapTestpaperItems($homework, $questionReports));
-        $homeworkResult['items'] = $testpaperWrapper->wrapAIAnalysis($scene['id'], $homeworkResult['items']);
-        $homeworkResult['items'] = $this->fillItems($homeworkResult['items'], $questionReports);
+        $questionReports = $this->getAnswerQuestionReportService()->findByAnswerRecordId($record['id']);
+        $homeworkResult = $testpaperWrapper->wrapTestpaperResult($record, $homework, $scene, $report);
+        $items = array_values($testpaperWrapper->wrapTestpaperItems($homework, $questionReports));
+        if ($showAnswers) {
+            $items = $testpaperWrapper->wrapAIAnalysis($scene['id'], $items);
+        }
+        $homeworkResult['items'] = $this->fillItems($items, $questionReports);
         $homeworkResult['rightRate'] = $this->getRightRate($homeworkResult['items']);
 
         return $homeworkResult;
+    }
+
+    private function getAuthorizedHomeworkScene($homeworkId, array $record)
+    {
+        $sceneId = $record['answer_scene_id'];
+        $homework = $this->getHomeworkActivityService()->getByAnswerSceneId($sceneId);
+        $activity = $this->getActivityService()->getActivityByAnswerSceneId($sceneId);
+        if (!$this->matchesHomeworkActivity($homework, $activity, $sceneId)
+            || !$this->matchesAssessment($homeworkId, $homework['assessmentId'], $record['assessment_id'])) {
+            throw HomeworkException::FORBIDDEN_ACCESS_HOMEWORK();
+        }
+
+        // 批阅人已按实际课程、班级及批阅角色授权。本人查看还需保留原有课程准入检查。
+        if ($this->getCurrentUser()->getId() == $record['user_id'] && !$this->getCourseService()->canTakeCourse($activity['fromCourseId'])) {
+            throw CourseException::FORBIDDEN_TAKE_COURSE();
+        }
+        $scene = $this->getAnswerSceneService()->get($sceneId);
+        if (!$scene) {
+            throw HomeworkException::NOTFOUND_RESULT();
+        }
+
+        return $scene;
+    }
+
+    private function matchesHomeworkActivity($homework, $activity, $sceneId)
+    {
+        if (empty($homework['assessmentId']) || empty($activity['fromCourseId'])) {
+            return false;
+        }
+        if (ActivityMediaType::HOMEWORK !== $activity['mediaType'] || $homework['answerSceneId'] != $sceneId) {
+            return false;
+        }
+
+        return $activity['mediaId'] == $homework['id'];
+    }
+
+    private function matchesAssessment($requestedId, $homeworkAssessmentId, $recordAssessmentId)
+    {
+        if (!in_array((string) $requestedId, [(string) $homeworkAssessmentId, (string) $recordAssessmentId], true)) {
+            return false;
+        }
+        if ($recordAssessmentId == $homeworkAssessmentId) {
+            return true;
+        }
+
+        // 题目调整后的历史作答只能匹配这份作业对应的快照。
+        $snapshot = $this->getAssessmentService()->getAssessmentSnapshotBySnapshotAssessmentId($recordAssessmentId);
+
+        return $snapshot && $snapshot['snapshot_assessment_id'] == $recordAssessmentId && $snapshot['origin_assessment_id'] == $homeworkAssessmentId;
     }
 
     protected function getRightRate($items)
@@ -172,7 +222,7 @@ class HomeworkResult extends AbstractResource
             }
         }
 
-        return intval($rightNum / $num * 100 + 0.5);
+        return $num ? intval($rightNum / $num * 100 + 0.5) : 0;
     }
 
     protected function fillItems($items, $questionReports)
@@ -277,5 +327,13 @@ class HomeworkResult extends AbstractResource
     protected function getHomeworkActivityService()
     {
         return $this->service('Activity:HomeworkActivityService');
+    }
+
+    /**
+     * @return AnswerRecordAccessService
+     */
+    protected function getAnswerRecordAccessService()
+    {
+        return $this->service('Testpaper:AnswerRecordAccessService');
     }
 }

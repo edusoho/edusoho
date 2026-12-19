@@ -6609,6 +6609,7 @@ t.add("attachments.download.upload_time", "Upload at", "js", "en");
 t.add("attachments.download.price", "Price", "js", "en");
 t.add("attachments.download.free", "Free", "js", "en");
 t.add("attachments.download.times", "Download times %hitNum%", "js", "en");
+t.add("attachments.download.join_group_hint", "Join the group to preview and download this attachment.", "js", "en");
 t.add("attachments.download.download_btn", "Download", "js", "en");
 t.add("attachments.download.delete_btn", "Delete", "js", "en");
 t.add("attachments.download.delete_warning", "Are you sure to delete this accesaary?", "js", "en");
@@ -11937,6 +11938,7 @@ t.add("exception.parsed.failed.letv", "Failed to get video information of Letv",
 t.add("exception.parsed.failed.qq", "Failed to get video information of QQ video", "js", "en");
 t.add("exception.parsed.failed.youku", "Failed to get video information of Youku", "js", "en");
 t.add("exception.parser.not.support", "This video type is not supported", "js", "en");
+t.add("exception.parser.update_extension", "Ask your administrator to update the custom media parser to implement MediaPageParser and configure the allowed HTTPS hosts.", "js", "en");
 t.add("exception.announcement.notfound", "Announcement not found", "js", "en");
 t.add("exception.announcement.type_invalid", "Announcement type is invalid", "js", "en");
 t.add("exception.batch_notification.notfound", "Site notification not found", "js", "en");
@@ -12225,6 +12227,7 @@ t.add("exception.discovery_column.not_found", "Discovery column does not exist",
 t.add("exception.question_bank.forbidden_delete_category", "There is a question bank under the classification or sub-category and cannot be deleted", "js", "en");
 t.add("exception.question_bank.not_found_bank", "Bank does not exist", "js", "en");
 t.add("exception.question_bank.forbidden_access_bank", "Forbidden access this bank", "js", "en");
+t.add("exception.question_bank.gif_import_error", "The GIF is incomplete or exceeds the processing limits. Check the animation and reduce its size before importing again.", "js", "en");
 t.add("exception.educloud.user_disabled_hint", "The education cloud has been banned, and the payment system is automatically lifted. Tutorial <a href=\"http:\/\/www.qiqiuyu.com\/faq\/438\/detail\" target=\"_blank\">See here<\/a>", "js", "en");
 t.add("exception.coupon.target_type_error", "The batch does not support viewing details", "js", "en");
 t.add("exception.coupon.setting_close", "Coupon global switch is closed", "js", "en");

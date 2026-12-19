@@ -3687,6 +3687,7 @@ attachments.download.upload_time: 'Upload at'
 attachments.download.price: Price
 attachments.download.free: Free
 attachments.download.times: 'Download times %hitNum%'
+attachments.download.join_group_hint: Join the group to preview and download this attachment.
 attachments.download.download_btn: Download
 attachments.download.delete_btn: Delete
 attachments.download.delete_warning: 'Are you sure to delete this accesaary?'
@@ -9647,6 +9648,7 @@ exception.parsed.failed.bilibili_video_id: Failed to get video id of bilibili
 exception.parsed.failed.iqiyi: Failed to get video information of iqiyi
 exception.parsed.failed.iqiyi_video_id: Failed to get video id of iqiyi
 exception.parser.not.support: This video type is not supported
+exception.parser.update_extension: Ask your administrator to update the custom media parser to implement MediaPageParser and configure the allowed HTTPS hosts.
 
 exception.announcement.notfound: Announcement not found
 exception.announcement.type_invalid: Announcement type is invalid
@@ -9968,6 +9970,7 @@ exception.question_bank.not_found_bank: Bank does not exist
 exception.question_bank.forbidden_access_bank: Forbidden access this bank
 exception.question_bank.unknown_error: Unknown error
 exception.question_bank.image_download_error: Failed to download the image
+exception.question_bank.gif_import_error: The GIF is incomplete or exceeds the processing limits. Check the animation and reduce its size before importing again.
 
 exception.educloud.user_disabled_hint: The education cloud has been banned, and the payment system is automatically lifted. Tutorial <a href="http://www.qiqiuyu.com/faq/438/detail" target="_blank">See here</a>
 exception.coupon.target_type_error: The batch does not support viewing details

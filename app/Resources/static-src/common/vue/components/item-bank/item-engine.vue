@@ -1351,8 +1351,8 @@ export default {
       );
     },
 
-    errorCorrection(params) {
-      this.$emit("error-correction", params);
+    errorCorrection(params, complete) {
+      this.$emit("error-correction", params, complete);
     },
 
     handleViewHistoricalResult(params) {

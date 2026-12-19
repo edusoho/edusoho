@@ -4,6 +4,7 @@ namespace AppBundle\Controller\AdminV2\Developer;
 
 use AppBundle\Common\Exception\AccessDeniedException;
 use AppBundle\Common\ReflectionUtils;
+use AppBundle\Common\SafeUrl;
 use AppBundle\Common\TimeMachine;
 use AppBundle\Controller\AdminV2\BaseController;
 use Biz\Distributor\Job\DistributorSyncJob;
@@ -79,7 +80,7 @@ class MockController extends BaseController
     {
         $this->validate();
 
-        $url = $request->request->get('url');
+        $url = SafeUrl::requireLocalPath($request->request->get('url'));
         $bodyStr = $request->request->get('body');
 
         $result = $this->post($url, $bodyStr, $this->generateToken($url, $bodyStr));
@@ -171,7 +172,7 @@ class MockController extends BaseController
          * 这个个变量是从服务器配置中获取的，而不是从请求头中获取的，因此不能被伪造。
          */
         $hostName = $_SERVER['SERVER_NAME'];
-        if (!in_array($hostName, $validHosts) && false === strpos($hostName, '.edusoho.cn')) {
+        if (!in_array($hostName, $validHosts, true) && !preg_match('/^(?:[a-z0-9-]+\.)+edusoho\.cn$/iD', $hostName)) {
             throw new AccessDeniedException($hostName.'不允许使用此功能！！！');
         }
 
@@ -207,7 +208,7 @@ class MockController extends BaseController
 
     private function sendApiVersion3($params = [], $conditions = [])
     {
-        $apiUrl = $params['apiUrl'];
+        $apiUrl = SafeUrl::requireLocalPath($params['apiUrl']);
         $apiMethod = $params['apiMethod'];
         $apiAuthorized = $params['apiAuthorized'];
         $apiUserId = empty($params['apiUserId']) ? null : $params['apiUserId'];
@@ -243,7 +244,9 @@ class MockController extends BaseController
 
         $curl = curl_init();
 
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($curl, CURLOPT_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+        curl_setopt($curl, CURLOPT_FOLLOWLOCATION, false);
+        curl_setopt($curl, CURLOPT_PROXY, '');
         curl_setopt($curl, CURLOPT_USERAGENT, $conditions['userAgent']);
         curl_setopt($curl, CURLOPT_CONNECTTIMEOUT, $conditions['connectTimeout']);
         curl_setopt($curl, CURLOPT_TIMEOUT, $conditions['timeout']);
@@ -296,16 +299,9 @@ class MockController extends BaseController
             return [];
         }
 
-        if (isset($conditions['contentType']) && 'plain' == $conditions['contentType']) {
-            return $body;
-        }
         $result = json_decode($body, true);
 
-        if (empty($result)) {
-            $result = ['detailedMsg' => $body];
-        }
-
-        return $result;
+        return is_array($result) ? $result : ['status' => $curlinfo['http_code']];
     }
 
     private function post($url, $bodyStr, $token)
@@ -314,19 +310,23 @@ class MockController extends BaseController
 
         $curl = curl_init();
 
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($curl, CURLOPT_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+        curl_setopt($curl, CURLOPT_FOLLOWLOCATION, false);
+        curl_setopt($curl, CURLOPT_PROXY, '');
         curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
-        curl_setopt($curl, CURLOPT_HEADER, 1);
+        curl_setopt($curl, CURLOPT_HEADER, false);
         curl_setopt($curl, CURLOPT_POST, 1);
+        curl_setopt($curl, CURLOPT_TIMEOUT, 10);
         curl_setopt($curl, CURLOPT_POSTFIELDS, $bodyStr);
         curl_setopt($curl, CURLOPT_URL, $url);
         curl_setopt($curl, CURLOPT_HTTPHEADER, [
             'Authorization: Signature '.$token,
         ]);
-        $response = curl_exec($curl);
+        $response = json_decode(curl_exec($curl), true);
+        $status = curl_getinfo($curl, CURLINFO_HTTP_CODE);
         curl_close($curl);
 
-        return $response;
+        return is_array($response) ? $response : ['status' => $status];
     }
 
     private function getTypeSamples()

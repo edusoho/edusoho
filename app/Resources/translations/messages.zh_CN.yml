@@ -4249,6 +4249,7 @@ attachments.download.upload_time: 上传于 %createdTime%
 attachments.download.price: 售价:%coin%%coin_name%
 attachments.download.free: 免费
 attachments.download.times: 下载次数：%hitNum%
+attachments.download.join_group_hint: 加入小组后可预览和下载附件
 attachments.download.download_btn: 下载
 attachments.download.delete_btn: 删除
 attachments.download.delete_warning: 确定删除此附件
@@ -10958,6 +10959,7 @@ exception.parsed.failed.bilibili_video_id: 解析哔哩哔哩视频ID失败
 exception.parsed.failed.iqiyi: 获取爱奇艺视频信息失败
 exception.parsed.failed.iqiyi_video_id: 解析爱奇艺视频ID失败
 exception.parser.not.support: 不支持该视频类型
+exception.parser.update_extension: 此视频来源需要管理员更新自定义媒体解析器，实现 MediaPageParser 并配置允许的 HTTPS 域名。
 
 exception.announcement.notfound: 公告不存在
 exception.announcement.type_invalid: 公告类型不存在
@@ -11288,6 +11290,7 @@ exception.question_bank.not_found_bank: 题库不存在
 exception.question_bank.forbidden_access_bank: 没有访问该题库的权限
 exception.question_bank.unknown_error: 未知错误
 exception.question_bank.image_download_error: 图片下载失败
+exception.question_bank.gif_import_error: GIF 图片不完整或超过处理限制，请检查动图并压缩后重新导入。
 
 exception.item_bank_exercise.chapter_answer_is_doing: 已存在练习记录，请重新开始答题
 exception.item_bank_exercise.forbidden_learn: 您购买的题库练习已到期，无法进行章节、试卷等练习。如有疑问请联系老师。

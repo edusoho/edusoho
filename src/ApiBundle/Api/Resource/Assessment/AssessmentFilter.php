@@ -6,6 +6,7 @@ use ApiBundle\Api\Resource\Filter;
 use ApiBundle\Api\Resource\Item\ItemFilter;
 use ApiBundle\Api\Resource\User\UserFilter;
 use AppBundle\Common\ArrayToolkit;
+use Codeages\Biz\ItemBank\Item\Service\AttachmentService;
 
 class AssessmentFilter extends Filter
 {
@@ -54,5 +55,29 @@ class AssessmentFilter extends Filter
     protected function simpleFields(&$assessment)
     {
         $assessment['description'] = $this->convertAbsoluteUrl($assessment['description']);
+    }
+
+    public function hideAnswers($assessment)
+    {
+        foreach ($assessment['sections'] as &$section) {
+            foreach ($section['items'] as &$item) {
+                $item['analysis'] = '';
+                $item['attachments'] = $this->visibleAttachments($item);
+                foreach ($item['questions'] as &$question) {
+                    $question['answer'] = [];
+                    $question['analysis'] = '';
+                    $question['attachments'] = $this->visibleAttachments($question);
+                }
+            }
+        }
+
+        return $assessment;
+    }
+
+    private function visibleAttachments($data)
+    {
+        return array_values(array_filter($data['attachments'] ?? [], function ($attachment) {
+            return in_array($attachment['module'] ?? '', [AttachmentService::STEM_MODULE, AttachmentService::MATERIAL_MODULE], true);
+        }));
     }
 }

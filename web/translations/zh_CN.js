@@ -649,6 +649,13 @@ t.add("task_manage.delete_hint", "\u662f\u5426\u786e\u5b9a\u5220\u9664\u8be5\u4e
 t.add("task_manage.delete_success_hint", "\u5220\u9664\u6210\u529f", "js", "zh_CN");
 t.add("task_manage.delete_failed_hint", "\u5220\u9664\u5931\u8d25", "js", "zh_CN");
 t.add("testpaper.widget.save_success_hint", "\u5df2\u4fdd\u5b58", "js", "zh_CN");
+t.add("testpaper_manage.edit_login_required", "\u767b\u5f55\u5df2\u8fc7\u671f\uff0c\u8bf7\u91cd\u65b0\u767b\u5f55\u540e\u518d\u8bd5\u3002", "js", "zh_CN");
+t.add("testpaper_manage.edit_forbidden", "\u5f53\u524d\u8d26\u53f7\u6ca1\u6709\u4fee\u6539\u8be5\u7b54\u5377\u7684\u6743\u9650\u3002", "js", "zh_CN");
+t.add("testpaper_manage.comment_save_failed", "\u8bc4\u8bed\u4fdd\u5b58\u5931\u8d25\uff0c\u5df2\u4fdd\u7559\u8f93\u5165\uff0c\u8bf7\u91cd\u8bd5\u3002", "js", "zh_CN");
+t.add("testpaper_manage.correction_save_failed", "\u586b\u7a7a\u9898\u7ea0\u9519\u4fdd\u5b58\u5931\u8d25\uff0c\u8bf7\u91cd\u8bd5\u3002", "js", "zh_CN");
+t.add("testpaper_manage.review_permission_denied", "\u65e0\u6cd5\u8bfb\u53d6\u7b54\u5377\uff0c\u8bf7\u68c0\u67e5\u767b\u5f55\u72b6\u6001\u548c\u6279\u9605\u6743\u9650\u3002", "js", "zh_CN");
+t.add("testpaper_manage.review_save_failed", "\u6279\u9605\u4fdd\u5b58\u5931\u8d25\uff0c\u8bf7\u68c0\u67e5\u6279\u9605\u6743\u9650\u548c\u7b54\u5377\u72b6\u6001\u540e\u91cd\u8bd5\u3002", "js", "zh_CN");
+t.add("testpaper_manage.review_load_failed", "\u7b54\u5377\u52a0\u8f7d\u5931\u8d25\uff0c\u8bf7\u5237\u65b0\u9875\u9762\u91cd\u8bd5\u3002", "js", "zh_CN");
 t.add("testpaper_manage.save_error_hint", "\u64cd\u4f5c\u5931\u8d25", "js", "zh_CN");
 t.add("testpaper_manage.save_success_hint", "\u64cd\u4f5c\u6210\u529f", "js", "zh_CN");
 t.add("testpaper_manage.result_graph.score_distribution", "\u5206\u6570\u533a\u95f4", "js", "zh_CN");

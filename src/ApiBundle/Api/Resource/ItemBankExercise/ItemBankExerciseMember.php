@@ -2,22 +2,20 @@
 
 namespace ApiBundle\Api\Resource\ItemBankExercise;
 
-use ApiBundle\Api\Annotation\ApiConf;
 use ApiBundle\Api\ApiRequest;
 use ApiBundle\Api\Resource\AbstractResource;
 use AppBundle\Common\ArrayToolkit;
 use Biz\Classroom\Service\ClassroomService;
 use Biz\Course\Service\CourseService;
+use Biz\ItemBankExercise\Dao\StudentLearningDataDao;
 use Biz\ItemBankExercise\Service\MemberOperationRecordService;
 use Biz\User\Service\UserService;
 
 class ItemBankExerciseMember extends AbstractResource
 {
-    /**
-     * @ApiConf(isRequiredAuth=false)
-     */
     public function search(ApiRequest $request, $exerciseId)
     {
+        $this->getItemBankExerciseService()->tryManageExercise($exerciseId);
         list($offset, $limit) = $this->getOffsetAndLimit($request);
         $conditions = ArrayToolkit::parts($request->query->all(), [
             'startTimeGreaterThan',
@@ -29,9 +27,6 @@ class ItemBankExerciseMember extends AbstractResource
             'memberStatus',
         ]);
         $isManaged = isset($conditions['memberStatus']);
-        if ($isManaged) {
-            $this->getItemBankExerciseService()->tryManageExercise($exerciseId);
-        }
 
         $conditions['role'] = 'student';
         $conditions['exerciseId'] = $exerciseId;
@@ -63,9 +58,8 @@ class ItemBankExerciseMember extends AbstractResource
             $conditions['userIds'] = [-1];
         }
         if ($isManaged) {
-            $dao = $this->getBiz()->dao('ItemBankExercise:StudentLearningDataDao');
-            $members = $dao->searchStudents($exerciseId, $conditions, ['createdTime' => 'DESC'], $offset, $limit);
-            $total = $dao->countStudents($exerciseId, $conditions);
+            $members = $this->getStudentLearningDataDao()->searchStudents($exerciseId, $conditions, ['createdTime' => 'DESC'], $offset, $limit);
+            $total = $this->getStudentLearningDataDao()->countStudents($exerciseId, $conditions);
         } else {
             $members = $this->getItemBankExerciseMemberService()->search($conditions, ['createdTime' => 'DESC'], $offset, $limit);
             $total = $this->getItemBankExerciseMemberService()->count($conditions);
@@ -184,5 +178,13 @@ class ItemBankExerciseMember extends AbstractResource
     private function getCourseService()
     {
         return $this->service('Course:CourseService');
+    }
+
+    /**
+     * @return StudentLearningDataDao
+     */
+    protected function getStudentLearningDataDao()
+    {
+        return $this->getBiz()->dao('ItemBankExercise:StudentLearningDataDao');
     }
 }

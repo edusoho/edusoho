@@ -112,6 +112,7 @@
                   class="ibs-ml24"
                   :default-value="0"
                   :value="correctionAnwer[index]"
+                  :disabled="savingCorrection"
                   @change="
                 e => {
                   handleChangeErrorCorrection(e.target.value, index);
@@ -127,10 +128,10 @@
               </a-radio-group>
             </div>
             <div v-if="isErrorCorrection" class="lib-error-correction">
-              <a-button type="link" @click="handleClickSave">
+              <a-button type="link" :loading="savingCorrection" @click="handleClickSave">
                 {{ t("confirm") }}
               </a-button>
-              <a-button type="link" @click="isErrorCorrection = false">
+              <a-button type="link" :disabled="savingCorrection" @click="isErrorCorrection = false">
                 {{ t("cancel") }}
               </a-button>
             </div>
@@ -206,6 +207,7 @@ export default {
       answer: this.getUserAnswer(),
       finalAnswer: [],
       isErrorCorrection: false,
+      savingCorrection: false,
       isErrorCorrectionBtn: false,
       correctionAnwer: [],
       correctionRequired: [],
@@ -401,18 +403,27 @@ export default {
     },
 
     handleClickSave() {
+      if (this.savingCorrection) {
+        return;
+      }
+      this.savingCorrection = true;
+      const answer = this.correctionAnwer.slice();
       this.$emit("error-correction", {
         item_id: this.question.item_id,
         question_id: this.reportAnswer.question_id,
-        answer: this.correctionAnwer
-      });
-      this.isErrorCorrection = false;
-      for (let i = 0; i < this.correctionAnwer.length; i++) {
-        const answer = this.correctionAnwer[i];
-        if (answer == 1) {
-          this.correctionRequired.splice(i, 1, answer);
+        answer
+      }, saved => {
+        this.savingCorrection = false;
+        if (!saved) {
+          return;
         }
-      }
+        this.isErrorCorrection = false;
+        answer.forEach((value, index) => {
+          if (value === 1) {
+            this.correctionRequired.splice(index, 1, value);
+          }
+        });
+      });
     },
     prepareTeacherAiAnalysis(gen) {
       const data = {};

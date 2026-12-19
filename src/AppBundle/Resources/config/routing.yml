@@ -2700,6 +2700,12 @@ media_video_import:
     path: '/media/course/{courseId}/import'
     defaults:
         _controller: 'AppBundle:FileChooser:import'
+    requirements: { courseId: '\d+' }
+media_open_course_video_import:
+    path: '/media/open-course/{courseId}/import'
+    defaults:
+        _controller: 'AppBundle:FileChooser:openCourseImport'
+    requirements: { courseId: '\d+' }
 uploader_auth_v2:
     path: '/uploader/v2/auth'
     defaults:
@@ -2882,6 +2888,16 @@ attachment_direct_video_preview:
         _controller: 'AppBundle:File/Attachment:directVideoPreview'
     methods:
         - GET
+attachment_admin_direct_video_preview:
+    path: '/attachment/{id}/admin_video_preview'
+    defaults:
+        _controller: 'AppBundle:File/Attachment:directVideoPreview'
+    methods: [GET]
+attachment_video_stream:
+    path: '/attachment/{id}/video_stream'
+    defaults:
+        _controller: 'AppBundle:File/Attachment:videoStream'
+    methods: [GET]
 attachment_player:
     path: '/attachment/{id}/player'
     defaults:
@@ -3967,6 +3983,11 @@ item_attachment_download:
     path: '/item/attachment/download'
     defaults:
         _controller: 'AppBundle:Item/Attachment:download'
+item_attachment_stream:
+    path: '/item/attachment/stream'
+    methods: [GET, HEAD]
+    defaults:
+        _controller: 'AppBundle:Item/Attachment:stream'
 facein_capture_index:
     path: '/my/facein/capture/{code}'
     defaults:

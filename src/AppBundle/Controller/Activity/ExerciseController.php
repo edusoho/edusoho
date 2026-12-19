@@ -4,7 +4,6 @@ namespace AppBundle\Controller\Activity;
 
 use AppBundle\Common\ArrayToolkit;
 use Biz\Activity\Service\ActivityService;
-use Biz\Course\Service\CourseService;
 use Biz\Question\Service\QuestionService;
 use Codeages\Biz\ItemBank\Assessment\Service\AssessmentService;
 use Symfony\Component\HttpFoundation\Request;
@@ -56,6 +55,7 @@ class ExerciseController extends BaseActivityController implements ActivityActio
             );
 
             return $this->render('activity/exercise/preview.html.twig', [
+                'previewAttachmentTokens' => $this->getPreviewAttachmentTokens($activity, $assessment),
                 'assessment' => $assessment,
             ]);
         } catch (\Exception $e) {
@@ -232,14 +232,6 @@ class ExerciseController extends BaseActivityController implements ActivityActio
     protected function getTestpaperService()
     {
         return $this->createService('Testpaper:TestpaperService');
-    }
-
-    /**
-     * @return CourseService
-     */
-    protected function getCourseService()
-    {
-        return $this->createService('Course:CourseService');
     }
 
     /**

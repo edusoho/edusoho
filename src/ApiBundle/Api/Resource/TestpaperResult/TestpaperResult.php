@@ -4,11 +4,12 @@ namespace ApiBundle\Api\Resource\TestpaperResult;
 
 use ApiBundle\Api\ApiRequest;
 use ApiBundle\Api\Resource\AbstractResource;
+use ApiBundle\Api\Resource\Assessment\AssessmentFilter;
 use AppBundle\Common\ArrayToolkit;
 use Biz\Activity\Service\ActivityService;
 use Biz\Activity\Service\TestpaperActivityService;
-use Biz\Activity\Type\Testpaper;
 use Biz\Course\Service\CourseService;
+use Biz\Testpaper\Service\AnswerRecordAccessService;
 use Biz\Testpaper\TestpaperException;
 use Biz\Testpaper\Wrapper\AssessmentResponseWrapper;
 use Biz\Testpaper\Wrapper\TestpaperWrapper;
@@ -68,53 +69,24 @@ class TestpaperResult extends AbstractResource
 
     public function get(ApiRequest $request, $resultId)
     {
-        $questionSetting = $this->getSettingService()->get('questions', []);
-
-        $answerShowMode = empty($questionSetting['testpaper_answers_show_mode']) ? 'submitted' : $questionSetting['testpaper_answers_show_mode'];
-
-        $resultShow = true;
-        // 不显示题目
-        if ('hide' == $answerShowMode) {
-            $resultShow = false;
-        }
-
         $user = $this->getCurrentUser();
         $testpaperRecord = $this->getAnswerRecordService()->get($resultId);
         if (!$testpaperRecord || $testpaperRecord['user_id'] != $user['id']) {
             throw TestpaperException::FORBIDDEN_ACCESS_TESTPAPER();
         }
 
-        //客观题自动批阅完后先显示答案解析
-        if ('reviewed' == $answerShowMode && 'finished' != $testpaperRecord['status']) {
-            $resultShow = false;
-        }
-
         $answerReport = $this->getAnswerReportService()->getSimple($testpaperRecord['answer_report_id']);
         $scene = $this->getAnswerSceneService()->get($testpaperRecord['answer_scene_id']);
-
-        if ('submitted' === $answerShowMode) {
-            $testpaperActivity = $this->getTestpaperActivityService()->getActivityByAnswerSceneId($scene['id']);
-            if (0 == $scene['do_times'] && Testpaper::ANSWER_MODE_PASSED == $testpaperActivity['answerMode']) {
-                if ('finished' === $testpaperRecord['status'] && $answerReport['score'] >= $scene['pass_score']) {
-                    $resultShow = true;
-                } else {
-                    $resultShow = false;
-                }
-            }
-        }
-
-        if ($testpaperRecord['user_id'] != $user['id']) {
-            $testpaperActivity = $this->getTestpaperActivityService()->getActivityByAnswerSceneId($scene['id']);
-            $activity = $this->getActivityService()->getByMediaIdAndMediaType($testpaperActivity['id'], 'testpaper');
-            $course = $this->getCourseService()->tryManageCourse($activity['fromCourseId']);
-        }
-
-        if (empty($course) && $testpaperRecord['user_id'] != $user['id']) {
-            throw TestpaperException::FORBIDDEN_ACCESS_TESTPAPER();
-        }
+        $exam = $this->getTestpaperActivityService()->getActivityByAnswerSceneId($testpaperRecord['answer_scene_id']);
+        $resultShow = $exam && $this->getAnswerRecordAccessService()->isTestpaperAnswerPublished($testpaperRecord, $exam);
 
         $assessment = $this->getAssessmentService()->showAssessment($testpaperRecord['assessment_id']);
         $assessment = $this->getAnswerRandomSeqService()->shuffleItemsAndOptionsIfNecessary($assessment, $testpaperRecord['id']);
+
+        if (!$resultShow) {
+            // 填空题包装时会将答案填入题干，应先移除未公布的答案和解析。
+            $assessment = (new AssessmentFilter())->hideAnswers($assessment);
+        }
 
         $testpaperWrapper = new TestpaperWrapper();
         $questionReports = $this->getAnswerQuestionReportService()->findByAnswerRecordId($testpaperRecord['id']);
@@ -304,5 +276,13 @@ class TestpaperResult extends AbstractResource
     protected function getActivityService()
     {
         return $this->service('Activity:ActivityService');
+    }
+
+    /**
+     * @return AnswerRecordAccessService
+     */
+    protected function getAnswerRecordAccessService()
+    {
+        return $this->service('Testpaper:AnswerRecordAccessService');
     }
 }

@@ -15,6 +15,7 @@
 </template>
 
 <script>
+import { requestAttachment } from 'app/common/item-attachment';
   export default {
     data() {
       return {
@@ -43,41 +44,10 @@
         this.fileId = fileId;
       },
       previewAttachmentCallback() {
-        let self = this;
-        return new Promise(resolve => {
-          $.ajax({
-            url: $('[name=preview-attachment-url]').val(),
-            type: 'post',
-            data: {id: this.fileId},
-            beforeSend(request) {
-              request.setRequestHeader('X-CSRF-Token', $('meta[name=csrf-token]').attr('content'));
-            }
-          }).done(function (resp) {
-            console.log(app);
-            console.log(resp);
-            resp.data['sdkBaseUri'] = app.cloudSdkBaseUri;
-            resp.data['disableDataUpload'] = app.cloudDisableLogReport;
-            resp.data['disableSentry'] = app.cloudDisableLogReport;
-            resolve(resp);
-            self.fileId = 0;
-          })
-        });
+        return requestAttachment(this, 'preview', { answerSceneId: this.answerScene && this.answerScene.id });
       },
       downloadAttachmentCallback() {
-        let self = this;
-        return new Promise(resolve => {
-          $.ajax({
-            url: $('[name=download-attachment-url]').val(),
-            type: 'post',
-            data: {id: this.fileId},
-            beforeSend(request) {
-              request.setRequestHeader('X-CSRF-Token', $('meta[name=csrf-token]').attr('content'));
-            }
-          }).done(function (resp) {
-            resolve(resp);
-            self.fileId = 0;
-          })
-        });
+        return requestAttachment(this, 'download', { answerSceneId: this.answerScene && this.answerScene.id });
       }
     }
   }

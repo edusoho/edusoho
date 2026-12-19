@@ -107,17 +107,25 @@ class FileServiceImpl extends BaseService implements FileService
         }
         $group = $this->getGroupDao()->getByCode($group);
         $records = [];
-        foreach ($files as $key => $file) {
-            $records[] = [
-                'groupId' => $group['id'],
-                'userId' => $this->getCurrentUser()->getId(),
-                'uri' => $this->generateUri($group, $file),
-                'mime' => '',
-                'size' => $file->getSize(),
-            ];
-            $this->saveFile($file, $records[$key]['uri']);
+        try {
+            foreach ($files as $key => $file) {
+                $records[] = [
+                    'groupId' => $group['id'],
+                    'userId' => $this->getCurrentUser()->getId(),
+                    'uri' => $this->generateUri($group, $file),
+                    'mime' => '',
+                    'size' => $file->getSize(),
+                ];
+                $this->saveFile($file, $records[$key]['uri']);
+            }
+            $this->getFileDao()->batchCreate($records);
+        } catch (\Throwable $e) {
+            // Files are moved before batchCreate. A database rollback cannot remove them.
+            foreach ($records as $record) {
+                $this->deleteFileByUri($record['uri']);
+            }
+            throw $e;
         }
-        $this->getFileDao()->batchCreate($records);
 
         return $records;
     }

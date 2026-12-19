@@ -2,13 +2,14 @@
 
 namespace ApiBundle\Api\Resource\Classroom;
 
-use ApiBundle\Api\Annotation\ApiConf;
 use ApiBundle\Api\ApiRequest;
 use ApiBundle\Api\Resource\AbstractResource;
 use AppBundle\Common\ArrayToolkit;
 use Biz\Classroom\ClassroomException;
+use Biz\Classroom\Dao\StudentLearningDataDao;
 use Biz\Classroom\Service\ClassroomService;
 use Biz\Classroom\Service\LearningDataAnalysisService;
+use Biz\Classroom\Service\ReportService;
 use Biz\Exception\UnableJoinException;
 use Biz\MemberOperation\Service\MemberOperationService;
 use Biz\Visualization\Service\CoursePlanLearnDataDailyStatisticsService;
@@ -39,11 +40,9 @@ class ClassroomMember extends AbstractResource
         return null;
     }
 
-    /**
-     * @ApiConf(isRequiredAuth=false)
-     */
     public function search(ApiRequest $request, $classroomId)
     {
+        $this->getClassroomService()->tryManageClassroom($classroomId);
         $classroom = $this->getClassroomService()->getClassroom($classroomId);
 
         if (!$classroom) {
@@ -71,11 +70,9 @@ class ClassroomMember extends AbstractResource
         }
 
         if (isset($conditions['memberStatus'])) {
-            $this->getClassroomService()->tryManageClassroom($classroomId);
-            $dao = $this->getBiz()->dao('Classroom:StudentLearningDataDao');
-            $total = $dao->countStudents($classroomId, $conditions);
-            $members = $dao->searchStudents($classroomId, $conditions, ['createdTime' => 'DESC'], $offset, $limit);
-            $members = $this->service('Classroom:ReportService')->addStudentLearningData($classroomId, $members);
+            $total = $this->getStudentLearningDataDao()->countStudents($classroomId, $conditions);
+            $members = $this->getStudentLearningDataDao()->searchStudents($classroomId, $conditions, ['createdTime' => 'DESC'], $offset, $limit);
+            $members = $this->getReportService()->addStudentLearningData($classroomId, $members);
             foreach ($members as &$student) {
                 $student['role'] = ['student'];
                 $student['learningProgressPercent'] = $student['rate'];
@@ -101,6 +98,14 @@ class ClassroomMember extends AbstractResource
         }
 
         return $this->makePagingObject($members, $total, $offset, $limit);
+    }
+
+    /**
+     * @return ReportService
+     */
+    protected function getReportService()
+    {
+        return $this->service('Classroom:ReportService');
     }
 
     private function tryJoin($classroom)
@@ -203,5 +208,13 @@ class ClassroomMember extends AbstractResource
     private function getMemberOperationService()
     {
         return $this->service('MemberOperation:MemberOperationService');
+    }
+
+    /**
+     * @return StudentLearningDataDao
+     */
+    protected function getStudentLearningDataDao()
+    {
+        return $this->getBiz()->dao('Classroom:StudentLearningDataDao');
     }
 }

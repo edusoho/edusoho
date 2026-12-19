@@ -11,6 +11,7 @@ use Biz\Course\CourseException;
 use Biz\Course\Service\CourseService;
 use Biz\System\Service\SettingService;
 use Biz\Task\Service\TaskService;
+use Biz\Testpaper\Service\AnswerRecordAccessService;
 use Biz\User\Service\UserService;
 use Biz\User\UserException;
 use Codeages\Biz\ItemBank\Answer\Constant\AnswerRecordStatus;
@@ -162,38 +163,7 @@ class TestpaperController extends BaseController
             $this->createNewException(CommonException::ERROR_PARAMETER());
         }
 
-        if ('doing' === $answerRecord['status'] && ($answerRecord['user_id'] != $user['id'])) {
-            $this->createNewException(CommonException::FORBIDDEN_DRAG_CAPTCHA_ERROR());
-        }
-
-        if ($user->isAdmin()) {
-            return true;
-        }
-
-        $testpaperActivity = $this->getTestpaperActivityService()->getActivityByAnswerSceneId($answerRecord['answer_scene_id']);
-        $activity = $this->getActivityService()->getByMediaIdAndMediaType($testpaperActivity['id'], 'testpaper');
-
-        $course = $this->getCourseService()->getCourse($activity['fromCourseId']);
-        $member = $this->getCourseMemberService()->getCourseMember($course['id'], $user['id']);
-
-        if (in_array($member['role'], ['teacher', 'assistant'])) {
-            return true;
-        }
-
-        if ($answerRecord['user_id'] == $user['id']) {
-            return true;
-        }
-
-        if ($course['parentId'] > 0) {
-            $classroom = $this->getClassroomService()->getClassroomByCourseId($course['id']);
-            $member = $this->getClassroomService()->getClassroomMember($classroom['id'], $user['id']);
-
-            if ($member && array_intersect($member['role'], ['assistant', 'teacher', 'headTeacher'])) {
-                return true;
-            }
-        }
-
-        return false;
+        return $this->getAnswerRecordAccessService()->canViewRecord($answerRecord);
     }
 
     private function getRandomAssessmentId(&$testpaperActivity)
@@ -310,5 +280,13 @@ class TestpaperController extends BaseController
     protected function getAnswerService()
     {
         return $this->createService('ItemBank:Answer:AnswerService');
+    }
+
+    /**
+     * @return AnswerRecordAccessService
+     */
+    protected function getAnswerRecordAccessService()
+    {
+        return $this->createService('Testpaper:AnswerRecordAccessService');
     }
 }
