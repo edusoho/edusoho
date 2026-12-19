@@ -3,9 +3,9 @@ name: Publish EduSoho release
 on:
   push:
     branches:
-      - 'release/26.4.5'
+      - 'release/26.4.6'
     tags:
-      - 'v26.4.5'
+      - 'v26.4.6'
 
 permissions:
   contents: write
@@ -22,7 +22,7 @@ jobs:
           if [[ "$GITHUB_REF_TYPE" == branch ]]; then
             tag="v${tag#release/}"
           fi
-          [[ "$tag" == v26.4.5 ]]
+          [[ "$tag" == v26.4.6 ]]
           version="${tag#v}"
           ref="refs/tags/$tag"
           repository="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
@@ -45,8 +45,14 @@ jobs:
           (cd "build/release/$tag" && shasum -a 256 -c SHA256SUMS)
 
           notes="$RUNNER_TEMP/edusoho-release.md"
-          git show "$ref:CHANGELOG" > "$RUNNER_TEMP/edusoho-changelog"
-          awk -v version="$version" 'index($0, version "（") == 1 {copy=1; next} copy && /^$/ {exit} copy {print}' "$RUNNER_TEMP/edusoho-changelog" > "$notes"
+          if git cat-file -e "$ref:docs/releases/$tag.md" 2>/dev/null; then
+            git show "$ref:docs/releases/$tag.md" > "$notes"
+          else
+            git show "$ref:CHANGELOG" > "$RUNNER_TEMP/edusoho-changelog"
+            awk -v version="$version" \
+              'index($0, version "（") == 1 || index($0, version " (") == 1 {copy=1; next} copy && /^$/ {exit} copy {print}' \
+              "$RUNNER_TEMP/edusoho-changelog" > "$notes"
+          fi
           test -s "$notes"
           echo >> "$notes"
           echo "[安装与升级指南]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$tag/docs/installation.md)" >> "$notes"
