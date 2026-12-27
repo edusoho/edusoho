@@ -2,20 +2,76 @@
 
 namespace Biz\Question\Traits;
 
+use AppBundle\Common\GifReencodeException;
+use AppBundle\Common\RemoteImage;
+use AppBundle\Common\SafeHttpClient;
 use Biz\Content\Service\FileService;
 use Biz\Question\Adapter\QuestionParseAdapter;
 use Biz\Question\QuestionParseClient;
 use Biz\Question\Service\QuestionService;
 use Biz\QuestionBank\QuestionBankException;
-use Ramsey\Uuid\Uuid;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 trait QuestionImportTrait
 {
+    private $imageDeadline;
+    private $newImageUris = [];
+
+    private function canImportQuestions($bankId, $tokenUserId, $userId)
+    {
+        if (!$bankId || !$tokenUserId || (int) $tokenUserId !== (int) $userId) {
+            return false;
+        }
+
+        return $this->getQuestionBankService()->canManageBank($bankId);
+    }
+
+    private function prepareQuestionImport($token, $content)
+    {
+        $user = $this->getCurrentUser();
+        if (!$user->isLogin()) {
+            throw QuestionBankException::FORBIDDEN_ACCESS_BANK();
+        }
+
+        $verified = $this->getTokenService()->verifyToken('upload.course_private_file', $token);
+        $bankId = $verified['data']['questionBankId'] ?? null;
+        if (!$this->canImportQuestions($bankId, $verified['userId'] ?? null, $user->getId())) {
+            throw QuestionBankException::FORBIDDEN_ACCESS_BANK();
+        }
+        $bank = $this->getQuestionBankService()->getQuestionBank($bankId);
+        if (empty($bank['itemBankId'])) {
+            throw QuestionBankException::NOT_FOUND_BANK();
+        }
+
+        $data = json_decode($content, true);
+        if (!isset($data['items']) || !is_array($data['items'])) {
+            throw new BadRequestHttpException();
+        }
+
+        // Normalize escaped slashes before matching URL-bearing HTML attributes.
+        $content = json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        unset($data);
+        $this->imageDeadline = microtime(true) + 60;
+        try {
+            $content = $this->replaceRemoteImgToLocalImg($content);
+            $content = $this->replaceFormulaToLocalImg($content);
+
+            return [$bank, json_decode($content, true)];
+        } catch (\Throwable $e) {
+            foreach ($this->newImageUris as $uri) {
+                $this->getFileService()->deleteFileByUri($uri);
+            }
+            throw $e;
+        } finally {
+            $this->newImageUris = [];
+        }
+    }
+
     private function replaceRemoteImgToLocalImg($text)
     {
-        $pattern = '/<img\b[^>]*?\s+src=\\\\"(https?:\/\/.*?)\\\\"/i';
+        $pattern = '/<img\b[^>]*?\s+src=\\\\"([a-z][a-z0-9+.-]*:\/\/.*?)\\\\"/i';
         preg_match_all($pattern, $text, $matches);
-        $imgs = $matches[1] ?? [];
+        $imgs = array_values(array_unique($matches[1] ?? []));
         if (empty($imgs)) {
             return $text;
         }
@@ -25,7 +81,7 @@ trait QuestionImportTrait
         return preg_replace_callback(
             $pattern,
             function ($match) use ($replaceImgs) {
-                return "<img src=\\\"{$replaceImgs[$match[1]]}\\\"";
+                return str_replace($match[1], $replaceImgs[$match[1]], $match[0]);
             },
             $text
         );
@@ -33,29 +89,39 @@ trait QuestionImportTrait
 
     private function downloadRemoteImgToLocal(array $imgs)
     {
-        $localImgs = [];
-        $uploadDir = $this->container->getParameter('topxia.upload.public_directory');
-
-        foreach ($imgs as $img) {
-            if (!filter_var($img, FILTER_VALIDATE_URL)) {
-                throw QuestionBankException::IMAGE_DOWNLOAD_ERROR();
+        $paths = [];
+        $images = $this->getRemoteImage();
+        try {
+            foreach ($imgs as $img) {
+                $remaining = $this->imageDeadline - microtime(true);
+                if ($remaining <= 0) {
+                    throw QuestionBankException::IMAGE_DOWNLOAD_ERROR();
+                }
+                if (!is_string($img)) {
+                    throw QuestionBankException::IMAGE_DOWNLOAD_ERROR();
+                }
+                $paths[] = $images->download(html_entity_decode($img, ENT_QUOTES, 'UTF-8'), $remaining);
             }
-            $ext = pathinfo(parse_url($img, PHP_URL_PATH), PATHINFO_EXTENSION) ?: 'jpg';
-            $localPath = $uploadDir . '/' . \Ramsey\Uuid\Uuid::uuid4() . '.' . $ext;
+            $files = $this->getFileService()->addFiles('question', $paths);
+            $this->newImageUris = array_merge($this->newImageUris, array_column($files, 'uri'));
 
-            $content = @file_get_contents($img);
-            if ($content === false) {
-                throw QuestionBankException::IMAGE_DOWNLOAD_ERROR();
+            return $files;
+        } catch (GifReencodeException $e) {
+            throw QuestionBankException::GIF_IMPORT_ERROR();
+        } catch (\Exception $e) {
+            throw QuestionBankException::IMAGE_DOWNLOAD_ERROR();
+        } finally {
+            foreach ($paths as $path) {
+                if (is_file($path)) {
+                    @unlink($path);
+                }
             }
-
-            if (file_put_contents($localPath, $content) === false) {
-                throw QuestionBankException::IMAGE_DOWNLOAD_ERROR();
-            }
-
-            $localImgs[] = $localPath;
         }
+    }
 
-        return $localImgs ? $this->getFileService()->addFiles('question', $localImgs) : [];
+    protected function getRemoteImage()
+    {
+        return new RemoteImage(new SafeHttpClient());
     }
 
     private function convertImgUri(array $uris)
@@ -113,7 +179,10 @@ trait QuestionImportTrait
         $imgs = [];
         foreach (array_chunk($formulas, 100) as $formulaChunk) {
             $imgChunk = $this->getQuestionParseClient()->convertLatex2Img($formulaChunk);
-            $imgs = array_merge($imgs, $imgChunk);
+            if (!is_array($imgChunk) || count($imgChunk) !== count($formulaChunk)) {
+                throw QuestionBankException::IMAGE_DOWNLOAD_ERROR();
+            }
+            $imgs = array_merge($imgs, array_values($imgChunk));
         }
         $localImgs = $this->downloadRemoteImgToLocal($imgs);
         $records = [];

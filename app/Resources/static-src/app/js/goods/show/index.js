@@ -23,6 +23,7 @@ new Vue({
       drpRecruitSwitch: $('#show-product-page').data('drpRecruitSwitch'),
       ugcReviewSetting: $('#show-product-page').data('ugcReviewSetting'),
       vipEnabled: $('#show-product-page').data('vipEnabled'),
+      videoQualityLabelEnabled: $('#show-product-page').data('videoQualityLabelEnabled'),
     },
   })
 }).$mount('#show-product-page');

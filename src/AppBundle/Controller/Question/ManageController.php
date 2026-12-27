@@ -77,17 +77,10 @@ class ManageController extends BaseController
 
     public function saveImportQuestionsAction(Request $request, $token)
     {
-        $data = $this->getDataFromToken($token);
-        if (!$this->getQuestionBankService()->canManageBank($data['questionBankId'])) {
-            $this->createNewException(QuestionBankException::FORBIDDEN_ACCESS_BANK());
-        }
-        $questionBank = $this->getQuestionBankService()->getQuestionBank($data['questionBankId']);
-        $content = $this->replaceRemoteImgToLocalImg($request->getContent());
-        $content = $this->replaceFormulaToLocalImg($content);
-        $postData = json_decode($content, true);
+        list($questionBank, $postData) = $this->prepareQuestionImport($token, $request->getContent());
         $this->getItemService()->importItems($postData['items'], $questionBank['itemBankId']);
 
-        return $this->createJsonResponse(['goto' => $this->generateUrl('question_bank_manage_question_list', ['id' => $data['questionBankId']])]);
+        return $this->createJsonResponse(['goto' => $this->generateUrl('question_bank_manage_question_list', ['id' => $questionBank['id']])]);
     }
 
     public function checkDuplicatedQuestionsAction(Request $request, $token)

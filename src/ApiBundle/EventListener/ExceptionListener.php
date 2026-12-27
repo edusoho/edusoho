@@ -2,6 +2,9 @@
 
 namespace ApiBundle\EventListener;
 
+use ApiBundle\Api\ApiRequest;
+use ApiBundle\Api\PathParser;
+use ApiBundle\Api\Resource\UserBatchCreate\UserBatchCreate;
 use ApiBundle\Api\Util\ExceptionUtil;
 use ApiBundle\ApiBundle;
 use Monolog\Handler\StreamHandler;
@@ -42,13 +45,20 @@ class ExceptionListener
     private function getRequestParameters($request)
     {
         $body = $request->request->all();
-        if (0 === strpos($request->getPathInfo(), ApiBundle::API_PREFIX.'/registration')) {
+        $path = preg_replace('#/+#', '/', $request->getPathInfo());
+        $path = '/' === $path ? $path : rtrim($path, '/');
+
+        if (0 === strpos($path, ApiBundle::API_PREFIX.'/registration')
+            || $this->isUserBatchCreatePath($request->getPathInfo())) {
             $body = '[redacted]';
+        }
+
+        if (ApiBundle::API_PREFIX.'/batch' === $path && array_key_exists('batch', $body)) {
+            $body['batch'] = '[redacted]';
         }
 
         $query = $request->query->all();
         // 与 PathParser 一样忽略空路径段，避免重复斜杠绕过关键字脱敏。
-        $path = preg_replace('#/+#', '/', $request->getPathInfo());
         if (preg_match('#^'.ApiBundle::API_PREFIX.'/certificates/[^/]+/records(?:/[^/]+)?/?$#', $path) && array_key_exists('keyword', $query)) {
             $query['keyword'] = '[redacted]';
         }
@@ -60,6 +70,17 @@ class ExceptionListener
         ];
     }
 
+    private function isUserBatchCreatePath($pathInfo)
+    {
+        try {
+            $pathMeta = (new PathParser())->parse(new ApiRequest($pathInfo, 'POST'));
+
+            return UserBatchCreate::class === $pathMeta->getResourceClassName();
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
     private function getSafeHeaders(array $headers)
     {
         $sensitiveHeaders = [
@@ -68,6 +89,7 @@ class ExceptionListener
             'proxy-authorization',
             'set-cookie',
             'x-api-key',
+            'access-token',
             'x-auth-token',
             'x-csrf-token',
         ];

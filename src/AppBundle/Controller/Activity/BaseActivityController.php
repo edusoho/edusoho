@@ -4,7 +4,10 @@ namespace AppBundle\Controller\Activity;
 
 use AppBundle\Common\ArrayToolkit;
 use AppBundle\Common\Paginator;
+use AppBundle\Component\File\CourseAttachmentPreview;
 use AppBundle\Controller\BaseController;
+use Biz\Course\Service\CourseService;
+use Biz\Course\Service\StudentLearningDataService;
 use Symfony\Component\HttpFoundation\Request;
 
 class BaseActivityController extends BaseController
@@ -13,15 +16,14 @@ class BaseActivityController extends BaseController
     {
         $memberStatus = $request->query->get('memberStatus', 'all');
         $rosterOnly = $request->query->has('memberStatus');
-        $studentData = $this->createService('Course:StudentLearningDataService');
 
         $paginator = new Paginator(
             $request,
-            $studentData->countTaskResults($task, $memberStatus, $rosterOnly),
+            $this->getStudentLearningDataService()->countTaskResults($task, $memberStatus, $rosterOnly),
             20
         );
 
-        $taskResults = $studentData->searchTaskResults(
+        $taskResults = $this->getStudentLearningDataService()->searchTaskResults(
             $task,
             $memberStatus,
             $paginator->getOffsetCount(),
@@ -41,6 +43,19 @@ class BaseActivityController extends BaseController
         ]);
     }
 
+    protected function getPreviewAttachmentTokens(array $activity, array $assessment)
+    {
+        $request = $this->get('request_stack')->getCurrentRequest();
+        if (empty($assessment['sections']) || !$request || !$request->hasSession()) {
+            return [];
+        }
+        if (!$this->getCurrentUser()->isLogin() || !$this->getCourseService()->hasCourseManagerRole($activity['fromCourseId'])) {
+            return [];
+        }
+
+        return CourseAttachmentPreview::issue($request->getSession(), $this->getCurrentUser()->getId(), $activity, $assessment);
+    }
+
     protected function getTaskResultService()
     {
         return $this->createService('Task:TaskResultService');
@@ -49,5 +64,21 @@ class BaseActivityController extends BaseController
     protected function getUserService()
     {
         return $this->createService('User:UserService');
+    }
+
+    /**
+     * @return StudentLearningDataService
+     */
+    protected function getStudentLearningDataService()
+    {
+        return $this->createService('Course:StudentLearningDataService');
+    }
+
+    /**
+     * @return CourseService
+     */
+    protected function getCourseService()
+    {
+        return $this->createService('Course:CourseService');
     }
 }

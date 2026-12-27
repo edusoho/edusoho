@@ -577,6 +577,7 @@ class Setting extends AbstractResource
     public function getCourse($request = null)
     {
         $courseSetting = $this->getSettingService()->get('course', []);
+        $videoSetting = $this->getSettingService()->get('videoEffectiveTimeStatistics', []);
 
         if (isset($courseSetting['show_student_num_enabled']) && 0 == $courseSetting['show_student_num_enabled']) {
             $showStudentNumEnabled = 0;
@@ -601,6 +602,7 @@ class Setting extends AbstractResource
             'show_note' => isset($courseSetting['show_note']) ? intval($courseSetting['show_note']) : 1,
             'allow_anonymous_preview' => isset($courseSetting['allowAnonymousPreview']) ? intval($courseSetting['allowAnonymousPreview']) : 1,
             'only_learning_on_APP' => isset($courseSetting['only_learning_on_APP']) ? intval($courseSetting['only_learning_on_APP']) : 0,
+            'video_quality_label_enabled' => isset($videoSetting['video_quality_label_enabled']) ? intval($videoSetting['video_quality_label_enabled']) : 1,
             'android_APP_content_theft_prevention' => isset($courseSetting['app_content_theft_prevention']) ? intval($courseSetting['app_content_theft_prevention']) : 0,
             'app_content_theft_prevention' => isset($courseSetting['app_content_theft_prevention']) ? intval($courseSetting['app_content_theft_prevention']) : 0,
             'task_page_watermark' => [

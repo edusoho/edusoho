@@ -9,6 +9,21 @@ use Omnipay\Omnipay;
 
 class AlipayGateway extends AbstractGateway
 {
+    const HANDOFF_ISSUANCE = 'alipay_browser_handoff';
+    const HANDOFF_UNISSUED = 'unissued';
+    const HANDOFF_ISSUED = 'issued';
+
+    public static function isBrowserHandoffTrade($trade)
+    {
+        if (isset($trade['platform_created_params'][self::HANDOFF_ISSUANCE])) {
+            return true;
+        }
+        $path = parse_url($trade['platform_created_params']['return_url'] ?? '', PHP_URL_PATH);
+        $resultPath = '/pay/center/alipay/result';
+
+        return is_string($path) && $resultPath === substr($path, -strlen($resultPath));
+    }
+
     public function createTrade($data)
     {
         if (!ArrayToolkit::requireds($data, array(
@@ -88,6 +103,7 @@ class AlipayGateway extends AbstractGateway
 
     public function converterNotify($data)
     {
+        $appReturn = !empty($data['result']);
         $platformType = $data['platform_type'];
         unset($data['platform_type']);
         $gateway = $this->createGateway($platformType);
@@ -97,6 +113,15 @@ class AlipayGateway extends AbstractGateway
         $response = $request->send();
 
         if ($response->isPaid()) {
+            $data = $response->getData();
+            $merchant = $data['seller_id'] ?? $data['partner'] ?? null;
+            if (null !== $merchant ? (string) $this->getSetting()['partner'] !== $merchant : ($appReturn || empty($data['notify_id']))) {
+                throw new \Omnipay\Common\Exception\InvalidRequestException('Alipay payment merchant does not match.');
+            }
+            if (empty($data['out_trade_no']) || empty($data['trade_no']) || !is_string($data['total_fee'] ?? null)
+                || !preg_match('/\A\d{1,12}(?:\.\d{1,2})?\z/', $data['total_fee'])) {
+                throw new \Omnipay\Common\Exception\InvalidRequestException('Alipay payment references or amount are invalid.');
+            }
             $method = "get{$platformType}PaidNotifyData";
 
             return array(
@@ -120,7 +145,7 @@ class AlipayGateway extends AbstractGateway
             'status' => 'paid',
             'cash_flow' => $data['trade_no'],
             'paid_time' => $this->getPaidTime($data),
-            'pay_amount' => (int) ($data['total_fee'] * 1000 / 10),
+            'pay_amount' => (int) round($data['total_fee'] * 100),
             'cash_type' => 'RMB',
             'trade_sn' => $data['out_trade_no'],
             'attach' => !empty($data['extra_common_param']) ? json_decode($data['extra_common_param'], true) : array(),
@@ -134,7 +159,7 @@ class AlipayGateway extends AbstractGateway
             'status' => 'paid',
             'cash_flow' => $data['trade_no'],
             'paid_time' => $this->getPaidTime($data),
-            'pay_amount' => (int) ($data['total_fee'] * 1000 / 10),
+            'pay_amount' => (int) round($data['total_fee'] * 100),
             'cash_type' => 'RMB',
             'trade_sn' => $data['out_trade_no'],
             'attach' => !empty($data['extra_common_param']) ? json_decode($data['extra_common_param'], true) : array(),
@@ -148,7 +173,7 @@ class AlipayGateway extends AbstractGateway
             return strtotime($data['gmt_payment']);
         }
 
-        return strtotime($data['notify_time']);
+        return strtotime($data['notify_time'] ?? 'now');
     }
 
     protected function createGateway($platformType = 'Web')

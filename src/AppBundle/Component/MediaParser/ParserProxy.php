@@ -2,12 +2,20 @@
 
 namespace AppBundle\Component\MediaParser;
 
+use AppBundle\Common\SafeHttpClient;
+use AppBundle\Common\SafeUrl;
 use AppBundle\Component\MediaParser\ItemParser\AbstractItemParser;
 use Topxia\Service\Common\ServiceKernel;
 
 class ParserProxy
 {
     private $mockedParser = null;
+    private $client;
+
+    public function __construct(SafeHttpClient $client = null)
+    {
+        $this->client = $client;
+    }
 
     public function getParsers()
     {
@@ -20,42 +28,74 @@ class ParserProxy
         ];
     }
 
-    public function parseItem($url)
+    public function parseBuiltInItem($url)
     {
-        $kernel = ServiceKernel::instance();
-        $extras = [];
+        return $this->parseItem($url, []);
+    }
 
-        if ($kernel->hasParameter('media_parser')) {
-            $extras = $kernel->getParameter('media_parser');
-        }
-
-        if (isset($extras['item'])) {
-            $extrasParsers = $extras['item'];
-
-            foreach ($extrasParsers as $extrasParser) {
-                $class = $extrasParser['class'];
-                $parser = new $class();
-
-                if (!$parser->detect($url)) {
-                    continue;
-                }
-
+    public function parseItem($url, array $extensions = null)
+    {
+        foreach ($this->getParsers() as $parserName) {
+            /** @var AbstractItemParser $parser */
+            $parser = $this->createParser("{$parserName}ItemParser");
+            if ($parser->detect($url)) {
                 return $parser->parse($url);
             }
         }
 
-        foreach ($this->getParsers() as $parserName) {
-            /** @var AbstractItemParser $parser */
-            $parser = $this->createParser("{$parserName}ItemParser");
+        if (null === $extensions) {
+            $kernel = ServiceKernel::instance();
+            $config = $kernel->hasParameter('media_parser') ? $kernel->getParameter('media_parser') : [];
+            $extensions = $config['item'] ?? [];
+            if (!is_array($extensions)) {
+                throw ParserException::UPDATE_EXTENSION();
+            }
+        }
 
-            if (!$parser->detect($url)) {
+        $legacy = false;
+        $host = $this->httpsHost($url);
+        foreach ($extensions as $extension) {
+            $class = $extension['class'] ?? '';
+            $hosts = $extension['hosts'] ?? [];
+            if (!$hosts || !is_array($hosts) || !is_subclass_of($class, MediaPageParser::class)) {
+                $legacy = true;
+                continue;
+            }
+            if (!$host || !in_array($host, $hosts, true)) {
                 continue;
             }
 
-            return $parser->parse($url);
+            // Extensions receive the page bytes. Never delegate fetching to a legacy parser.
+            try {
+                $page = ($this->client ?? new SafeHttpClient())->get($url, false);
+                $item = (new $class())->parsePage($url, $page);
+            } catch (\Exception $e) {
+                throw ParserException::PARSER_NOT_SUPPORT();
+            }
+            $player = $this->httpsHost($item['files'][0]['url'] ?? '');
+            if (!$player || !in_array($player, $hosts, true)) {
+                throw ParserException::PARSER_NOT_SUPPORT();
+            }
+
+            return $item;
+        }
+
+        if ($legacy) {
+            throw ParserException::UPDATE_EXTENSION();
         }
 
         throw ParserException::PARSER_NOT_SUPPORT();
+    }
+
+    private function httpsHost($url)
+    {
+        try {
+            $parts = SafeUrl::parse($url);
+
+            return 'https' === $parts['scheme'] ? $parts['host'] : null;
+        } catch (\InvalidArgumentException $e) {
+            return null;
+        }
     }
 
     public function prepareMediaUri($video)
@@ -100,7 +140,7 @@ class ParserProxy
         if (empty($this->mockedParser)) {
             $class = __NAMESPACE__.'\\ItemParser\\'.$parserName;
 
-            return new $class();
+            return new $class($this->client);
         }
 
         return $this->mockedParser;

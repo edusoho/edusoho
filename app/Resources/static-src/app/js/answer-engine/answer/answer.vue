@@ -38,6 +38,7 @@
 </template>
 
 <script>
+import { requestAttachment } from 'app/common/item-attachment';
   import { isMobileDevice } from 'common/utils';
   import ActivityEmitter from '../../activity/activity-emitter';
   import dataURLToBlob from "dataurl-to-blob";
@@ -380,56 +381,13 @@
         this.fileId = fileId;
       },
       previewAttachmentCallback() {
-        let self = this;
-        return new Promise(resolve => {
-          $.ajax({
-            url: $('[name=preview-attachment-url]').val(),
-            type: 'post',
-            data: {id: this.fileId},
-            beforeSend(request) {
-              request.setRequestHeader('X-CSRF-Token', $('meta[name=csrf-token]').attr('content'));
-            }
-          }).done(function (resp) {
-            resp.data['sdkBaseUri'] = app.cloudSdkBaseUri;
-            resp.data['disableDataUpload'] = app.cloudDisableLogReport;
-            resp.data['disableSentry'] = app.cloudDisableLogReport;
-            resolve(resp);
-            self.fileId = 0;
-          })
-        });
+        return requestAttachment(this, 'preview', { answerRecordId: $('[name=answer_record_id]').val() });
       },
       downloadAttachmentCallback() {
-        let self = this;
-        return new Promise(resolve => {
-          $.ajax({
-            url: $('[name=download-attachment-url]').val(),
-            type: 'post',
-            data: {id: this.fileId},
-            beforeSend(request) {
-              request.setRequestHeader('X-CSRF-Token', $('meta[name=csrf-token]').attr('content'));
-            }
-          }).done(function (resp) {
-            resolve(resp);
-            self.fileId = 0;
-          })
-        });
+        return requestAttachment(this, 'download', { answerRecordId: $('[name=answer_record_id]').val() });
       },
       deleteAttachmentCallback() {
-        let self = this;
-
-        return new Promise(resolve => {
-          $.ajax({
-            url: $('[name=delete-attachment-url]').val(),
-            type: 'post',
-            data: {id: this.fileId},
-            beforeSend(request) {
-              request.setRequestHeader('X-CSRF-Token', $('meta[name=csrf-token]').attr('content'));
-            }
-          }).done(function (resp) {
-            resolve(resp);
-            self.fileId = 0;
-          })
-        });
+        return requestAttachment(this, 'delete', { answerRecordId: $('[name=answer_record_id]').val() });
       },
       readyHandler() {
         let $node = $('[name=img-url]');

@@ -9,6 +9,30 @@ use Symfony\Component\DependencyInjection\Container;
 
 class SettingTest extends BaseTestCase
 {
+    /**
+     * @dataProvider videoQualityLabelSettings
+     */
+    public function testGetCourseExposesVideoQualityLabelWithShowByDefault(array $videoSetting, $expected)
+    {
+        $api = new Setting(new Container(), $this->getBiz());
+        $settings = $this->mockBiz('System:SettingService');
+        $settings->shouldReceive('get')->with('course', [])->andReturn([]);
+        $settings->shouldReceive('get')->with('videoEffectiveTimeStatistics', [])->andReturn($videoSetting);
+
+        $result = $api->get(new ApiRequest('', '', []), 'course');
+
+        $this->assertSame($expected, $result['video_quality_label_enabled']);
+    }
+
+    public function videoQualityLabelSettings()
+    {
+        return [
+            'legacy setting shows labels' => [[], 1],
+            'enabled shows labels' => [['video_quality_label_enabled' => '1'], 1],
+            'disabled hides labels' => [['video_quality_label_enabled' => '0'], 0],
+        ];
+    }
+
     public function testGetRegister()
     {
         $api = new Setting(new Container(), $this->getBiz());

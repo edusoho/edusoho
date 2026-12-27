@@ -770,6 +770,13 @@ task_manage.delete_failed_hint: 删除失败
 
 testpaper.widget.save_success_hint: 已保存
 
+testpaper_manage.edit_login_required: 登录已过期，请重新登录后再试。
+testpaper_manage.edit_forbidden: 当前账号没有修改该答卷的权限。
+testpaper_manage.comment_save_failed: 评语保存失败，已保留输入，请重试。
+testpaper_manage.correction_save_failed: 填空题纠错保存失败，请重试。
+testpaper_manage.review_permission_denied: 无法读取答卷，请检查登录状态和批阅权限。
+testpaper_manage.review_save_failed: 批阅保存失败，请检查批阅权限和答卷状态后重试。
+testpaper_manage.review_load_failed: 答卷加载失败，请刷新页面重试。
 testpaper_manage.save_error_hint: 操作失败
 testpaper_manage.save_success_hint: 操作成功
 testpaper_manage.result_graph.score_distribution: 分数区间

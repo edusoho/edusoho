@@ -2,59 +2,97 @@
 
 namespace AppBundle\Component\MediaParser;
 
+use AppBundle\Common\SafeHttpClient;
+use AppBundle\Common\SafeUrl;
+
 abstract class AbstractParser
 {
     protected $mockedSender = null;
 
     protected $userAgent = '';
 
+    protected $apiHosts = [];
+
+    private $client;
+
+    public function __construct(SafeHttpClient $client = null)
+    {
+        $this->client = $client;
+    }
+
     public function parse($url)
     {
-        $isSuccess = false;
-        $urlSuffix = null;
-        try {
-            if (false !== strpos($url, '<iframe')) {
-                $urlSegs = explode('src=', $url);
-                $strAfterSrc = $urlSegs[1]; // 获取src 后面的内容
-                $segs = explode('\'', $strAfterSrc);
-                if (count($segs) < 2) { //说明不是以单引号分割
-                    $segs = explode('"', $strAfterSrc);
-                }
-
-                $iframeSrc = $segs[1]; //获取src内容
-                $srcContentSegs = explode('//', $iframeSrc);
-                $urlSuffix = '//'.$srcContentSegs[1];
-                $isSuccess = true;
-            }
-        } catch (\Exception $e) {
-            $isSuccess = false;
-        }
-
         $parsedInfo = $this->getDefaultParsedInfo();
         $parsedInfo['type'] = 'video';
-
-        if ($isSuccess) {
-            $parsedInfo['files'] = [
-                [
-                    'url' => $urlSuffix,
-                ],
-            ];
+        if (is_string($url) && 0 === strpos($url, '<iframe')) {
+            $src = $this->playerUrl($url);
+            if (!$src) {
+                throw ParserException::PARSER_NOT_SUPPORT();
+            }
+            $parsedInfo['files'] = [['url' => substr($src, strpos($src, '//'))]];
 
             return $parsedInfo;
-        } else {
-            return $this->parseForWebUrl($parsedInfo, $url);
         }
+
+        return $this->parseForWebUrl($parsedInfo, $url);
     }
 
     public function detect($url)
     {
-        foreach ($this->getUrlPrefixes() as $urlPrefix) {
-            if (0 === strpos($url, $urlPrefix)) {
+        if (is_string($url) && 0 === strpos($url, '<iframe')) {
+            return null !== $this->playerUrl($url);
+        }
+
+        try {
+            $parts = SafeUrl::parse($url);
+        } catch (\InvalidArgumentException $e) {
+            return false;
+        }
+
+        foreach ($this->getUrlPrefixes() as $prefix) {
+            if ($this->matchesUrlPrefix($parts, $prefix)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    private function matchesUrlPrefix(array $parts, $prefix)
+    {
+        $expected = parse_url($prefix);
+        if (!isset($expected['host']) || $parts['host'] !== $expected['host']) {
+            return false;
+        }
+        if ($parts['scheme'] !== $expected['scheme']) {
+            return false;
+        }
+
+        return !isset($expected['path']) || 0 === strpos($parts['path'] ?? '', $expected['path']);
+    }
+
+    private function playerUrl($html)
+    {
+        if (strlen($html) > 8192 || !preg_match('~^<iframe(?:\s[^<>]*?)?\ssrc\s*=\s*(["\'])([^<>"\']+)\1[^<>]*>\s*</iframe>\s*$~D', $html, $match)) {
+            return null;
+        }
+
+        $url = html_entity_decode($match[2], ENT_QUOTES, 'UTF-8');
+        if (0 === strpos($url, '//')) {
+            $url = 'https:'.$url;
+        }
+        if (0 === strpos($url, '<') || !$this->detect($url)) {
+            return null;
+        }
+
+        $host = parse_url($url, PHP_URL_HOST);
+        $path = parse_url($url, PHP_URL_PATH);
+        if (('player.youku.com' === $host && preg_match('~^/embed/[\w=-]+$~D', $path))
+            || ('v.qq.com' === $host && '/txp/iframe/player.html' === $path)) {
+            return $url;
+        }
+
+        return null;
     }
 
     public function prepareMediaUri($video)
@@ -81,7 +119,7 @@ abstract class AbstractParser
     abstract protected function parseForWebUrl($parsedInfo, $url);
 
     /**
-     * 格式为数组，所给的url包含任何一个 urlPrefix，视为当前parser
+     * 用平台页面的协议、完整主机名与可选路径前缀识别解析器。
      */
     abstract protected function getUrlPrefixes();
 
@@ -95,24 +133,17 @@ abstract class AbstractParser
             return $this->mockedSender->fetchUrl($url);
         }
 
-        $curl = curl_init();
-        curl_setopt($curl, CURLOPT_URL, $url);
-        curl_setopt($curl, CURLOPT_HEADER, false);
-        curl_setopt($curl, CURLOPT_ENCODING, 'gzip');
-        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-        // 安全问题：禁止跟随重定向
-        curl_setopt($curl, CURLOPT_FOLLOWLOCATION, false);
-        curl_setopt($curl, CURLOPT_AUTOREFERER, true);
-        curl_setopt($curl, CURLOPT_CONNECTTIMEOUT, 10);
-        curl_setopt($curl, CURLOPT_TIMEOUT, 10);
+        try {
+            $target = SafeUrl::parse($url);
+            // Internal provider APIs may only be chosen by the parser, never as input pages.
+            if (!$this->detect($url) && ('https' !== $target['scheme'] || !in_array($target['host'], $this->apiHosts, true))) {
+                throw ParserException::PARSER_NOT_SUPPORT();
+            }
+            $body = ($this->client ?? new SafeHttpClient())->get($url, false, $this->userAgent);
 
-        if ($this->userAgent) {
-            curl_setopt($curl, CURLOPT_USERAGENT, $this->userAgent);
+            return ['code' => 200, 'content' => $body];
+        } catch (\Exception $e) {
+            return ['code' => 0, 'content' => ''];
         }
-        $content = curl_exec($curl);
-        $code = curl_getinfo($curl, CURLINFO_HTTP_CODE);
-        curl_close($curl);
-
-        return ['code' => $code, 'content' => $content];
     }
 }

@@ -110,6 +110,9 @@ class WechatController extends PaymentController
     {
         $tradeSn = $request->query->get('tradeSn');
         $trade = $this->getPayService()->getTradeByTradeSn($tradeSn);
+        if (!$trade || 'wechat' !== $trade['platform'] || 'Mweb' !== $trade['platform_type']) {
+            throw $this->createNotFoundException();
+        }
 
         if ('created' == $trade['status'] || 'paying' == $trade['status']) {
             $platformCreatedResult = $this->getPayService()->getCreateTradeResultByTradeSnFromPlatform($tradeSn);

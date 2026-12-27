@@ -3,6 +3,7 @@
 namespace ApiBundle\Api\Resource\Trade\Factory;
 
 use Biz\OrderFacade\AlipayBrowserPayment;
+use Codeages\Biz\Pay\Payment\AlipayGateway;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 class AlipayLegacyH5Trade extends BaseTrade
@@ -16,6 +17,7 @@ class AlipayLegacyH5Trade extends BaseTrade
         if (!empty($params['browser_handoff'])) {
             return [
                 'attach' => [],
+                AlipayGateway::HANDOFF_ISSUANCE => AlipayGateway::HANDOFF_UNISSUED,
                 'return_url' => $this->generateUrl(AlipayBrowserPayment::RESULT_ROUTE, [], UrlGeneratorInterface::ABSOLUTE_URL),
             ];
         }
@@ -27,8 +29,16 @@ class AlipayLegacyH5Trade extends BaseTrade
 
     public function getCustomResponse($trade)
     {
-        return array(
-            'payUrl' => $this->generateUrl('cashier_redirect_for_h5', array('tradeSn' => $trade['trade_sn'])),
-        );
+        if (AlipayBrowserPayment::usesResultPage($trade)) {
+            return [];
+        }
+        $token = $this->biz->service('User:TokenService')->makeToken(AlipayBrowserPayment::LEGACY_TOKEN_TYPE, [
+            'secure' => true,
+            'duration' => AlipayBrowserPayment::TOKEN_TTL,
+            'userId' => $trade['user_id'],
+            'data' => ['tradeSn' => $trade['trade_sn']],
+        ]);
+
+        return ['payUrl' => $this->generateUrl('cashier_redirect_for_h5', ['token' => $token['token']])];
     }
 }

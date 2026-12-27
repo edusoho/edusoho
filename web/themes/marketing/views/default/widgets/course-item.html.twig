@@ -1,5 +1,6 @@
 {% set goodsSetting = setting('goods_setting', {}) %}
-{% set videoMaxLevel = get_video_max_level(courseSet.course.id) %}
+{% set videoMaxLevel = get_video_max_level(courseSet.defaultCourseId|default(courseSet.course.id)) %}
+{% set videoQualityLabelEnabled = setting('videoEffectiveTimeStatistics.video_quality_label_enabled', 1) %}
 
 <a href="{{ path('course_show', {id: courseSet.defaultCourseId}) }}" class="mt-content-container__course-body--course-item" target="_blank">
   <div class="mt-tabs">
@@ -7,10 +8,10 @@
       {% if courseSet.course.type == 'live' %}
         <div class="mt-tabs__left--live-tab">直播课</div>
       {% endif %}
-      {% if videoMaxLevel == '4k' %}
+      {% if videoQualityLabelEnabled != '0' and videoMaxLevel == '4k' %}
         <div class="mt-tabs__left--video-tab">4k 臻享</div>
       {% endif %}
-      {% if videoMaxLevel == '2k' %}
+      {% if videoQualityLabelEnabled != '0' and videoMaxLevel == '2k' %}
         <div class="mt-tabs__left--video-tab">2k 优享</div>
       {% endif %}
       <div></div>

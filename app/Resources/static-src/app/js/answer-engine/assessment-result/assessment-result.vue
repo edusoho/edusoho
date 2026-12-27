@@ -21,6 +21,8 @@
 </template>
 
 <script>
+import { showReviewSaveError } from 'app/common/review-save-error';
+import { requestAttachment } from 'app/common/item-attachment';
   export default {
     data() {
       return {
@@ -74,64 +76,23 @@
         this.fileId = fileId;
       },
       previewAttachmentCallback() {
-        let self = this;
-        return new Promise(resolve => {
-          $.ajax({
-            url: $('[name=preview-attachment-url]').val(),
-            type: 'post',
-            data: {id: this.fileId},
-            beforeSend(request) {
-              request.setRequestHeader('X-CSRF-Token', $('meta[name=csrf-token]').attr('content'));
-            }
-          }).done(function (resp) {
-            resp.data['sdkBaseUri'] = app.cloudSdkBaseUri;
-            resp.data['disableDataUpload'] = app.cloudDisableLogReport;
-            resp.data['disableSentry'] = app.cloudDisableLogReport;
-            resolve(resp);
-            self.fileId = 0;
-          })
-        });
+        return requestAttachment(this, 'preview', { answerRecordId: $('[name=answer_record_id]').val() });
       },
       downloadAttachmentCallback() {
-        let self = this;
-        return new Promise(resolve => {
-          $.ajax({
-            url: $('[name=download-attachment-url]').val(),
-            type: 'post',
-            data: {id: this.fileId},
-            beforeSend(request) {
-              request.setRequestHeader('X-CSRF-Token', $('meta[name=csrf-token]').attr('content'));
-            }
-          }).done(function (resp) {
-            resolve(resp);
-            self.fileId = 0;
-          })
-        });
+        return requestAttachment(this, 'download', { answerRecordId: $('[name=answer_record_id]').val() });
       },
       deleteAttachmentCallback() {
-        let self = this;
-        return new Promise(resolve => {
-          $.ajax({
-            url: $('[name=delete-attachment-url]').val(),
-            type: 'post',
-            data: {id: this.fileId},
-            beforeSend(request) {
-              request.setRequestHeader('X-CSRF-Token', $('meta[name=csrf-token]').attr('content'));
-            }
-          }).done(function (resp) {
-            resolve(resp);
-            self.fileId = 0;
-          })
-        });
+        return requestAttachment(this, 'delete', { answerRecordId: $('[name=answer_record_id]').val() });
       },
 
-      errorCorrection(params) {
+      errorCorrection(params, complete) {
         const answerRecordId = $("[name='answer_record_id']").val();
 
         $.ajax({
           url: `/api/answerRecord/${answerRecordId}/fillAnswer`,
           type: 'POST',
-          async: false,
+          dataType: 'json',
+          timeout: 20000,
           headers: {
             'Accept':'application/vnd.edusoho.v2+json'
           },
@@ -140,9 +101,15 @@
             request.setRequestHeader('X-CSRF-Token', $('meta[name=csrf-token]').attr('content'));
             request.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
           }
-        }).done(function (res) {
-          console.log(res);
-        })
+        }).done(saved => {
+          complete(saved === true);
+          if (saved !== true) {
+            showReviewSaveError(null, 'testpaper_manage.correction_save_failed');
+          }
+        }).fail(xhr => {
+          complete(false);
+          showReviewSaveError(xhr, 'testpaper_manage.correction_save_failed');
+        });
       }
     }
   }

@@ -37,7 +37,10 @@ function remove() {
 }
 
 onMounted(async () => {
-  await getCategories();
+  await Promise.all([
+    getVideoQualityLabelSetting(),
+    getCategories(),
+  ]);
   displayedCategories.value = initDisplayedCategories(props.content.data.categories, categories.value);
   if (['-createdTime', '-studentNum'].includes(props.content.data.displayType)
     && props.content.data.displayCategory
@@ -47,6 +50,7 @@ onMounted(async () => {
 });
 
 const courseSetList = ref([]);
+const videoQualityLabelEnabled = ref(1);
 const categories = ref([]);
 const displayedCategories = ref([]);
 const selectedCategoryId = ref('');
@@ -54,6 +58,15 @@ const selectedCategoryId = ref('');
 async function getCategories() {
   const res = await Api.category.get('course');
   categories.value = flattenCategories(res);
+}
+
+async function getVideoQualityLabelSetting() {
+  try {
+    const res = await Api.setting.get('course');
+    videoQualityLabelEnabled.value = Number(res.video_quality_label_enabled ?? 1);
+  } catch (error) {
+    videoQualityLabelEnabled.value = 1;
+  }
 }
 
 function selectCategory(value) {
@@ -280,11 +293,11 @@ onUnmounted(() => {
                  class="text-white text-[12px] leading-[20px] font-medium rounded-[4px] px-4 bg-[rgba(0,0,0,0.60)]"
                  style="backdrop-filter: blur(6px);">直播课
             </div>
-            <div v-if="courseSet.course.videoMaxLevel === '4k'"
+            <div v-if="videoQualityLabelEnabled !== 0 && courseSet.course.videoMaxLevel === '4k'"
                  class="text-white text-[12px] leading-[20px] font-medium rounded-[4px] px-4 bg-[rgba(0,0,0,0.60)]"
                  style="backdrop-filter: blur(6px);">4k 臻享
             </div>
-            <div v-if="courseSet.course.videoMaxLevel === '2k'"
+            <div v-if="videoQualityLabelEnabled !== 0 && courseSet.course.videoMaxLevel === '2k'"
                  class="text-white text-[12px] leading-[20px] font-medium rounded-[4px] px-4 bg-[rgba(0,0,0,0.60)]"
                  style="backdrop-filter: blur(6px);">2K 优享
             </div>

@@ -8,13 +8,13 @@ use Biz\CloudPlatform\CloudAPIFactory;
 use Biz\Live\Service\LiveService;
 use Silex\Application;
 use Symfony\Component\HttpFoundation\Request;
+use Topxia\Api\Resource\Course\Lesson;
 
 class LessonReplay extends BaseResource
 {
     public function get(Application $app, Request $request, $id)
     {
         $task = $this->getTaskService()->getTask($id);
-        $activity = $this->getActivityService()->getActivity($task['activityId'], true);
 
         if (!$task) {
             return $this->error('500', '课时不存在！');
@@ -23,11 +23,16 @@ class LessonReplay extends BaseResource
         if (!$this->getCourseService()->canTakeCourse($task['courseId'])) {
             return ['message' => 'Access Denied'];
         }
-        if ('replay' == $task['type']) {
+        $activity = $this->getActivityService()->getActivity($task['activityId'], true);
+        if ('replay' == $task['type'] && !empty($activity['ext']['origin_lesson_id'])) {
             $activity = $this->getActivityService()->getActivity($activity['ext']['origin_lesson_id'], true);
         }
-        if ('videoGenerated' == $activity['ext']['replayStatus']) {
-            return json_decode($this->sendRequest('GET', $this->getHttpHost().$app['url_generator']->generate('get_lesson', ['id' => $task['id']]), [sprintf('X-Auth-Token: %s', $request->headers->get('X-Auth-Token'))]), true);
+        if (empty($activity['ext'])) {
+            return $this->error('500', '课时回放不存在！');
+        }
+        if ('videoGenerated' === ($activity['ext']['replayStatus'] ?? null)) {
+            // 复用课时资源的身份、学习准入和响应处理，保持原课时请求不带回放查询参数。
+            return $this->getLessonResource($app)->get($app, $request->duplicate([]), $task['id']);
         }
 
         $device = $request->query->get('device');
@@ -162,6 +167,14 @@ class LessonReplay extends BaseResource
         return isset($result['url']) ? $result['url'] : '';
     }
 
+    /**
+     * @return Lesson
+     */
+    protected function getLessonResource(Application $app)
+    {
+        return $app['res.Course/Lesson'];
+    }
+
     protected function getCourseService()
     {
         return $this->getServiceKernel()->createService('Course:CourseService');
@@ -198,35 +211,6 @@ class LessonReplay extends BaseResource
     protected function getTokenService()
     {
         return $this->getServiceKernel()->createService('User:TokenService');
-    }
-
-    protected function sendRequest($method, $url, $headers = [], $params = [])
-    {
-        $curl = curl_init();
-
-        curl_setopt($curl, CURLOPT_USERAGENT, 'Open EduSoho App Client 1.0');
-
-        curl_setopt($curl, CURLOPT_CONNECTTIMEOUT, 10);
-        curl_setopt($curl, CURLOPT_TIMEOUT, 5);
-        curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
-        curl_setopt($curl, CURLOPT_HEADER, 0);
-        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
-        if ('POST' == strtoupper($method)) {
-            curl_setopt($curl, CURLOPT_POST, 1);
-            $params = http_build_query($params);
-            curl_setopt($curl, CURLOPT_POSTFIELDS, $params);
-        } else {
-            if (!empty($params)) {
-                $url = $url.(strpos($url, '?') ? '&' : '?').http_build_query($params);
-            }
-        }
-        curl_setopt($curl, CURLOPT_URL, $url);
-
-        $response = curl_exec($curl);
-        curl_close($curl);
-
-        return $response;
     }
 
     protected function getCourseMemberService()

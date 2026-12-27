@@ -140,11 +140,11 @@ class PagedCourseLesson {
         },
 
         'is2kVideoLevel' :  function(data, context) {
-            return data.videoMaxLevel === '2k';
+            return Number(context.setting.videoQualityLabelEnabled ?? 1) !== 0 && data.videoMaxLevel === '2k';
         },
 
         'is4kVideoLevel' :  function(data, context) {
-          return data.videoMaxLevel === '4k';
+          return Number(context.setting.videoQualityLabelEnabled ?? 1) !== 0 && data.videoMaxLevel === '4k';
         },
 
         'hasWatchLimitRemaining': function(data, context) {

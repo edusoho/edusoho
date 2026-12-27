@@ -9,13 +9,16 @@ class NeteaseOpenCourseItemParser extends AbstractItemParser
 {
     const API_URL = 'https://c.open.163.com';
 
+    protected $apiHosts = ['c.open.163.com'];
+
     protected function parseForWebUrl($item, $url)
     {
         $parseUrl = parse_url($url);
         $query = empty($parseUrl['query']) ? [] : $this->convertUrlQuery($parseUrl['query']);
-        if (!empty($query['pid'])) {
-            $response = $this->fetchUrl(self::API_URL."/mob/{$query['pid']}/getMoviesForAndroid.do");
+        if (empty($query['pid']) || !preg_match('/^[a-zA-Z0-9_-]+$/D', $query['pid'])) {
+            throw ParserException::PARSED_FAILED_NETEASE();
         }
+        $response = $this->fetchUrl(self::API_URL."/mob/{$query['pid']}/getMoviesForAndroid.do");
 
         if (200 != $response['code']) {
             throw ParserException::PARSED_FAILED_NETEASE();
@@ -46,7 +49,7 @@ class NeteaseOpenCourseItemParser extends AbstractItemParser
             $videoList = ArrayToolkit::index($data['videoList'], 'mid');
             $midArr = $videoList[$matches[2]];
             $item['name'] = empty($midArr['title']) ? $item['name'] : $midArr['title'];
-            $item['files']['url'] = empty($midArr['mp4SdUrl']) ? $item['files']['url'] : $midArr['mp4SdUrl'];
+            $item['files'][0]['url'] = empty($midArr['mp4SdUrl']) ? $item['files'][0]['url'] : $midArr['mp4SdUrl'];
         }
 
         return $item;

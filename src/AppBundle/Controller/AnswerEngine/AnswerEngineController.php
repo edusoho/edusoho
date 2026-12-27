@@ -4,16 +4,12 @@ namespace AppBundle\Controller\AnswerEngine;
 
 use AppBundle\Controller\BaseController;
 use Biz\Course\Service\MemberService;
-use Biz\Review\Service\ReviewService;
+use Biz\Testpaper\Service\AnswerRecordAccessService;
 use Biz\User\UserException;
-use Codeages\Biz\ItemBank\Answer\Exception\AnswerException;
-use Codeages\Biz\ItemBank\Answer\Exception\AnswerReportException;
 use Codeages\Biz\ItemBank\Answer\Service\AnswerRecordService;
-use Codeages\Biz\ItemBank\Answer\Service\AnswerReportService;
 use Codeages\Biz\ItemBank\Answer\Service\AnswerSceneService;
 use Codeages\Biz\ItemBank\Answer\Service\AnswerService;
 use Codeages\Biz\ItemBank\Assessment\Service\AssessmentService;
-use Codeages\Biz\ItemBank\ErrorCode;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -25,6 +21,7 @@ class AnswerEngineController extends BaseController
         if (!str_contains($request->getUri(), 'module')) {
             $contract['sign'] = 'no';
         }
+
         return $this->render('answer-engine/answer.html.twig', [
             'answerRecord' => $this->getAnswerRecordService()->get($answerRecordId),
             'submitGotoUrl' => $submitGotoUrl,
@@ -68,29 +65,49 @@ class AnswerEngineController extends BaseController
 
     public function reviewSaveAction(Request $request)
     {
-        $userId = $this->getCurrentUser()->getId();
         $reviewReport = json_decode($request->getContent(), true);
-        if(!$this->getReviewService()->canReviewBySelf($reviewReport['report_id'], $userId) && !$this->getCurrentUser()->isTeacher() && !$this->getCurrentUser()->isSuperAdmin() && !$this->getCurrentUser()->isAdmin()) {
-            $this->createNewException(UserException::PERMISSION_DENIED());
+        $reportId = $reviewReport['report_id'] ?? null;
+        if (!$this->getCurrentUser()->isLogin() || !$this->isValidReportId($reportId)) {
+            throw UserException::PERMISSION_DENIED();
         }
-
-        $answerReport = $this->getAnswerReportService()->getSimple($reviewReport['report_id']);
-        if (empty($answerReport)) {
-            throw new AnswerReportException('Answer report not found.', ErrorCode::ANSWER_REPORT_NOTFOUND);
+        $report = $this->getAnswerReportService()->getSimple($reportId);
+        if (empty($report['answer_record_id'])) {
+            throw UserException::PERMISSION_DENIED();
+        }
+        $record = $this->getAnswerRecordService()->get($report['answer_record_id']);
+        if (!$record || !$this->getAnswerRecordAccessService()->canReviewRecord($record, $report)) {
+            throw UserException::PERMISSION_DENIED();
         }
 
         $reviewReport = $this->getAnswerService()->review($reviewReport);
+
         return $this->createJsonResponse($reviewReport);
+    }
+
+    private function isValidReportId($id)
+    {
+        if (!is_int($id) && !is_string($id)) {
+            return false;
+        }
+
+        return false !== filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     }
 
     public function reviewAnswerAction(Request $request, $answerRecordId, $successGotoUrl, $successContinueGotoUrl = '', $role = 'teacher', $saveGotoUrl = '')
     {
         $answerRecord = $this->getAnswerRecordService()->get($answerRecordId);
+        if (empty($answerRecord['answer_report_id'])) {
+            throw UserException::PERMISSION_DENIED();
+        }
+        $report = $this->getAnswerReportService()->getSimple($answerRecord['answer_report_id']);
+        if (!$this->getAnswerRecordAccessService()->canReviewRecord($answerRecord, $report)) {
+            throw UserException::PERMISSION_DENIED();
+        }
         $activity = $this->getActivityService()->getActivityByAnswerSceneId($answerRecord['answer_scene_id']);
 
         $goBackUrl = $saveGotoUrl;
 
-        if(!empty($activity)) {
+        if (!empty($activity)) {
             $goBackUrl = $this->generateUrl('course_manage_testpaper_result_list', ['id' => $activity['fromCourseId'], 'testpaperId' => $answerRecord['assessment_id'], 'activityId' => $activity['id'], 'status' => 'reviewing'], UrlGeneratorInterface::ABSOLUTE_URL);
         }
 
@@ -155,14 +172,6 @@ class AnswerEngineController extends BaseController
     }
 
     /**
-     * @return ReviewService
-     */
-    protected function getReviewService()
-    {
-        return $this->createService('Review:ReviewService');
-    }
-
-    /**
      * @return \Codeages\Biz\ItemBank\Answer\Service\AnswerReportService
      */
     protected function getAnswerReportService()
@@ -176,5 +185,13 @@ class AnswerEngineController extends BaseController
     protected function getCourseMemberService()
     {
         return $this->createService('Course:MemberService');
+    }
+
+    /**
+     * @return AnswerRecordAccessService
+     */
+    protected function getAnswerRecordAccessService()
+    {
+        return $this->createService('Testpaper:AnswerRecordAccessService');
     }
 }

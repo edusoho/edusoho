@@ -26,13 +26,17 @@ class LiveReplayEventSubscriber extends EventSubscriber implements EventSubscrib
         $data = $event->getSubject();
         if (isset($data['lessonId'])) {
             $activity = $this->getActivityService()->getActivity($data['lessonId']);
-            $this->getLiveActivityService()->updateLiveActivityWithoutEvent($activity['id'], ['replayStatus' => 'ungenerated']);
+            if (!empty($activity['mediaId'])) {
+                $this->getLiveActivityService()->updateLiveActivityWithoutEvent($activity['mediaId'], ['replayStatus' => 'ungenerated']);
+            }
         }
 
         if (isset($data['courseId'])) {
             $activities = $this->getActivityService()->findActivitiesByCourseIdAndType($data['courseId'], 'live');
             foreach ($activities as $activity) {
-                $this->getLiveActivityService()->updateLiveActivityWithoutEvent($activity['id'], ['replayStatus' => 'ungenerated']);
+                if (!empty($activity['mediaId'])) {
+                    $this->getLiveActivityService()->updateLiveActivityWithoutEvent($activity['mediaId'], ['replayStatus' => 'ungenerated']);
+                }
             }
         }
     }

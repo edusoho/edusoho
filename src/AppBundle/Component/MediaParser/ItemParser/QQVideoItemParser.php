@@ -6,6 +6,8 @@ use AppBundle\Component\MediaParser\ParserException;
 
 class QQVideoItemParser extends AbstractItemParser
 {
+    protected $apiHosts = ['sns.video.qq.com'];
+
     private $patterns = array(
         'p1' => '/^http\:\/\/v\.qq\.com\/cover\//s',
         'p2' => '/^http\:\/\/v\.qq\.com\/boke\/page\//s',
@@ -73,19 +75,6 @@ class QQVideoItemParser extends AbstractItemParser
         $parsedInfo = $this->getItem($vid, $title, '', '', $url);
 
         return array_merge($item, $parsedInfo);
-    }
-
-    public function detect($url)
-    {
-        if (parent::detect($url)) {
-            return true;
-        }
-        $matched = preg_match('/^<iframe (.*?) src="(.*?)"/s', $url, $matches);
-        if ($matched) {
-            return parent::detect($matches[2]);
-        }
-
-        return false;
     }
 
     protected function getUrlPrefixes()

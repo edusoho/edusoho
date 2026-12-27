@@ -5,7 +5,6 @@ namespace AppBundle\Controller\Activity;
 use AppBundle\Common\ArrayToolkit;
 use Biz\Activity\Service\ActivityService;
 use Biz\Activity\Service\HomeworkActivityService;
-use Biz\Course\Service\CourseService;
 use Biz\Question\Service\QuestionService;
 use Codeages\Biz\ItemBank\Assessment\Service\AssessmentService;
 use Symfony\Component\HttpFoundation\Request;
@@ -56,6 +55,7 @@ class HomeworkController extends BaseActivityController implements ActivityActio
         $assessment = $this->getAssessmentService()->showAssessment($homeworkctivity['assessmentId']);
 
         return $this->render('activity/homework/preview.html.twig', [
+            'previewAttachmentTokens' => $this->getPreviewAttachmentTokens($activity, $assessment),
             'assessment' => $assessment,
         ]);
     }
@@ -136,14 +136,6 @@ class HomeworkController extends BaseActivityController implements ActivityActio
     protected function getTestpaperService()
     {
         return $this->createService('Testpaper:TestpaperService');
-    }
-
-    /**
-     * @return CourseService
-     */
-    protected function getCourseService()
-    {
-        return $this->createService('Course:CourseService');
     }
 
     /**

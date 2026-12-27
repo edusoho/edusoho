@@ -8,7 +8,7 @@
              data-role="import-url" value="{{ activity.ext.mediaUri|default(null) }}">
       <span class="input-group-btn">
         <button type="button" class="btn btn-default js-video-import" data-role="import"
-                data-url="{{ path('media_video_import', {courseId:courseId}) }}"
+                data-url="{{ path(courseType|default('course') == 'openCourse' ? 'media_open_course_video_import' : 'media_video_import', {courseId:courseId}) }}"
                 data-loading-text="{{ 'form.btn.import.submiting'|trans }}">{{ 'form.btn.import'|trans }}</button>
       </span>
     </div>

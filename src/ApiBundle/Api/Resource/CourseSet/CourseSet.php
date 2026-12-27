@@ -103,7 +103,9 @@ class CourseSet extends AbstractResource
                 $courseSet['vipLevelId'] = $courses[$courseSet['id']]['vipLevelId'];
                 $courseSet['course'] = $courses[$courseSet['id']];
             }
-            $courseSet['course']['videoMaxLevel'] = $this->getCourseService()->getVideoMaxLevel($courseSet['course']['id']);
+
+            $qualityCourseId = !empty($courseSet['defaultCourseId']) ? $courseSet['defaultCourseId'] : $courseSet['course']['id'];
+            $courseSet['course']['videoMaxLevel'] = $this->getCourseService()->getVideoMaxLevel($qualityCourseId);
         });
 
         return $this->makePagingObject($courseSets, $total, $offset, $limit);

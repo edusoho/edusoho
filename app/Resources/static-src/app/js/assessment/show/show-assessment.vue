@@ -12,6 +12,7 @@
 </template>
 
 <script>
+import { requestAttachment } from 'app/common/item-attachment';
   export default {
     data() {
       return {
@@ -31,8 +32,8 @@
       }
     },
     created() {
-       const assessment = JSON.parse($('[name=assessment]').val());
-       this.assessment = assessment;
+      this.assessment = JSON.parse($('[name=assessment]').val());
+      this.previewAttachmentTokens = JSON.parse($('[name=preview_attachment_tokens]').val() || '{}');
     },
     methods: {
       previewAttachment(fileId) {
@@ -42,38 +43,15 @@
         this.fileId = fileId;
       },
       previewAttachmentCallback() {
-        let self = this;
-        return new Promise(resolve => {
-          $.ajax({
-            url: $('[name=preview-attachment-url]').val(),
-            type: 'post',
-            data: {id: this.fileId},
-            beforeSend(request) {
-              request.setRequestHeader('X-CSRF-Token', $('meta[name=csrf-token]').attr('content'));
-            }
-          }).done(function (resp) {
-            resp.data['sdkBaseUri'] = app.cloudSdkBaseUri;
-            resp.data['disableDataUpload'] = app.cloudDisableLogReport;
-            resp.data['disableSentry'] = app.cloudDisableLogReport;
-            resolve(resp);
-            self.fileId = 0;
-          })
+        return requestAttachment(this, 'preview', {
+          itemBankId: this.assessment && this.assessment.bank_id,
+          previewToken: this.previewAttachmentTokens && this.previewAttachmentTokens[this.fileId]
         });
       },
       downloadAttachmentCallback() {
-        let self = this;
-        return new Promise(resolve => {
-          $.ajax({
-            url: $('[name=download-attachment-url]').val(),
-            type: 'post',
-            data: {id: this.fileId},
-            beforeSend(request) {
-              request.setRequestHeader('X-CSRF-Token', $('meta[name=csrf-token]').attr('content'));
-            }
-          }).done(function (resp) {
-            resolve(resp);
-            self.fileId = 0;
-          })
+        return requestAttachment(this, 'download', {
+          itemBankId: this.assessment && this.assessment.bank_id,
+          previewToken: this.previewAttachmentTokens && this.previewAttachmentTokens[this.fileId]
         });
       }
     }

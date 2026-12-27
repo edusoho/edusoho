@@ -125,6 +125,57 @@ class PathParserTest extends \PHPUnit_Framework_TestCase
         }
     }
 
+    public function testParseBatchRoutes()
+    {
+        $routes = [
+            ['POST', '/api/user_batch_create', 'UserBatchCreate\\UserBatchCreate', 'add', []],
+            ['POST', '/api/classroom_batch_create', 'ClassroomBatchCreate\\ClassroomBatchCreate', 'add', []],
+            ['POST', '/api/classrooms/2001/student_batch_add', 'Classroom\\ClassroomStudentBatchAdd', 'add', ['2001']],
+            ['GET', '/api/user_batch_create', 'UserBatchCreate\\UserBatchCreate', 'search', []],
+            ['DELETE', '/api/classroom_batch_create', 'ClassroomBatchCreate\\ClassroomBatchCreate', 'remove', []],
+            ['GET', '/api/classrooms/2001/student_batch_add', 'Classroom\\ClassroomStudentBatchAdd', 'search', ['2001']],
+        ];
+
+        $parser = new PathParser();
+        foreach ($routes as $route) {
+            list($method, $path, $resource, $resourceMethod, $slugs) = $route;
+            $pathMeta = $parser->parse(new ApiRequest($path, $method));
+
+            $this->assertEquals('ApiBundle\\Api\\Resource\\'.$resource, $pathMeta->getResourceClassName());
+            $this->assertEquals($resourceMethod, $pathMeta->getResMethod());
+            $this->assertEquals($slugs, $pathMeta->getSlugs());
+        }
+    }
+
+    /**
+     * @dataProvider unsupportedBatchMethodProvider
+     */
+    public function testRejectsUnsupportedBatchMethods($method, $path)
+    {
+        $parser = new PathParser();
+        $pathMeta = $parser->parse(new ApiRequest($path, $method));
+
+        try {
+            $pathMeta->getResMethod();
+            $this->fail('Expected method not allowed.');
+        } catch (MethodNotAllowedHttpException $exception) {
+            $this->assertEquals(405, $exception->getStatusCode());
+            $this->assertEquals(12, $exception->getCode());
+        }
+    }
+
+    public function unsupportedBatchMethodProvider()
+    {
+        return [
+            ['PUT', '/api/user_batch_create'],
+            ['PATCH', '/api/user_batch_create'],
+            ['PUT', '/api/classroom_batch_create'],
+            ['PATCH', '/api/classroom_batch_create'],
+            ['PUT', '/api/classrooms/2001/student_batch_add'],
+            ['PATCH', '/api/classrooms/2001/student_batch_add'],
+        ];
+    }
+
     /**
      * @expectedException \Biz\Common\CommonException
      */

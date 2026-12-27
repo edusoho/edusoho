@@ -99,11 +99,114 @@ class TestpaperControllerTest extends TestCase
         }
     }
 
+    public function testQuestionSearchExpandsParentCategoryBeforeCountAndSearch()
+    {
+        $questionBankService = new FakeQuestionBankService([108 => ['id' => 108, 'itemBankId' => 501]]);
+        $itemService = new FakeItemService(3, [
+            ['id' => 1, 'category_id' => 217],
+            ['id' => 2, 'category_id' => 217],
+            ['id' => 3, 'category_id' => 216],
+        ]);
+        $itemCategoryService = new FakeItemCategoryService([216 => [217, 218]]);
+        $controller = $this->createSearchController($questionBankService, $itemService, $itemCategoryService);
+
+        $response = $controller->questionSearchAction(
+            Request::create('/question_bank/108/question/search', 'GET', ['category_id' => '216', 'page' => 1]),
+            108
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame([108], $questionBankService->managedBankIds);
+        $this->assertEquals([216], $itemCategoryService->childrenLookups);
+        $this->assertCount(1, $itemService->countConditions);
+        $this->assertCount(1, $itemService->searchConditions);
+        $this->assertEquals($itemService->countConditions[0], $itemService->searchConditions[0]);
+        $this->assertEquals([217, 218, 216], $itemService->countConditions[0]['category_ids']);
+        $this->assertEquals(501, $itemService->countConditions[0]['bank_id']);
+        $this->assertArrayNotHasKey('category_id', $itemService->countConditions[0]);
+        $this->assertArrayNotHasKey('categoryId', $itemService->countConditions[0]);
+        $this->assertSame('question-bank/widgets/question-pick-body.html.twig', $controller->renderedView);
+        $this->assertSame(3, $controller->renderedParameters['paginator']->getItemCount());
+        $this->assertCount(3, $controller->renderedParameters['items']);
+    }
+
+    public function testQuestionSearchUsesSelectedCategoryAndSharedPaginationConditions()
+    {
+        $questionBankService = new FakeQuestionBankService([108 => ['id' => 108, 'itemBankId' => 501]]);
+        $itemService = new FakeItemService(15, [['id' => 11, 'category_id' => 217]]);
+        $itemCategoryService = new FakeItemCategoryService([]);
+        $controller = $this->createSearchController($questionBankService, $itemService, $itemCategoryService);
+
+        $controller->questionSearchAction(
+            Request::create('/question_bank/108/question/search', 'GET', ['category_id' => '217', 'page' => 2]),
+            108
+        );
+
+        $this->assertEquals([217], $itemService->countConditions[0]['category_ids']);
+        $this->assertEquals($itemService->countConditions[0], $itemService->searchConditions[0]);
+        $this->assertEquals([217], $itemCategoryService->childrenLookups);
+        $this->assertSame(10, $itemService->searchOffsets[0]);
+        $this->assertSame(10, $itemService->searchLimits[0]);
+        $this->assertSame(15, $controller->renderedParameters['paginator']->getItemCount());
+        $this->assertSame(2, $controller->renderedParameters['paginator']->getCurrentPage());
+    }
+
+    public function testQuestionSearchKeepsUncategorizedAndAllCategoryFilters()
+    {
+        $questionBankService = new FakeQuestionBankService([108 => ['id' => 108, 'itemBankId' => 501]]);
+        $itemService = new FakeItemService(1, []);
+        $itemCategoryService = new FakeItemCategoryService([216 => [217]]);
+        $controller = $this->createSearchController($questionBankService, $itemService, $itemCategoryService);
+
+        $controller->questionSearchAction(Request::create('/question_bank/108/question/search', 'GET', ['category_id' => '0']), 108);
+        $controller->questionSearchAction(Request::create('/question_bank/108/question/search', 'GET', ['category_id' => '']), 108);
+        $controller->questionSearchAction(Request::create('/question_bank/108/question/search', 'GET'), 108);
+
+        $this->assertSame([], $itemCategoryService->childrenLookups);
+        $this->assertSame('0', $itemService->countConditions[0]['category_id']);
+        $this->assertArrayNotHasKey('category_ids', $itemService->countConditions[0]);
+        $this->assertSame('', $itemService->countConditions[1]['category_id']);
+        $this->assertArrayNotHasKey('category_ids', $itemService->countConditions[1]);
+        $this->assertArrayNotHasKey('category_id', $itemService->countConditions[2]);
+        $this->assertArrayNotHasKey('category_ids', $itemService->countConditions[2]);
+        foreach ([0, 1, 2] as $index) {
+            $this->assertEquals($itemService->countConditions[$index], $itemService->searchConditions[$index]);
+        }
+    }
+
+    public function testQuestionSearchSupportsLegacyCategoryIdParameter()
+    {
+        $questionBankService = new FakeQuestionBankService([108 => ['id' => 108, 'itemBankId' => 501]]);
+        $itemService = new FakeItemService(1, []);
+        $itemCategoryService = new FakeItemCategoryService([216 => [217]]);
+        $controller = $this->createSearchController($questionBankService, $itemService, $itemCategoryService);
+
+        $controller->questionSearchAction(Request::create('/question_bank/108/question/search', 'GET', ['categoryId' => '216']), 108);
+
+        $this->assertEquals([217, 216], $itemService->countConditions[0]['category_ids']);
+        $this->assertArrayNotHasKey('categoryId', $itemService->countConditions[0]);
+        $this->assertArrayNotHasKey('category_id', $itemService->countConditions[0]);
+    }
+
     private function createController(FakeQuestionBankService $questionBankService, array $assessment)
     {
         return new TestableTestpaperController(
             $questionBankService,
             new FakeAssessmentService($assessment)
+        );
+    }
+
+    private function createSearchController(
+        FakeQuestionBankService $questionBankService,
+        FakeItemService $itemService,
+        FakeItemCategoryService $itemCategoryService
+    ) {
+        return new TestableTestpaperController(
+            $questionBankService,
+            new FakeAssessmentService([]),
+            $itemService,
+            $itemCategoryService,
+            new FakeQuestionTagService()
         );
     }
 }
@@ -117,11 +220,22 @@ class TestableTestpaperController extends TestpaperController
 
     private $questionBankService;
     private $assessmentService;
+    private $itemService;
+    private $itemCategoryService;
+    private $questionTagService;
 
-    public function __construct($questionBankService, $assessmentService)
-    {
+    public function __construct(
+        $questionBankService,
+        $assessmentService,
+        $itemService = null,
+        $itemCategoryService = null,
+        $questionTagService = null
+    ) {
         $this->questionBankService = $questionBankService;
         $this->assessmentService = $assessmentService;
+        $this->itemService = $itemService;
+        $this->itemCategoryService = $itemCategoryService;
+        $this->questionTagService = $questionTagService;
     }
 
     public function render($view, array $parameters = [], Response $response = null)
@@ -148,6 +262,21 @@ class TestableTestpaperController extends TestpaperController
     protected function getAssessmentService()
     {
         return $this->assessmentService;
+    }
+
+    protected function getItemService()
+    {
+        return $this->itemService;
+    }
+
+    protected function getItemCategoryService()
+    {
+        return $this->itemCategoryService;
+    }
+
+    protected function getQuestionTagService()
+    {
+        return $this->questionTagService;
     }
 }
 
@@ -199,5 +328,70 @@ class FakeAssessmentService
     public function showAssessment($assessmentId)
     {
         return $this->assessment;
+    }
+}
+
+class FakeItemService
+{
+    public $countConditions = [];
+    public $searchConditions = [];
+    public $searchOffsets = [];
+    public $searchLimits = [];
+
+    private $total;
+    private $items;
+
+    public function __construct($total, array $items)
+    {
+        $this->total = $total;
+        $this->items = $items;
+    }
+
+    public function countItems($conditions)
+    {
+        $this->countConditions[] = $conditions;
+
+        return $this->total;
+    }
+
+    public function searchItems($conditions, $orderBy, $offset, $limit)
+    {
+        $this->searchConditions[] = $conditions;
+        $this->searchOffsets[] = $offset;
+        $this->searchLimits[] = $limit;
+
+        return $this->items;
+    }
+}
+
+class FakeItemCategoryService
+{
+    public $childrenLookups = [];
+
+    private $children;
+
+    public function __construct(array $children)
+    {
+        $this->children = $children;
+    }
+
+    public function findCategoryChildrenIds($id)
+    {
+        $this->childrenLookups[] = $id;
+
+        return isset($this->children[$id]) ? $this->children[$id] : [];
+    }
+
+    public function findItemCategoriesByBankId($bankId)
+    {
+        return [];
+    }
+}
+
+class FakeQuestionTagService
+{
+    public function findTagRelationsByItemIds($itemIds)
+    {
+        return [];
     }
 }

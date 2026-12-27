@@ -6,7 +6,6 @@ use AppBundle\Common\ArrayToolkit;
 use AppBundle\Common\Paginator;
 use Biz\Activity\Service\ActivityService;
 use Biz\Activity\Service\TestpaperActivityService;
-use Biz\Course\Service\CourseService;
 use Biz\Question\Traits\QuestionImportTrait;
 use Codeages\Biz\ItemBank\Answer\Service\AnswerRecordService;
 use Codeages\Biz\ItemBank\Answer\Service\AnswerReportService;
@@ -60,10 +59,10 @@ class TestpaperController extends BaseActivityController implements ActivityActi
 
     public function previewAction(Request $request, $task)
     {
-        return $this->previewTestpaper($task['activityId'], $task['courseId'], $task['assessmentId']);
+        return $this->previewTestpaper($task['activityId'], $task['courseId'], $task['assessmentId'] ?? null);
     }
 
-    public function previewTestpaper($id, $courseId, $assessmentId)
+    public function previewTestpaper($id, $courseId, $assessmentId = null)
     {
         $activity = $this->getActivityService()->getActivity($id);
         $testpaperActivity = $this->getTestpaperActivityService()->getActivity($activity['mediaId']);
@@ -88,6 +87,7 @@ class TestpaperController extends BaseActivityController implements ActivityActi
         }
 
         return $this->render('activity/testpaper/preview.html.twig', [
+            'previewAttachmentTokens' => $this->getPreviewAttachmentTokens($activity, $assessment),
             'assessment' => $this->addArrayEmphasisStyle($assessment),
             'assessmentChildIds' => $assessmentChildIds,
         ]);
@@ -148,15 +148,14 @@ class TestpaperController extends BaseActivityController implements ActivityActi
 
         $memberStatus = $request->query->get('memberStatus', 'all');
         $rosterOnly = $request->query->has('memberStatus');
-        $studentData = $this->createService('Course:StudentLearningDataService');
 
         $paginator = new Paginator(
             $request,
-            $studentData->countTaskResults($task, $memberStatus, $rosterOnly),
+            $this->getStudentLearningDataService()->countTaskResults($task, $memberStatus, $rosterOnly),
             20
         );
 
-        $taskResults = $studentData->searchTaskResults(
+        $taskResults = $this->getStudentLearningDataService()->searchTaskResults(
             $task,
             $memberStatus,
             $paginator->getOffsetCount(),
@@ -275,14 +274,6 @@ class TestpaperController extends BaseActivityController implements ActivityActi
     protected function getAnswerSceneService()
     {
         return $this->createService('ItemBank:Answer:AnswerSceneService');
-    }
-
-    /**
-     * @return CourseService
-     */
-    protected function getCourseService()
-    {
-        return $this->createService('Course:CourseService');
     }
 
     protected function getCourseSetService()

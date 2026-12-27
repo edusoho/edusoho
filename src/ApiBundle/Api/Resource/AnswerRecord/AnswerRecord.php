@@ -9,11 +9,10 @@ use Biz\Activity\Service\ActivityService;
 use Biz\Activity\Service\TestpaperActivityService;
 use Biz\Activity\Type\Testpaper;
 use Biz\Question\Traits\QuestionAIAnalysisTrait;
+use Biz\Testpaper\Service\AnswerRecordAccessService;
 use Biz\Testpaper\TestpaperException;
-use Codeages\Biz\ItemBank\Answer\Constant\AnswerRecordStatus;
 use Codeages\Biz\ItemBank\Answer\Service\AnswerRandomSeqService;
 use Codeages\Biz\ItemBank\Assessment\Exception\AssessmentException;
-use Codeages\Biz\ItemBank\Item\Service\AttachmentService;
 
 class AnswerRecord extends AbstractResource
 {
@@ -21,17 +20,15 @@ class AnswerRecord extends AbstractResource
 
     public function get(ApiRequest $request, $id)
     {
-        $answerRecord = $this->getAnswerRecordService()->get($id);
+        $answerRecord = $this->getAnswerRecordAccessService()->getRecordForView($id);
         if (empty($answerRecord['answer_report_id'])) {
             return (object) [];
         }
 
-        $activity = $this->getActivityService()->getActivityByAnswerSceneId($answerRecord['answer_scene_id']);
-        if (!$this->canViewReport($answerRecord, $activity)) {
+        $answerReport = $this->getAnswerReportService()->get($answerRecord['answer_report_id']);
+        if (!$this->getAnswerRecordAccessService()->isReportForRecord($answerRecord, $answerReport)) {
             throw TestpaperException::FORBIDDEN_ACCESS_TESTPAPER();
         }
-
-        $answerReport = $this->getAnswerReportService()->get($answerRecord['answer_report_id']);
         $answerReportFilter = new AnswerReportFilter();
         $answerReportFilter->filter($answerReport);
 
@@ -40,11 +37,6 @@ class AnswerRecord extends AbstractResource
             throw AssessmentException::ASSESSMENT_NOTEXIST();
         }
 
-        /**
-         * 如果在考试中 已关闭的试卷 仍然能进行考试不会强行结束
-         * if ('open' !== $assessment['status']) {
-            }
-         */
         $assessment = $this->getAnswerRandomSeqService()->shuffleItemsAndOptionsIfNecessary($assessment, $answerRecord['id']);
 
         $assessmentFilter = new AssessmentFilter();
@@ -54,13 +46,15 @@ class AnswerRecord extends AbstractResource
         // 之前业务中只有考试需要做特殊处理，应该用到customComments字段
         $testpaperActivity = $this->getTestpaperActivityService()->getActivityByAnswerSceneId($answerScene['id']);
 
+        $activity = $this->getActivityService()->getActivityByAnswerSceneId($answerScene['id']);
+
         $user = $this->getCurrentUser();
         $activity['isOnlyStudent'] = $user['roles'] == ['ROLE_USER'];
-        $resultShow = empty($testpaperActivity) || $this->getResultShow($answerRecord, $answerScene, $answerReport);
+        $resultShow = $this->getAnswerRecordAccessService()->canViewAnswers($answerRecord);
         if ($resultShow) {
             $assessment = $this->wrapAIAnalysis($assessment, $answerRecord);
-        } elseif ($answerRecord['user_id'] == $user->getId()) {
-            $this->hideExamSolutions($assessment);
+        } else {
+            $assessment = $assessmentFilter->hideAnswers($assessment);
         }
 
         return [
@@ -73,38 +67,6 @@ class AnswerRecord extends AbstractResource
             'activity' => empty($testpaperActivity) ? (object) [] : $testpaperActivity,
             'metaActivity' => empty($activity) ? (object) [] : $activity,
         ];
-    }
-
-    private function canViewReport($record, $activity)
-    {
-        $user = $this->getCurrentUser();
-        if (!$user->isLogin()) {
-            return false;
-        }
-        if ($record['user_id'] == $user->getId()) {
-            return true;
-        }
-        if (empty($activity['fromCourseId']) || !in_array($record['status'], [AnswerRecordStatus::REVIEWING, AnswerRecordStatus::FINISHED], true)) {
-            return false;
-        }
-        if ($user->isAdmin()) {
-            return true;
-        }
-
-        $courseId = $activity['fromCourseId'];
-        if ('exercise' === $activity['mediaType']) {
-            $canManage = $this->service('Course:MemberService')->isCourseTeacher($courseId, $user->getId());
-        } else {
-            $canManage = $this->service('Course:CourseService')->hasCourseManagerRole($courseId);
-        }
-        if ($canManage) {
-            return true;
-        }
-
-        $classroomService = $this->service('Classroom:ClassroomService');
-        $classroom = $classroomService->getClassroomByCourseId($courseId);
-
-        return !empty($classroom) && $classroomService->canHandleClassroom($classroom['id']);
     }
 
     private function wrapAIAnalysis($assessment, $answerRecord)
@@ -126,33 +88,11 @@ class AnswerRecord extends AbstractResource
         return $assessment;
     }
 
-    private function hideExamSolutions(&$assessment)
-    {
-        foreach ($assessment['sections'] as &$section) {
-            foreach ($section['items'] as &$item) {
-                $item['analysis'] = '';
-                $item['attachments'] = $this->getPromptAttachments($item['attachments'] ?? []);
-                foreach ($item['questions'] as &$question) {
-                    $question['answer'] = [];
-                    $question['analysis'] = '';
-                    $question['attachments'] = $this->getPromptAttachments($question['attachments'] ?? []);
-                }
-            }
-        }
-    }
-
-    private function getPromptAttachments($attachments)
-    {
-        return array_values(array_filter($attachments, function ($attachment) {
-            return in_array($attachment['module'] ?? null, [AttachmentService::MATERIAL_MODULE, AttachmentService::STEM_MODULE], true);
-        }));
-    }
-
     protected function wrapperAnswerScene($answerScene)
     {
         $activity = $this->getActivityService()->getActivityByAnswerSceneId($answerScene['id']);
-        $answerScene['fromType'] = $activity['mediaType'];
-        $answerScene['reviewType'] = 'testpaper' == $activity['mediaType'] || 'score' == $activity['finishType'] ? 'score' : 'true_false';
+        $answerScene['fromType'] = $activity['mediaType'] ?? '';
+        $answerScene['reviewType'] = 'testpaper' == $answerScene['fromType'] || 'score' == ($activity['finishType'] ?? '') ? 'score' : 'true_false';
         $answerScene['isLimitDoTimes'] = empty($answerScene['do_times']) ? '0' : '1';
         $countTestpaperRecord = $this->getAnswerRecordService()->count(['answer_scene_id' => $answerScene['id'], 'user_id' => $this->getCurrentUser()->getId()]);
         $answerScene['remainderDoTimes'] = max($answerScene['do_times'] - ($countTestpaperRecord ?: 0), 0);
@@ -181,36 +121,6 @@ class AnswerRecord extends AbstractResource
         $answerRecord['username'] = $user['nickname'];
 
         return $answerRecord;
-    }
-
-    protected function getResultShow($answerRecord, $answerScene, $answerReport)
-    {
-        $questionSetting = $this->getSettingService()->get('questions', []);
-
-        $answerShowMode = empty($questionSetting['testpaper_answers_show_mode']) ? 'submitted' : $questionSetting['testpaper_answers_show_mode'];
-
-        $resultShow = true;
-        if ('hide' == $answerShowMode) {
-            $resultShow = false;
-        }
-
-        //客观题自动批阅完后先显示答案解析
-        if ('reviewed' == $answerShowMode && 'finished' != $answerRecord['status']) {
-            $resultShow = false;
-        }
-
-        if ('submitted' === $answerShowMode) {
-            $testpaperActivity = $this->getTestpaperActivityService()->getActivityByAnswerSceneId($answerScene['id']);
-            if (Testpaper::ANSWER_MODE_PASSED == $testpaperActivity['answerMode']) {
-                if ('finished' === $answerRecord['status'] && $answerReport['score'] >= $answerScene['pass_score']) {
-                    $resultShow = true;
-                } else {
-                    $resultShow = false;
-                }
-            }
-        }
-
-        return $resultShow;
     }
 
     protected function getAnswerReportService()
@@ -265,5 +175,13 @@ class AnswerRecord extends AbstractResource
     protected function getActivityService()
     {
         return $this->service('Activity:ActivityService');
+    }
+
+    /**
+     * @return AnswerRecordAccessService
+     */
+    protected function getAnswerRecordAccessService()
+    {
+        return $this->service('Testpaper:AnswerRecordAccessService');
     }
 }

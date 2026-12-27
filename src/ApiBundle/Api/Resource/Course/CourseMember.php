@@ -2,7 +2,7 @@
 
 namespace ApiBundle\Api\Resource\Course;
 
-use ApiBundle\Api\Annotation\ApiConf;
+use ApiBundle\Api\Annotation\ResponseFilter;
 use ApiBundle\Api\ApiRequest;
 use ApiBundle\Api\Resource\AbstractResource;
 use AppBundle\Common\ArrayToolkit;
@@ -10,6 +10,7 @@ use Biz\Course\CourseException;
 use Biz\Course\Service\CourseService;
 use Biz\Course\Service\LearningDataAnalysisService;
 use Biz\Course\Service\MemberService;
+use Biz\Course\Service\StudentLearningDataService;
 use Biz\Exception\UnableJoinException;
 use Biz\MemberOperation\Service\MemberOperationService;
 use Biz\User\Service\UserService;
@@ -18,15 +19,34 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 class CourseMember extends AbstractResource
 {
     /**
-     * @ApiConf(isRequiredAuth=false)
+     * @ResponseFilter(class="ApiBundle\Api\Resource\Course\CourseMemberReadFilter")
      */
     public function search(ApiRequest $request, $courseId)
     {
-        $conditions = $request->query->all();
-        if ($request->query->has('memberStatus')) {
-            return $this->searchManagedStudents($request, $courseId);
+        $course = $this->managedCourse($courseId);
+        list($offset, $limit) = $this->getOffsetAndLimit($request);
+        if (!$course) {
+            if (!$this->isOwnMemberQuery($request)) {
+                $this->denyRead($courseId);
+            }
+
+            $member = $this->ownMember($courseId);
+            $members = $offset ? [] : $this->getLearningDataAnalysisService()->fillCourseProgress([$member]);
+            $this->getOCUtil()->multiple($members, ['userId']);
+
+            return $this->makePagingObject($members, 1, $offset, $limit);
         }
 
+        if ($offset || self::MAX_PAGING_LIMIT === $limit) {
+            $this->getLogService()->info('course', 'member_list', '分页查询课程成员', [
+                'courseId' => $courseId, 'offset' => $offset, 'limit' => $limit,
+            ]);
+        }
+        if ($request->query->has('memberStatus')) {
+            return $this->searchManagedStudents($request, $course);
+        }
+
+        $conditions = $request->query->all();
         $conditions['courseId'] = $courseId;
         $conditions['locked'] = 0;
         if (isset($conditions['userKeyword']) && '' != $conditions['userKeyword']) {
@@ -34,7 +54,6 @@ class CourseMember extends AbstractResource
         }
         unset($conditions['userKeyword']);
 
-        list($offset, $limit) = $this->getOffsetAndLimit($request);
         $members = $this->getMemberService()->searchMembers(
             $conditions,
             ['createdTime' => 'DESC'],
@@ -54,19 +73,20 @@ class CourseMember extends AbstractResource
         return $this->makePagingObject($members, $total, $offset, $limit);
     }
 
-    private function searchManagedStudents(ApiRequest $request, $courseId)
+    private function searchManagedStudents(ApiRequest $request, array $course)
     {
-        $course = $this->getCourseService()->tryManageCourse($courseId);
-        $conditions = ArrayToolkit::parts($request->query->all(), ['memberStatus', 'startTimeGreaterThan',
-            'startTimeLessThan', 'joinedChannel', 'deadlineAfter', 'deadlineBefore']);
+        $courseId = $course['id'];
+        $conditions = ArrayToolkit::parts($request->query->all(), [
+            'memberStatus', 'startTimeGreaterThan', 'startTimeLessThan',
+            'joinedChannel', 'deadlineAfter', 'deadlineBefore',
+        ]);
         $keyword = $request->query->get('userKeyword', '');
         if ('' !== $keyword) {
             $conditions['userIds'] = $this->getUserService()->getUserIdsByKeyword($keyword);
         }
 
         list($offset, $limit) = $this->getOffsetAndLimit($request);
-        $service = $this->service('Course:StudentLearningDataService');
-        $students = $service->searchStudents($courseId, $conditions, ['createdTime' => 'DESC'], $offset, $limit);
+        $students = $this->getStudentLearningDataService()->searchStudents($courseId, $conditions, ['createdTime' => 'DESC'], $offset, $limit);
         foreach ($students as &$student) {
             $student['role'] = 'student';
             $progress = $this->getLearningDataAnalysisService()->makeProgress($student['learnedCompulsoryTaskNum'], $course['compulsoryTaskNum']);
@@ -77,18 +97,68 @@ class CourseMember extends AbstractResource
         $students = $this->convertJoinedChannel($students);
         $this->getOCUtil()->multiple($students, ['userId']);
 
-        return $this->makePagingObject($students, $service->countStudents($courseId, $conditions), $offset, $limit);
+        return $this->makePagingObject($students, $this->getStudentLearningDataService()->countStudents($courseId, $conditions), $offset, $limit);
     }
 
     /**
-     * @ApiConf(isRequiredAuth=false)
+     * @ResponseFilter(class="ApiBundle\Api\Resource\Course\CourseMemberReadFilter")
      */
     public function get(ApiRequest $request, $courseId, $userId)
     {
-        $courseMember = $this->getMemberService()->getCourseMember($courseId, $userId);
+        if ($this->managedCourse($courseId)) {
+            $courseMember = $this->getMemberService()->getCourseMember($courseId, $userId);
+        } else {
+            if ((string) $this->getCurrentUser()->getId() !== (string) $userId) {
+                $this->denyRead($courseId);
+            }
+            $courseMember = $this->ownMember($courseId);
+        }
         $this->getOCUtil()->single($courseMember, ['userId']);
 
         return $courseMember;
+    }
+
+    // 复用课程管理规则，含班级课程的班主任。仅管理权限不足时才允许查询本人。
+    private function managedCourse($courseId)
+    {
+        try {
+            return $this->getCourseService()->tryManageCourse($courseId);
+        } catch (CourseException $e) {
+            if (CourseException::FORBIDDEN_MANAGE_COURSE !== $e->getCode()) {
+                throw $e;
+            }
+
+            return null;
+        }
+    }
+
+    private function isOwnMemberQuery(ApiRequest $request)
+    {
+        if ($request->query->has('memberStatus') || $request->query->has('userIds')) {
+            return false;
+        }
+        $userId = $this->getCurrentUser()->getId();
+        $target = $request->query->get('userId', $userId);
+
+        return is_scalar($target) && (string) $userId === (string) $target;
+    }
+
+    private function ownMember($courseId)
+    {
+        $member = $this->getMemberService()->getCourseMember($courseId, $this->getCurrentUser()->getId());
+        if (!$member || !empty($member['locked'])
+            || !$this->getMemberService()->isMemberNonExpired($this->getCourseService()->getCourse($courseId), $member)) {
+            $this->denyRead($courseId);
+        }
+        $member['_selfView'] = true;
+
+        return $member;
+    }
+
+    private function denyRead($courseId)
+    {
+        $this->getLogService()->warning('course', 'member_read_denied', '无权读取课程成员', ['courseId' => $courseId]);
+        throw CourseException::FORBIDDEN_TAKE_COURSE();
     }
 
     public function add(ApiRequest $request, $courseId)
@@ -203,5 +273,13 @@ class CourseMember extends AbstractResource
     private function getMemberOperationService()
     {
         return $this->service('MemberOperation:MemberOperationService');
+    }
+
+    /**
+     * @return StudentLearningDataService
+     */
+    private function getStudentLearningDataService()
+    {
+        return $this->service('Course:StudentLearningDataService');
     }
 }

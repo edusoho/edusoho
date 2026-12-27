@@ -161,8 +161,11 @@ class OrderAlipayPayment extends AbstractResource
             if ('paying' === $trade['status'] && 'alipay' === $trade['platform'] && 'Wap' === $trade['platform_type']
                 && $trade['user_id'] == $order['user_id'] && $trade['amount'] == $order['pay_amount']
                 && $trade['coin_amount'] == $coinCents && $trade['cash_amount'] == $cashCents
-                && (!$handoff || AlipayBrowserPayment::usesResultPage($trade))
+                && ((bool) $handoff === AlipayBrowserPayment::usesResultPage($trade))
                 && !empty($trade['platform_created_result']['url'])) {
+                if ($handoff && !$payService->closeCompetingTradesForAlipay($order['sn'], $trade['trade_sn'])) {
+                    throw new ServiceUnavailableHttpException(null, '同一订单的其他付款尚未确认关闭，请稍后重试。');
+                }
                 return $this->paymentResponse($order, $trade, $handoff);
             }
         }

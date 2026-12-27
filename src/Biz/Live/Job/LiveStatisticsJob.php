@@ -4,6 +4,7 @@ namespace Biz\Live\Job;
 
 use Biz\Live\LiveStatisticsException;
 use Biz\Live\Service\LiveStatisticsService;
+use Biz\LiveStatistics\LiveTaskProgress;
 use Biz\System\Service\LogService;
 use Codeages\Biz\Framework\Scheduler\AbstractJob;
 
@@ -18,7 +19,10 @@ class LiveStatisticsJob extends AbstractJob
         }
 
         try {
-            $this->getLiveStatisticsService()->updateVisitorStatistics($this->args['liveId']);
+            $visitor = $this->getLiveStatisticsService()->updateVisitorStatistics($this->args['liveId']);
+            if (!empty($visitor['data']['success']) && !empty($visitor['data']['detail'])) {
+                (new LiveTaskProgress($this->biz))->syncClosedRoom($this->args['liveId'], $visitor['data']['detail'], 'userId', 'learnTime');
+            }
         } catch (LiveStatisticsException $e) {
             $this->getLogService()->warning('job', 'update_live_statistic_checkin', '获取直播访问记录失败:'.$e->getMessage());
         }

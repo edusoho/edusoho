@@ -8,6 +8,7 @@
     :questionFavorites="questionFavorites"
     :answerRecord="answerRecord"
     :answerScene="answerScene"
+    :showCKEditorData="showCKEditorData"
     :isDownload="isDownload"
     :answerReport="answerReport"
     :isErrorCorrection="isErrorCorrection"
@@ -62,6 +63,12 @@ export default {
         return {};
       }
     },
+    showCKEditorData: {
+      type: Object,
+      default() {
+        return {};
+      }
+    },
     questionFavorites: {
       type: Array,
       default() {
@@ -101,8 +108,8 @@ export default {
     downloadAttachment(fileId) {
       this.$emit('downloadAttachment', fileId);
     },
-    errorCorrection(params) {
-      this.$emit('error-correction', params);
+    errorCorrection(params, complete) {
+      this.$emit('error-correction', params, complete);
     }
   }
 };

@@ -16,14 +16,14 @@ class AlipayController extends PaymentController
         $tradeSn = $data['out_trade_no'] ?? '';
         $totalFee = $data['total_fee'] ?? '';
         if (!is_string($tradeSn) || '' === $tradeSn || !is_string($totalFee) || !preg_match('/\A\d{1,12}(?:\.\d{1,2})?\z/', $totalFee)
-            || empty($data['trade_no']) || isset($data['result'])) {
+            || !is_string($data['trade_no'] ?? null) || '' === $data['trade_no'] || isset($data['result'])
+            || !in_array($data['trade_status'] ?? null, ['TRADE_SUCCESS', 'TRADE_FINISHED'], true)) {
             return $this->notificationResponse('fail');
         }
 
         $trade = $this->getPayService()->getTradeByTradeSn($tradeSn);
         $platformType = $trade['platform_type'] ?? 'Web';
-        if (!$trade || 'alipay' !== $trade['platform'] || !in_array($platformType, ['Web', 'Wap'], true)
-            || (int) round($totalFee * 100) !== (int) $trade['cash_amount']) {
+        if (!$trade || 'alipay' !== $trade['platform'] || !in_array($platformType, ['Web', 'Wap'], true)) {
             return $this->notificationResponse('fail');
         }
 
@@ -34,44 +34,9 @@ class AlipayController extends PaymentController
 
         $data['platform_type'] = $platformType;
         try {
-            $result = AlipayBrowserPayment::usesResultPage($trade)
-                ? $this->settleBrowserPayment($payment, $data, $trade)
-                : $this->getPayService()->notifyPaid($payment, $data);
-
-            return $this->notificationResponse($result);
+            return $this->notificationResponse($this->getPayService()->notifyPaid($payment, $data, true));
         } catch (InvalidRequestException $e) {
             return $this->notificationResponse('fail');
-        }
-    }
-
-    private function settleBrowserPayment($payment, array $data, array $trade)
-    {
-        $connection = $this->getBiz()['db'];
-        $orders = $this->createService('Order:OrderService');
-        $connection->beginTransaction();
-        try {
-            $order = $orders->getOrderBySn($trade['order_sn'], true);
-            if (!$order || $order['user_id'] != $trade['user_id'] || $order['pay_amount'] != $trade['amount']) {
-                $connection->rollBack();
-
-                return 'fail';
-            }
-
-            $result = $this->getPayService()->notifyPaid($payment, $data);
-            if ('success' === $result) {
-                $order = $orders->getOrderBySn($trade['order_sn'], true);
-                if (($order['trade_sn'] ?? null) !== $data['out_trade_no']) {
-                    $connection->rollBack();
-
-                    return 'fail';
-                }
-            }
-            $connection->commit();
-
-            return $result;
-        } catch (\Throwable $e) {
-            $connection->rollBack();
-            throw $e;
         }
     }
 

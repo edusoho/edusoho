@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Generate the update against the published community v25.4.2 tag.
-base=37f6b0ad0bc57c1d395b98aa62b1a1b62063b750
-tag=${1:?Usage: bin/build-release v26.4.5}
-[[ "$tag" == v26.4.5 ]] || { echo "Expected the v26.4.5 tag" >&2; exit 1; }
+# Generate the update against the published community v26.4.6 tag.
+base=7a9b012b79661fddbe1ec570382aa875e12fe527
+tag=${1:?Usage: bin/build-release v26.4.7}
+[[ "$tag" == v26.4.7 ]] || { echo "Expected the v26.4.7 tag" >&2; exit 1; }
 ref="refs/tags/$tag"
 version=${tag#v}
 cd "$(git rev-parse --show-toplevel)"

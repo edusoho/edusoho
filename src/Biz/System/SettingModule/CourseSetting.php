@@ -33,6 +33,7 @@ class CourseSetting extends AbstractSetting
     const defaultVideoMediaSetting = [
         'statistical_dimension' => 'page',
         'play_rule' => 'no_action',
+        'video_quality_label_enabled' => '1',
     ];
 
     const defaultMultipleLearnSetting = [

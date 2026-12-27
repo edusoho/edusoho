@@ -2,6 +2,9 @@
 
 namespace Omnipay\Alipay\Requests;
 
+use Omnipay\Alipay\Common\Signer;
+use Omnipay\Common\Exception\InvalidRequestException;
+
 class LegacyCloseRequest
 {
     protected $url = 'https://mapi.alipay.com/gateway.do';
@@ -20,34 +23,64 @@ class LegacyCloseRequest
 
     public function send()
     {
-        $result = $this->postRequest($this->url, $this->convertParams($this->params));
+        $result = $this->parseResponse($this->postRequest($this->url, $this->convertParams($this->params)));
+        if ($result->isSuccessful()) {
+            return $result;
+        }
 
-        return $this->parseResponse($result);
+        // A previous close can have succeeded even if its response or the local write failed.
+        $query = [
+            'service' => 'single_trade_query', 'partner' => $this->options['key'],
+            '_input_charset' => 'utf-8', 'out_trade_no' => $this->params['out_trade_no'],
+        ];
+        $query = $this->signParams($query);
+
+        return $this->confirmsClosed($this->postRequest($this->url, $query), $query['out_trade_no']) ? new AlipayResponse(true) : $result;
     }
 
     private function parseResponse($result)
     {
-        $doc = new \DOMDocument('1.0', 'UTF-8');
-        $doc->loadXML($result);
+        $xpath = $this->alipayResponse($result);
+        if (!$xpath) {
+            return new AlipayResponse(false, 'INVALID_RESPONSE');
+        }
+        if ('T' !== trim($xpath->evaluate('string(/alipay/is_success)'))) {
+            return new AlipayResponse(false, trim($xpath->evaluate('string(/alipay/error)')) ?: 'CLOSE_NOT_CONFIRMED');
+        }
+        return new AlipayResponse(true);
+    }
 
-        if (!empty($doc->getElementsByTagName('alipay')->item(0)->nodeValue)) {
-            $success = $doc->getElementsByTagName('is_success')->item(0)->nodeValue;
-            if ('F' == $success) {
-                return new AlipayResponse(false, $doc->getElementsByTagName('error')->item(0)->nodeValue);
-            }
+    private function confirmsClosed($response, $tradeSn)
+    {
+        $xpath = $this->alipayResponse($response);
+
+        return $xpath && 'T' === trim($xpath->evaluate('string(/alipay/is_success)'))
+            && $tradeSn === trim($xpath->evaluate('string(/alipay/response/trade/out_trade_no)'))
+            && 'TRADE_CLOSED' === trim($xpath->evaluate('string(/alipay/response/trade/trade_status)'));
+    }
+
+    private function alipayResponse($result)
+    {
+        if (!is_string($result) || '' === trim($result)) {
+            return null;
+        }
+        $doc = new \DOMDocument('1.0', 'UTF-8');
+        if (!$doc->loadXML($result, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING) || $doc->doctype || 'alipay' !== $doc->documentElement->nodeName) {
+            return null;
         }
 
-        return new AlipayResponse(true);
+        return new \DOMXPath($doc);
     }
 
     private function postRequest($url, $params)
     {
         $curl = curl_init();
 
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
         curl_setopt($curl, CURLOPT_USERAGENT, 'Topxia Payment Client 1.0');
-        curl_setopt($curl, CURLOPT_CONNECTTIMEOUT, 10);
-        curl_setopt($curl, CURLOPT_TIMEOUT, 10);
+        curl_setopt($curl, CURLOPT_CONNECTTIMEOUT, 3);
+        curl_setopt($curl, CURLOPT_TIMEOUT, 5);
         curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
         curl_setopt($curl, CURLOPT_HEADER, 0);
 
@@ -58,29 +91,26 @@ class LegacyCloseRequest
         curl_setopt($curl, CURLOPT_URL, $url);
 
         $response = curl_exec($curl);
+        $httpCode = curl_getinfo($curl, CURLINFO_HTTP_CODE);
         curl_close($curl);
 
-        return $response;
+        return 200 === $httpCode ? $response : false;
     }
 
     private function signParams($params)
     {
-        unset($params['sign_type']);
-        unset($params['sign']);
-
-        ksort($params);
-
-        $sign = '';
-        foreach ($params as $key => $value) {
-            if (empty($value)) {
-                continue;
-            }
-            $sign .= $key.'='.$value.'&';
+        $signer = new Signer($params);
+        $signType = strtoupper($this->options['sign_type'] ?? 'MD5');
+        if ('RSA' === $signType && !empty($this->options['private_key'])) {
+            $params['sign'] = $signer->signWithRSA($this->options['private_key']);
+        } elseif ('MD5' === $signType && !empty($this->options['secret'])) {
+            $params['sign'] = $signer->signWithMD5($this->options['secret']);
+        } else {
+            throw new InvalidRequestException('Alipay closing credentials are incomplete.');
         }
-        $sign = substr($sign, 0, -1);
-        $sign .= $this->options['secret'];
+        $params['sign_type'] = $signType;
 
-        return md5($sign);
+        return $params;
     }
 
     private function convertParams($params)
@@ -90,13 +120,10 @@ class LegacyCloseRequest
         $converted['_input_charset'] = 'utf-8';
         $converted['partner'] = $this->options['key'];
         $converted['trade_role'] = 'B';
-        $converted['sign_type'] = 'MD5';
         $converted['out_order_no'] = $params['out_trade_no'];
         $converted['service'] = 'close_trade';
 
-        $converted['sign'] = $this->signParams($converted);
-
-        return $converted;
+        return $this->signParams($converted);
     }
 }
 

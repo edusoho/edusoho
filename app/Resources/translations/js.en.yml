@@ -827,6 +827,13 @@ task_manage.delete_failed_hint: Delete failed
 
 testpaper.widget.save_success_hint: Saved
 
+testpaper_manage.edit_login_required: Your session expired. Sign in again.
+testpaper_manage.edit_forbidden: You do not have permission to edit this submission.
+testpaper_manage.comment_save_failed: Your comment was not saved. Your draft is still here. Please retry.
+testpaper_manage.correction_save_failed: Could not save the correction. Please retry.
+testpaper_manage.review_permission_denied: Unable to access this submission. Check your sign-in status and grading permissions.
+testpaper_manage.review_save_failed: Could not save the review. Check your grading permissions and the submission status before retrying.
+testpaper_manage.review_load_failed: Unable to load this submission. Refresh the page to try again.
 testpaper_manage.save_error_hint: Operation failed
 testpaper_manage.save_success_hint: Operation succeeded
 testpaper_manage.result_graph.score_distribution: Score Distribution

@@ -5,6 +5,7 @@ namespace ApiBundle\Api\Resource\ContinueAnswer;
 use ApiBundle\Api\ApiRequest;
 use ApiBundle\Api\Resource\AbstractResource;
 use ApiBundle\Api\Resource\Activity\ActivityFilter;
+use ApiBundle\Api\Resource\AnswerRecord\AnswerRecordSubmitSingleAnswerFilter;
 use ApiBundle\Api\Resource\Assessment\AssessmentFilter;
 use ApiBundle\Api\Resource\Assessment\AssessmentResponseFilter;
 use Biz\Activity\Service\ActivityService;
@@ -72,6 +73,7 @@ class ContinueAnswer extends AbstractResource
         if (ExerciseMode::SUBMIT_SINGLE == $answerRecord['exercise_mode']) {
             $reviewedCount = $this->getAnswerReviewedQuestionService()->countReviewedByAnswerRecordId($answerRecord['id']);
             $submittedQuestions = $this->getAnswerService()->getSubmittedQuestions($answerRecord['id']);
+            (new AnswerRecordSubmitSingleAnswerFilter())->filterSubmittedQuestions($submittedQuestions);
         }
 
         return [

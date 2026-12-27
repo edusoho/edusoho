@@ -8,9 +8,11 @@ use AppBundle\Component\MediaParser\ParserProxy;
 use Biz\Course\Service\CourseService;
 use Biz\Course\Service\MaterialService;
 use Biz\File\Service\UploadFileService;
+use Biz\OpenCourse\Service\OpenCourseService;
 use Biz\User\Service\UserService;
 use Biz\User\UserException;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * Class MediaProccessController
@@ -122,10 +124,36 @@ class FileChooserController extends BaseController
 
     public function importAction(Request $request, $courseId)
     {
-        $url = $request->query->get('url');
+        return $this->importVideo($request, $courseId, false);
+    }
 
-        $proxy = new ParserProxy();
-        $item = $proxy->parseItem($url);
+    public function openCourseImportAction(Request $request, $courseId)
+    {
+        return $this->importVideo($request, $courseId, true);
+    }
+
+    private function importVideo(Request $request, $courseId, $openCourse)
+    {
+        if (!$this->getCurrentUser()->isLogin()) {
+            return $this->createJsonResponse(['error' => ['message' => '请先登录']], 401);
+        }
+
+        try {
+            if ($openCourse) {
+                $this->getOpenCourseService()->tryManageOpenCourse($courseId);
+            } else {
+                $this->getCourseService()->tryManageCourse($courseId);
+            }
+        } catch (HttpException $e) {
+            if (!in_array((int) $e->getStatusCode(), [403, 404], true)) {
+                throw $e;
+            }
+
+            return $this->createJsonResponse(['error' => ['message' => '无权管理该课程']], 403);
+        }
+
+        $item = (new ParserProxy())->parseItem($request->query->get('url'));
+        unset($item['content']);
 
         return $this->createJsonResponse($item);
     }
@@ -215,5 +243,13 @@ class FileChooserController extends BaseController
     protected function getCourseService()
     {
         return $this->createService('Course:CourseService');
+    }
+
+    /**
+     * @return OpenCourseService
+     */
+    protected function getOpenCourseService()
+    {
+        return $this->createService('OpenCourse:OpenCourseService');
     }
 }

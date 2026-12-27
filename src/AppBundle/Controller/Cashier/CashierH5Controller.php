@@ -5,6 +5,7 @@ namespace AppBundle\Controller\Cashier;
 use AppBundle\Common\DeviceToolkit;
 use AppBundle\Controller\BaseController;
 use Biz\OrderFacade\AlipayBrowserPayment;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 
 class CashierH5Controller extends BaseController
@@ -25,10 +26,13 @@ class CashierH5Controller extends BaseController
                 } elseif ('paying' === $trade['status'] && in_array($order['status'], ['created', 'paying'], true)
                     && $order['created_time'] + $this->getBiz()['order.final_options']['closed_expired_time'] > time()
                     && $order['pay_amount'] == $trade['amount'] && AlipayBrowserPayment::isGatewayUrl($trade['platform_created_result']['url'] ?? null)) {
-                    if (DeviceToolkit::isMicroMessenger($request->headers->get('User-Agent', ''))) {
+                    if ($request->isMethod('HEAD') || DeviceToolkit::isMicroMessenger($request->headers->get('User-Agent', ''))) {
                         $state = 'guide';
                     } else {
-                        $response = $this->redirect($trade['platform_created_result']['url']);
+                        $url = $this->getPayService()->issueAlipayBrowserUrl($reference['data']['tradeSn'], $reference['userId'], $reference['expiredTime']);
+                        if (AlipayBrowserPayment::isGatewayUrl($url)) {
+                            $response = $this->redirect($url);
+                        }
                     }
                 }
             }
@@ -72,13 +76,24 @@ class CashierH5Controller extends BaseController
 
     public function redirectAction(Request $request)
     {
-        $tradeSn = $request->query->get('tradeSn');
-        $trade = $this->getPayService()->getTradeByTradeSn($tradeSn);
-        if (AlipayBrowserPayment::usesResultPage($trade)) {
+        $token = $request->query->get('token');
+        if (!is_string($token) || !preg_match('/\A[a-f0-9]{48}\z/', $token)) {
+            return $this->redirectToRoute(AlipayBrowserPayment::RESULT_ROUTE);
+        }
+        $reference = $this->createService('User:TokenService')->verifyToken(AlipayBrowserPayment::LEGACY_TOKEN_TYPE, $token);
+        $trade = empty($reference['data']['tradeSn']) ? null : $this->getPayService()->getTradeByTradeSn($reference['data']['tradeSn']);
+        $url = $trade['platform_created_result']['url'] ?? null;
+        if (!$trade || 'paying' !== $trade['status'] || 'alipay' !== $trade['platform'] || 'Wap' !== $trade['platform_type']
+            || $trade['user_id'] != $reference['userId'] || AlipayBrowserPayment::usesResultPage($trade) || !AlipayBrowserPayment::isGatewayUrl($url)) {
+            return $this->redirectToRoute(AlipayBrowserPayment::RESULT_ROUTE);
+        }
+        $order = empty($trade['order_sn']) ? null : $this->getOrderService()->getOrderBySn($trade['order_sn']);
+        if ('purchase' === $trade['type'] && (!$order || $order['user_id'] != $reference['userId'] || $order['pay_amount'] != $trade['amount']
+            || !in_array($order['status'], ['created', 'paying'], true))) {
             return $this->redirectToRoute(AlipayBrowserPayment::RESULT_ROUTE);
         }
 
-        return $this->redirect($trade['platform_created_result']['url']);
+        return new RedirectResponse($url, 302, ['Cache-Control' => 'no-store, private', 'Referrer-Policy' => 'no-referrer']);
     }
 
     public function successAction(Request $request)

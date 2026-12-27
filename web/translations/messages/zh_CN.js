@@ -3381,6 +3381,7 @@ t.add("attachments.download.upload_time", "\u4e0a\u4f20\u4e8e %createdTime%", "j
 t.add("attachments.download.price", "\u552e\u4ef7:%coin%%coin_name%", "js", "zh_CN");
 t.add("attachments.download.free", "\u514d\u8d39", "js", "zh_CN");
 t.add("attachments.download.times", "\u4e0b\u8f7d\u6b21\u6570\uff1a%hitNum%", "js", "zh_CN");
+t.add("attachments.download.join_group_hint", "\u52a0\u5165\u5c0f\u7ec4\u540e\u53ef\u9884\u89c8\u548c\u4e0b\u8f7d\u9644\u4ef6", "js", "zh_CN");
 t.add("attachments.download.download_btn", "\u4e0b\u8f7d", "js", "zh_CN");
 t.add("attachments.download.delete_btn", "\u5220\u9664", "js", "zh_CN");
 t.add("attachments.download.delete_warning", "\u786e\u5b9a\u5220\u9664\u6b64\u9644\u4ef6", "js", "zh_CN");
@@ -8624,6 +8625,7 @@ t.add("exception.parsed.failed.letv", "\u83b7\u53d6\u4e50\u89c6\u89c6\u9891\u4fe
 t.add("exception.parsed.failed.qq", "\u83b7\u53d6QQ\u89c6\u9891\u4fe1\u606f\u5931\u8d25", "js", "zh_CN");
 t.add("exception.parsed.failed.youku", "\u83b7\u53d6\u4f18\u9177\u89c6\u9891\u4fe1\u606f\u5931\u8d25", "js", "zh_CN");
 t.add("exception.parser.not.support", "\u4e0d\u652f\u6301\u8be5\u89c6\u9891\u7c7b\u578b", "js", "zh_CN");
+t.add("exception.parser.update_extension", "\u6b64\u89c6\u9891\u6765\u6e90\u9700\u8981\u7ba1\u7406\u5458\u66f4\u65b0\u81ea\u5b9a\u4e49\u5a92\u4f53\u89e3\u6790\u5668\uff0c\u5b9e\u73b0 MediaPageParser \u5e76\u914d\u7f6e\u5141\u8bb8\u7684 HTTPS \u57df\u540d\u3002", "js", "zh_CN");
 t.add("exception.announcement.notfound", "\u516c\u544a\u4e0d\u5b58\u5728", "js", "zh_CN");
 t.add("exception.announcement.type_invalid", "\u516c\u544a\u7c7b\u578b\u4e0d\u5b58\u5728", "js", "zh_CN");
 t.add("exception.batch_notification.notfound", "\u5168\u7ad9\u901a\u77e5\u4e0d\u5b58\u5728", "js", "zh_CN");
@@ -8920,6 +8922,7 @@ t.add("exception.discovery_column.not_found", "\u53d1\u73b0\u680f\u76ee\u4e0d\u5
 t.add("exception.question_bank.forbidden_delete_category", "\u5206\u7c7b\u6216\u5b50\u5206\u7c7b\u4e0b\u6709\u6240\u5c5e\u9898\u5e93\uff0c\u65e0\u6cd5\u5220\u9664", "js", "zh_CN");
 t.add("exception.question_bank.not_found_bank", "\u9898\u5e93\u4e0d\u5b58\u5728", "js", "zh_CN");
 t.add("exception.question_bank.forbidden_access_bank", "\u6ca1\u6709\u8bbf\u95ee\u8be5\u9898\u5e93\u7684\u6743\u9650", "js", "zh_CN");
+t.add("exception.question_bank.gif_import_error", "GIF \u56fe\u7247\u4e0d\u5b8c\u6574\u6216\u8d85\u8fc7\u5904\u7406\u9650\u5236\uff0c\u8bf7\u68c0\u67e5\u52a8\u56fe\u5e76\u538b\u7f29\u540e\u91cd\u65b0\u5bfc\u5165\u3002", "js", "zh_CN");
 t.add("exception.item_bank_exercise.forbidden_learn", "\u60a8\u8d2d\u4e70\u7684\u9898\u5e93\u7ec3\u4e60\u5df2\u5230\u671f\uff0c\u65e0\u6cd5\u8fdb\u884c\u7ae0\u8282\u3001\u8bd5\u5377\u7b49\u7ec3\u4e60\u3002\u5982\u6709\u7591\u95ee\u8bf7\u8054\u7cfb\u8001\u5e08\u3002", "js", "zh_CN");
 t.add("exception.item_bank_exercise.exercise.not_found", "\u9898\u5e93\u7ec3\u4e60\u4e0d\u5b58\u5728", "js", "zh_CN");
 t.add("exception.item_bank_exercise.exercise.forbidden_manage_exercise", "\u6ca1\u6709\u7ba1\u7406\u9898\u5e93\u7ec3\u4e60\u7684\u6743\u9650", "js", "zh_CN");

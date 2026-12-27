@@ -12,8 +12,10 @@ use Codeages\Biz\Order\Service\WorkflowService;
 use Codeages\Biz\Framework\Service\BaseService;
 use Codeages\Biz\Framework\Service\Exception\AccessDeniedException;
 use Codeages\Biz\Framework\Service\Exception\InvalidArgumentException;
+use Codeages\Biz\Framework\Targetlog\Service\TargetlogService;
 use Codeages\Biz\Framework\Util\ArrayToolkit;
 use Codeages\Biz\Pay\Service\PayService;
+use Codeages\Biz\Pay\Exception\PayGatewayException;
 
 class WorkflowServiceImpl extends BaseService implements WorkflowService
 {
@@ -83,13 +85,45 @@ class WorkflowServiceImpl extends BaseService implements WorkflowService
     {
         $options = $this->biz['order.final_options'];
 
-        $orders = $this->getOrderDao()->search(array(
+        $logs = $this->biz->service('Targetlog:TargetlogService');
+        $type = 'order.expiry_close_cursor';
+        $lastRun = $logs->searchLogs(['target_type' => $type], ['created_time' => 'DESC'], 0, 1);
+        $beforeId = $lastRun[0]['context']['before_id'] ?? 0;
+        $conditions = array(
             'created_time_LT' => time()-$options['closed_expired_time'],
             'statuses' => array('created', 'paying')
-        ), array('id'=>'DESC'), 0, 1000);
+        );
+        if ($beforeId) {
+            $conditions['id_LT'] = $beforeId;
+        }
+        $orders = $this->getOrderDao()->search($conditions, array('id'=>'DESC'), 0, 1000);
 
+        $deadline = microtime(true) + 20;
         foreach ($orders as $order) {
-            $this->close($order['id']);
+            try {
+                $this->close($order['id']);
+            } catch (\Exception $e) {
+                if (!$e instanceof PayGatewayException && !$e instanceof AccessDeniedException) {
+                    throw $e;
+                }
+                if ($e instanceof PayGatewayException && !$logs->countLogs([
+                    'target_type' => 'order.alipay_close_pending', 'target_id' => $order['sn'],
+                ])) {
+                    $logs->log(TargetlogService::WARNING, 'order.alipay_close_pending', $order['sn'], '订单已到期，支付宝关单待核对。', [
+                        'order_id' => $order['id'], 'reason' => $e->getMessage(),
+                    ]);
+                }
+                $this->biz['logger']->warning('Expired order could not be closed', ['order_sn' => $order['sn'], 'message' => $e->getMessage()]);
+            }
+            if (microtime(true) >= $deadline) {
+                $logs->log(TargetlogService::INFO, $type, 'expiry', 'Order expiry batch paused', ['before_id' => $order['id']]);
+
+                return;
+            }
+        }
+        $next = count($orders) === 1000 ? end($orders)['id'] : 0;
+        if ($next || $beforeId) {
+            $logs->log(TargetlogService::INFO, $type, 'expiry', 'Order expiry batch finished', ['before_id' => $next]);
         }
     }
 
@@ -187,14 +221,44 @@ class WorkflowServiceImpl extends BaseService implements WorkflowService
 
     public function adjustPrice($orderId, $newPayAmount)
     {
-        $order = $this->getOrderService()->getOrder($orderId);
+        $this->beginTransaction();
+        try {
+            $order = $this->getOrderDao()->get($orderId, ['lock' => true]);
+            if (!$order || !in_array($order['status'], ['created', 'paying'], true)) {
+                throw new AccessDeniedException('订单状态已变更，无法改价。');
+            }
+            $deduct = $this->applyPriceAdjustment($order, $newPayAmount);
+            $this->commit();
 
+            return $deduct;
+        } catch (\Throwable $e) {
+            $this->rollback();
+            throw $e;
+        }
+    }
+
+    private function applyPriceAdjustment(array $order, $newPayAmount)
+    {
+        $orderId = $order['id'];
         $deducts = $this->getOrderService()->findOrderItemDeductsByOrderId($orderId);
         list($totalDeductAmountExcludeAdjust, $adjustDeduct) = $this->getTotalDeductExcludeAdjust($deducts);
         $adjustAmount = $order['price_amount'] - $newPayAmount - $totalDeductAmountExcludeAdjust;
 
         if ($adjustAmount < 0) {
             throw new InvalidArgumentException('order.adjust_price.over_limit');
+        }
+
+        $trades = $this->getPayService()->findTradesByOrderSns([$order['sn']]);
+        if (in_array('paid', array_column($trades, 'status'), true)) {
+            throw new AccessDeniedException('订单已有付款，无法改价。');
+        }
+        foreach ($trades as $trade) {
+            if ('alipay' === $trade['platform'] && in_array($trade['status'], ['paying', 'closing'], true)) {
+                if (!$this->getPayService()->closeCompetingTradesForAlipay($order['sn'])) {
+                    throw new PayGatewayException('支付宝交易尚未确认关闭，无法改价。');
+                }
+                break;
+            }
         }
 
         if ($adjustDeduct) {

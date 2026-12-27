@@ -10,6 +10,7 @@ use Codeages\Biz\Framework\Service\Exception\InvalidArgumentException;
 use Codeages\Biz\Framework\Service\Exception\NotFoundException;
 use Codeages\Biz\Framework\Service\Exception\ServiceException;
 use Codeages\Biz\Framework\Util\ArrayToolkit;
+use Codeages\Biz\Pay\Exception\PayGatewayException;
 
 class OrderContext
 {
@@ -83,6 +84,9 @@ class OrderContext
             $order = call_user_func_array(array($this->status, $method), $arguments);
             $this->biz['db']->commit();
         } catch (AccessDeniedException $e) {
+            $this->biz['db']->rollback();
+            throw $e;
+        } catch (PayGatewayException $e) {
             $this->biz['db']->rollback();
             throw $e;
         } catch (InvalidArgumentException $e) {

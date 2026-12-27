@@ -8,6 +8,8 @@ class ParserException extends AbstractException
 {
     const EXCEPTION_MODULE = 11;
 
+    const UPDATE_EXTENSION = 4001101;
+
     const PARSED_FAILED_LETV = 4041101;
 
     const PARSED_FAILED_NETEASE = 4041102;
@@ -27,6 +29,7 @@ class ParserException extends AbstractException
     const PARSED_FAILED_IQIYI_VIDEO_ID = 5001103;
 
     public $messages = [
+        4001101 => 'exception.parser.update_extension',
         4041101 => 'exception.parsed.failed.letv',
         4041102 => 'exception.parsed.failed.netease',
         4041103 => 'exception.parsed.failed.qq',

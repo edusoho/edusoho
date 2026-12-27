@@ -35,6 +35,7 @@
   </div>
 </template>
 <script>
+import { requestAttachment } from 'app/common/item-attachment';
 export default {
   data() {
     let item = {};
@@ -121,55 +122,13 @@ export default {
       this.fileId = fileId;
     },
     previewAttachmentCallback() {
-        let that = this;
-        return new Promise(resolve => {
-          $.ajax({
-            url: $('[name=preview-attachment-url]').val(),
-            type: 'post',
-            data: {id: this.fileId},
-            beforeSend(request) {
-              request.setRequestHeader('X-CSRF-Token', $('meta[name=csrf-token]').attr('content'));
-            }
-          }).done(function (resp) {
-            resp.data['sdkBaseUri'] = app.cloudSdkBaseUri;
-            resp.data['disableDataUpload'] = app.cloudDisableLogReport;
-            resp.data['disableSentry'] = app.cloudDisableLogReport;
-            resolve(resp);
-            that.fileId = 0;
-          })
-        });
+      return requestAttachment(this, 'preview', { bankId: this.bank_id });
     },
     downloadAttachmentCallback() {
-      let that = this;
-      return new Promise(resolve => {
-        $.ajax({
-          url: $('[name=download-attachment-url]').val(),
-          type: 'post',
-          data: {id: this.fileId},
-          beforeSend(request) {
-            request.setRequestHeader('X-CSRF-Token', $('meta[name=csrf-token]').attr('content'));
-          }
-        }).done(function (resp) {
-          resolve(resp);
-          that.fileId = 0;
-        })
-      });
+      return requestAttachment(this, 'download', { bankId: this.bank_id });
     },
     deleteAttachmentCallback() {
-      let that = this;
-      return new Promise(resolve => {
-        $.ajax({
-          url: $('[name=delete-attachment-url]').val(),
-          type: 'post',
-          data: {id: this.fileId},
-          beforeSend(request) {
-            request.setRequestHeader('X-CSRF-Token', $('meta[name=csrf-token]').attr('content'));
-          }
-        }).done(function (resp) {
-          resolve(resp);
-          that.fileId = 0;
-        })
-      });
+      return requestAttachment(this, 'delete', { bankId: this.bank_id });
     },
     getRepeatStem(data) {
       const stem = data.data.material !== '' ? data.data.material : data.data.questions[0].stem

@@ -1,3 +1,5 @@
+import { showReviewSaveError } from 'app/common/review-save-error';
+
 class CommentResult {
   constructor() {
     this.$commentBox = $('.js-comment-box');
@@ -29,11 +31,9 @@ class CommentResult {
   }
 
   handleClickSave() {
-    this.showElement(this.$commentBox);
-    this.hiddenElement(this.$modifyCommentBox);
+    const $controls = $('.js-save-btn, .js-close-btn, .js-comment-textarea, .js-comment-select');
     const textareaVal = $('.js-comment-textarea').val();
-    $('.js-comment-content').text(textareaVal);
-
+    $controls.prop('disabled', true);
     $.ajax({
       type: 'POST',
       beforeSend: function(request) {
@@ -42,9 +42,19 @@ class CommentResult {
       },
       data: { comment: textareaVal },
       url: '/api/answerRecord/' + this.answerRecordId + '/comment',
-      success: function(res) {
-        console.log(res);
-      }
+      dataType: 'json',
+      timeout: 20000,
+      success: report => {
+        if (!report || !report.id) {
+          showReviewSaveError(null, 'testpaper_manage.comment_save_failed');
+          return;
+        }
+        $('.js-comment-content').text(textareaVal);
+        this.showElement(this.$commentBox);
+        this.hiddenElement(this.$modifyCommentBox);
+      },
+      error: xhr => showReviewSaveError(xhr, 'testpaper_manage.comment_save_failed'),
+      complete: () => $controls.prop('disabled', false)
     });
   }
 

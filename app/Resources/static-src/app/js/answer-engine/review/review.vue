@@ -1,6 +1,8 @@
 <template>
   <div id="app" class="ibs-vue">
+    <div v-if="loadError" class="alert alert-danger" role="alert">{{ loadError }}</div>
     <item-review
+      v-else-if="answerRecord"
       :role="role"
       :activity="activity"
       :isDownload="isDownload"
@@ -28,6 +30,8 @@
 </template>
 
 <script>
+import notify from 'common/notify';
+import { requestAttachment } from 'app/common/item-attachment';
   export default {
     data() {
       return {
@@ -44,6 +48,13 @@
         fileId: 0,
         mediaType: $('[name=media_type]').val(),
         finishType: $('[name=finishType]').val(),
+        loadError: '',
+        savingReview: false,
+        answerRecord: null,
+        answerReport: null,
+        answerScene: null,
+        assessment: null,
+        metaActivity: null,
         activity: {},
         submitList: [],
         isDownload: JSON.parse($('[name=question_bank_attachment_setting]').val()).enable === '1'
@@ -54,7 +65,6 @@
         $.ajax({
           url: '/api/answer_record/'+$("[name='answer_record_id']").val(),
           type: 'GET',
-          async:false,
           headers:{
             'Accept':'application/vnd.edusoho.v2+json'
           },
@@ -63,6 +73,10 @@
             request.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
           }
         }).done(function (res) {
+          if (!res || !res.answer_record) {
+            that.loadError = Translator.trans('testpaper_manage.review_load_failed');
+            return;
+          }
           that.activity = res.activity;
           that.metaActivity = res.metaActivity;
           that.answerRecord = res.answer_record;
@@ -73,8 +87,12 @@
           that.assessment = res.assessment;
           that.answerReport = res.answer_report;
           that.answerScene = res.answer_scene;
-        })
-        this.getAnswerRecord();
+          that.getAnswerRecord();
+        }).fail(function (xhr) {
+          that.loadError = Translator.trans([401, 403].indexOf(xhr.status) !== -1
+            ? 'testpaper_manage.review_permission_denied'
+            : 'testpaper_manage.review_load_failed');
+        });
     },
     provide() {
       return {
@@ -83,20 +101,18 @@
     },
     methods: {
       getReviewData(reviewReport) {
-        $.ajax({
-          url: $("[name='answer_engine_review_url']").val(),
-          contentType: 'application/json;charset=utf-8',
-          type: 'post',
-          data: JSON.stringify(reviewReport),
-          beforeSend(request) {
-            request.setRequestHeader('X-CSRF-Token', $('meta[name=csrf-token]').attr('content'));
-          }
-        }).done(function (resp) {
-          location.href = $('[name=success_goto_url]').val();
-        })
+        return this.saveReview(reviewReport, 'success_goto_url');
       },
-      getReviewDataAagin(reviewReport){
-        $.ajax({
+      getReviewDataAagin(reviewReport) {
+        return this.saveReview(reviewReport, 'success_continue_goto_url');
+      },
+      saveReview(reviewReport, destination) {
+        if (this.savingReview) {
+          return;
+        }
+        this.savingReview = true;
+        return $.ajax({
+          dataType: 'json',
           url: $("[name='answer_engine_review_url']").val(),
           contentType: 'application/json;charset=utf-8',
           type: 'post',
@@ -104,9 +120,12 @@
           beforeSend(request) {
             request.setRequestHeader('X-CSRF-Token', $('meta[name=csrf-token]').attr('content'));
           }
-        }).done(function (resp) {
-          location.href = $('[name=success_continue_goto_url]').val();
-        })
+        }).done(() => {
+          location.href = $('[name=' + destination + ']').val();
+        }).fail(() => {
+          this.savingReview = false;
+          notify('danger', Translator.trans('testpaper_manage.review_save_failed'));
+        });
       },
       deleteAttachment(fileId, flag) {
         if (flag) {
@@ -120,57 +139,13 @@
         this.fileId = fileId;
       },
       previewAttachmentCallback() {
-        let self = this;
-        return new Promise(resolve => {
-          $.ajax({
-            url: $('[name=preview-attachment-url]').val(),
-            type: 'post',
-            data: {id: this.fileId},
-            beforeSend(request) {
-              request.setRequestHeader('X-CSRF-Token', $('meta[name=csrf-token]').attr('content'));
-            }
-          }).done(function (resp) {
-            console.log(app);
-            console.log(resp);
-            resp.data['sdkBaseUri'] = app.cloudSdkBaseUri;
-            resp.data['disableDataUpload'] = app.cloudDisableLogReport;
-            resp.data['disableSentry'] = app.cloudDisableLogReport;
-            resolve(resp);
-            self.fileId = 0;
-          })
-        });
+        return requestAttachment(this, 'preview', { answerRecordId: $('[name=answer_record_id]').val() });
       },
       downloadAttachmentCallback() {
-        let self = this;
-        return new Promise(resolve => {
-          $.ajax({
-            url: $('[name=download-attachment-url]').val(),
-            type: 'post',
-            data: {id: this.fileId},
-            beforeSend(request) {
-              request.setRequestHeader('X-CSRF-Token', $('meta[name=csrf-token]').attr('content'));
-            }
-          }).done(function (resp) {
-            resolve(resp);
-            self.fileId = 0;
-          })
-        });
+        return requestAttachment(this, 'download', { answerRecordId: $('[name=answer_record_id]').val() });
       },
       deleteAttachmentCallback() {
-        let self = this;
-        return new Promise(resolve => {
-          $.ajax({
-            url: $('[name=delete-attachment-url]').val(),
-            type: 'post',
-            data: {id: this.fileId},
-            beforeSend(request) {
-              request.setRequestHeader('X-CSRF-Token', $('meta[name=csrf-token]').attr('content'));
-            }
-          }).done(function (resp) {
-            resolve(resp);
-            self.fileId = 0;
-          })
-        });
+        return requestAttachment(this, 'delete', { answerRecordId: $('[name=answer_record_id]').val() });
       },
 
       getAnswerRecord() {

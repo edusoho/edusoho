@@ -1,10 +1,4 @@
 {% import _self as forms %}
-{% if cloudFile.useType|default('') =='course.thread' %}
-  {% set thread = data('CourseThreadByThreadId', {courseId: null, threadId: cloudFile.targetId|default(0)}) %}
-{% endif %}
-{% if cloudFile.useType|default('') == 'course.thread.post' %}
-  {% set post = data('CourseThreadPost', {courseId: null, postId: cloudFile.targetId|default(0)}) %}
-{% endif %}
   <tr>
     <td>
         <div class="materials-table-img">
@@ -18,16 +12,10 @@
               <a class="js-reconvert-btn btn btn-warning btn-xs" data-url='{{ path('admin_v2_cloud_file_reconvert', {globalId:cloudFile.globalId}) }}' data-loading-text="{{ 'cloud_file.re_transcoding.submiting'|trans }}">{{ 'cloud_file.re_transcoding_btn'|trans }}</a>
               {% endif %}
             {% endif %}
-            {% if cloudFile.type == 'video' %}
-              {% if cloudFile.useType == 'course.thread' %}
-                {% if thread.source|default('web') == 'app' %}
-                  <a class="btn btn-info btn-xs" href="#modal" data-toggle="modal" data-url="{{ path('attachment_direct_video_preview', {id: cloudFile.id}) }}">{{ 'cloud_file.preview'|trans }}</a>
-                {% endif %}
-              {% endif %}
-              {% if cloudFile.useType == 'course.thread.post' %}
-                {% if post.source|default('web') == 'app' %}
-                  <a class="btn btn-info btn-xs" href="#modal" data-toggle="modal" data-url="{{ path('attachment_direct_video_preview', {id: cloudFile.id}) }}">{{ 'cloud_file.preview'|trans }}</a>
-                {% endif %}
+            {% if cloudFile.type == 'video' and cloudFile.useType|default('') in ['course.thread', 'course.thread.post'] %}
+              {% set previewUseId = data('AdminVideoPreviewUse', {fileId: cloudFile.id, targetType: cloudFile.useType, targetId: cloudFile.targetId|default(0)}) %}
+              {% if previewUseId %}
+                <a class="btn btn-info btn-xs" href="#modal" data-toggle="modal" data-url="{{ path('attachment_admin_direct_video_preview', {id: cloudFile.id, useId: previewUseId}) }}">{{ 'cloud_file.preview'|trans }}</a>
               {% endif %}
             {% endif %}
             {% if (cloudFile.type == 'video' and cloudFile.audioConvertStatus == 'success') %}
