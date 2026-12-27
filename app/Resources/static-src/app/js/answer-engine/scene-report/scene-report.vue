@@ -6,6 +6,7 @@
         :answerScene="answerScene"
         :isDownload="isDownload"
         :answerSceneReport="answerSceneReport"
+        :showCKEditorData="showCKEditorData"
         @previewAttachment="previewAttachment"
         @downloadAttachment="downloadAttachment"
         :previewAttachmentCallback="previewAttachmentCallback"

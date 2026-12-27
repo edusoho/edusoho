@@ -10,13 +10,17 @@ interface PayService
 
     public function closeTradesByOrderSn($orderSn, $excludeTradeSns = array());
 
+    public function closeCompetingTradesForAlipay($orderSn, $keepTradeSn = null);
+
     public function findTradesByIds($ids);
 
     public function findTradesByOrderSns($orderSns);
 
     public function applyRefundByTradeSn($tradeSn, $data = array());
 
-    public function notifyPaid($payment, $data);
+    public function notifyPaid($payment, $data, $asyncNotification = false);
+
+    public function issueAlipayBrowserUrl($tradeSn, $buyerId, $expiresAt);
 
     public function notifyRefunded($payment, $data);
 

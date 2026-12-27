@@ -29,4 +29,14 @@ class AnswerRecordSubmitSingleAnswerFilter extends Filter
         $result['itemAnalysis'] = $this->convertAbsoluteUrl($result['itemAnalysis']);
         $result['questionAnalysis'] = $this->convertAbsoluteUrl($result['questionAnalysis']);
     }
+
+    public function filterSubmittedQuestions(array &$questions)
+    {
+        // 续答的 analysis 尚未转换公式，其他字段保持题库组件返回的原值。
+        foreach ($questions as &$question) {
+            if (!empty($question['analysis']) && false !== strpos($question['analysis'], 'data-img')) {
+                $question['analysis'] = $this->convertAbsoluteUrl($this->convertFormulaToImg($question['analysis']));
+            }
+        }
+    }
 }

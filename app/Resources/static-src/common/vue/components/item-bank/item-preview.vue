@@ -74,15 +74,7 @@ import essay from "./item-engine-components/essay";
 import fill from "./item-engine-components/fill";
 import materialTitle from "./item-engine-components/material-title";
 import materialAnalysis from "./item-engine-components/material-analysis";
-
-const baseCKEditorData = {
-  publicPath: `${process.env.BASE_URL}/es-ckeditor/ckeditor.js`,
-  fileSingleSizeLimit: 10,
-  filebrowserImageUploadUrl: "",
-  filebrowserImageDownloadUrl: "",
-  language: "zh-cn",
-  jqueryPath: "https://cdn.bootcss.com/jquery/3.4.1/jquery.js"
-};
+import { mergeCKEditorData } from "./ckeditor-config";
 
 export default {
   name: "item-preview",
@@ -102,10 +94,7 @@ export default {
   },
   computed: {
     CKEditorData: function() {
-      if (Object.keys(this.showCKEditorData).length) {
-        return Object.assign(baseCKEditorData, this.showCKEditorData);
-      }
-      return baseCKEditorData;
+      return mergeCKEditorData(this.showCKEditorData);
     }
   },
   provide() {

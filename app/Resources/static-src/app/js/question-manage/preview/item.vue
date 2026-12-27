@@ -2,6 +2,7 @@
   <div id="app" class="ibs-vue">
     <item-preview
       :item="item"
+      :showCKEditorData="showCKEditorData"
       :showAttachment="showAttachment"
       :cdnHost="cdnHost"
       :isDownload="isDownload"
@@ -19,6 +20,11 @@ import { requestAttachment } from 'app/common/item-attachment';
     data() {
       return {
         item: JSON.parse($('[name=item]').val()),
+        showCKEditorData: {
+          publicPath: $('[name=ckeditor_path]').val(),
+          language: document.documentElement.lang === 'zh_CN' ? 'zh-cn' : document.documentElement.lang,
+          jqueryPath: $('[name=jquery_path]').val()
+        },
         showAttachment: $('[name=show_attachment]').val(),
         cdnHost: $('[name=cdn_host]').val(),
         fileId: 0,

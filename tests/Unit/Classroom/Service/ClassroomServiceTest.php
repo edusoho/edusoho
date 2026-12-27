@@ -1178,16 +1178,35 @@ class ClassroomServiceTest extends BaseTestCase
      */
     public function testBecomeStudentWithUnPublishedClassroom()
     {
+        $this->loadCurrentUserWithNormalUser();
         $this->mockBiz(
             'Classroom:ClassroomDao',
             [
                 [
                     'functionName' => 'get',
-                    'returnValue' => ['status' => 'draft'],
+                    'returnValue' => ['id' => 1, 'status' => 'draft'],
                 ],
             ]
         );
         $this->getClassroomService()->becomeStudent(1, 1);
+    }
+
+    public function testBecomeStudentWithDraftClassroomAsSuperAdmin()
+    {
+        $student = $this->createStudent();
+        $classroom = $this->getClassroomService()->addClassroom([
+            'title' => '草稿班超管入班',
+        ]);
+
+        $member = $this->getClassroomService()->becomeStudent($classroom['id'], $student['id']);
+
+        $this->assertSame(['student'], $member['role']);
+        $this->assertSame((int) $classroom['id'], (int) $member['classroomId']);
+        $this->assertSame((int) $student['id'], (int) $member['userId']);
+
+        $classroom = $this->getClassroomService()->getClassroom($classroom['id']);
+        $this->assertSame('draft', $classroom['status']);
+        $this->assertSame(1, (int) $classroom['studentNum']);
     }
 
     /**

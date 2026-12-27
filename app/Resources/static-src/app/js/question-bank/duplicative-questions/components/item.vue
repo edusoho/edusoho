@@ -2,6 +2,7 @@
   <div id="app" class="ibs-vue">
     <item-preview
       :item="info"
+      :showCKEditorData="showCKEditorData"
       :showAttachment="showAttachment"
       :cdnHost="cdnHost"
       :isDownload="isDownload"
@@ -92,6 +93,11 @@ export default {
           },
         ],
         attachments: [],
+      },
+      showCKEditorData: {
+        publicPath: $("[name=ckeditor_path]").val(),
+        language: document.documentElement.lang === "zh_CN" ? "zh-cn" : document.documentElement.lang,
+        jqueryPath: $("[name=jquery_path]").val(),
       },
       showAttachment: $("[name=show_attachment]").val(),
       cdnHost: $("[name=cdn_host]").val(),

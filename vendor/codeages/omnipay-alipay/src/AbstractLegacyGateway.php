@@ -347,7 +347,10 @@ abstract class AbstractLegacyGateway extends AbstractGateway
 
     public function close(array $parameters = [])
     {
-        $request = new LegacyCloseRequest(array('key' => $this->getPartner(), 'secret' => $this->getKey()));
+        $request = new LegacyCloseRequest([
+            'key' => $this->getPartner(), 'secret' => $this->getKey(),
+            'sign_type' => $this->getSignType(), 'private_key' => $this->getPrivateKey(),
+        ]);
         $request->setParams($parameters);
 
         return $request;

@@ -8,6 +8,7 @@
     :questionFavorites="questionFavorites"
     :answerRecord="answerRecord"
     :answerScene="answerScene"
+    :showCKEditorData="showCKEditorData"
     :isDownload="isDownload"
     :answerReport="answerReport"
     :isErrorCorrection="isErrorCorrection"
@@ -57,6 +58,12 @@ export default {
       }
     },
     answerScene: {
+      type: Object,
+      default() {
+        return {};
+      }
+    },
+    showCKEditorData: {
       type: Object,
       default() {
         return {};

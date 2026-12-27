@@ -17,9 +17,10 @@ class CashierAlipayHandoffTest extends TestCase
     public function testBrowserHandoffOnlyOpensTheExistingPayableTrade($userAgent, $tradeStatus, $expected, array $orderChanges = [], $url = 'https://mapi.alipay.com/gateway.do?signed=1')
     {
         $token = str_repeat('a', 48);
+        $expiresAt = time() + 600;
         $tokens = $this->createMock(TokenService::class);
         $tokens->expects($this->once())->method('verifyToken')->with('alipay_browser_payment', $token)
-            ->willReturn(['userId' => 12, 'data' => ['tradeSn' => 'T123', 'entry' => 'h5']]);
+            ->willReturn(['userId' => 12, 'expiredTime' => $expiresAt, 'data' => ['tradeSn' => 'T123', 'entry' => 'h5']]);
         $orders = $this->createMock(OrderService::class);
         $orders->method('getOrderBySn')->with('O123')->willReturn($orderChanges + ['user_id' => 12, 'status' => 'created', 'pay_amount' => 100, 'created_time' => time()]);
         $payments = $this->createMock(PayService::class);
@@ -27,6 +28,7 @@ class CashierAlipayHandoffTest extends TestCase
             'user_id' => 12, 'order_sn' => 'O123', 'platform' => 'alipay', 'platform_type' => 'Wap',
             'status' => $tradeStatus, 'amount' => 100, 'platform_created_result' => ['url' => $url],
         ]);
+        $payments->expects('redirect' === $expected ? $this->once() : $this->never())->method('issueAlipayBrowserUrl')->with('T123', 12, $expiresAt)->willReturn($url);
         $controller = $this->getMockBuilder(CashierH5Controller::class)->setMethods(['createService', 'render', 'getBiz', 'getCurrentUser'])->getMock();
         $controller->expects($this->never())->method('getCurrentUser');
         $controller->method('getBiz')->willReturn(['order.final_options' => ['closed_expired_time' => 172800]]);
@@ -59,6 +61,15 @@ class CashierAlipayHandoffTest extends TestCase
             ['Safari', 'paying', 'unavailable', ['created_time' => 1]],
             ['Safari', 'paying', 'unavailable', [], 'https://mapi.alipay.com.example.com/'],
         ];
+    }
+
+    public function testLegacyCashierDoesNotOpenFromATradeNumberAlone()
+    {
+        $controller = $this->getMockBuilder(CashierH5Controller::class)->setMethods(['redirectToRoute', 'createService'])->getMock();
+        $controller->expects($this->never())->method('createService');
+        $controller->expects($this->once())->method('redirectToRoute')->with('cashier_alipay_browser_result')->willReturn(new Response());
+
+        $controller->redirectAction(Request::create('/h5cashier/redirect', 'GET', ['tradeSn' => 'T123']));
     }
 
     public function testResponsiveWeChatShowsTheGuideWithoutLookingAtTheAccount()

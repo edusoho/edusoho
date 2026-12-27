@@ -6,7 +6,9 @@ use AppBundle\Common\DateToolkit;
 use Biz\Activity\Dao\LiveActivityDao;
 use Biz\Activity\Service\ActivityService;
 use Biz\CloudPlatform\Client\CloudAPIIOException;
+use Biz\Live\Constant\LiveStatus;
 use Biz\Live\Service\LiveService;
+use Biz\LiveStatistics\LiveTaskProgress;
 use Biz\LiveStatistics\Service\LiveCloudStatisticsService;
 use Biz\Util\EdusohoLiveClient;
 use Codeages\Biz\Framework\Scheduler\AbstractJob;
@@ -96,6 +98,7 @@ class SyncLiveMemberDataJob extends AbstractJob
             return;
         }
 
+        $this->syncTaskProgress($activity['ext'], $memberData['list'], 'studentId', 'onlineDuration');
         if (count($memberData['list']) < self::LIMIT) {
             $this->getLiveActivityDao()->update($activity['ext']['id'], ['cloudStatisticData' => array_merge($activity['ext']['cloudStatisticData'], ['memberFinished' => 1])]);
             $this->finish = 1;
@@ -120,9 +123,18 @@ class SyncLiveMemberDataJob extends AbstractJob
             return;
         }
         $this->getLiveCloudStatisticsService()->processEsLiveMemberData($activity['ext'], $memberData);
+        $this->syncTaskProgress($activity['ext'], $memberData['data'], 'userId', 'watchDuration');
         if (count($memberData['data']) < self::LIMIT) {
             $this->finish = 1;
         }
+    }
+
+    private function syncTaskProgress(array $live, array $members, $idField, $durationField)
+    {
+        if (LiveStatus::CLOSED !== ($live['progressStatus'] ?? null)) {
+            return;
+        }
+        (new LiveTaskProgress($this->biz))->syncClosedRoom($live['liveId'], $members, $idField, $durationField);
     }
 
     /**

@@ -89,6 +89,7 @@ import materialType from "./item-manage-components/material";
 import fillType from "./item-manage-components/fill";
 import essayType from "./item-manage-components/essay";
 import choice from "./item-manage-components/choice";
+import { mergeCKEditorData } from "./ckeditor-config";
 const subject = {
   id: 1,
   bank_id: 1,
@@ -99,14 +100,6 @@ const subject = {
   attachments: [],
   type: "",
   questions: []
-};
-const baseCKEditorData = {
-  publicPath: `${process.env.BASE_URL}/es-ckeditor/ckeditor.js`,
-  fileSingleSizeLimit: 10,
-  filebrowserImageUploadUrl: "",
-  filebrowserImageDownloadUrl: "",
-  language: "zh-cn",
-  jqueryPath: "https://cdn.bootcss.com/jquery/3.4.1/jquery.js"
 };
 
 export default {
@@ -219,11 +212,7 @@ export default {
   },
   computed: {
     CKEditorData: function() {
-      console.log(this.showCKEditorData);
-      if (Object.keys(this.showCKEditorData).length) {
-        return Object.assign(baseCKEditorData, this.showCKEditorData);
-      }
-      return baseCKEditorData;
+      return mergeCKEditorData(this.showCKEditorData);
     }
   },
   provide() {

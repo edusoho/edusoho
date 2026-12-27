@@ -207,6 +207,7 @@ class OrderDaoImpl extends GeneralDaoImpl implements OrderDao
             ),
             'conditions' => array(
                 $this->table.'.id IN (:ids)',
+                $this->table.'.id < :id_LT',
                 $this->table.'.sn = :sn',
                 $this->table.'.user_id = :user_id',
                 $this->table.'.payment = :payment',

@@ -227,6 +227,7 @@ class OrderAlipayPaymentTest extends TestCase
         $biz['@OrderFacade:OrderFacadeService'] = $facade;
         $pay = $this->createMock(PayService::class);
         $pay->method('findTradesByOrderSns')->with(['O123'])->willReturn($trades);
+        $pay->method('closeCompetingTradesForAlipay')->willReturn(true);
         $newGatewayUrl = $tokens ? 'https://mapi.alipay.com/gateway.do' : 'https://pay.example/new';
         $pay->method('getTradeByTradeSn')->with('T1')->willReturn(['platform_created_result' => ['url' => $newGatewayUrl]]);
         $biz['@Pay:PayService'] = $pay;

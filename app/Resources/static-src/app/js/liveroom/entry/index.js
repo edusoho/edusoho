@@ -61,6 +61,7 @@ class Live {
         customData.lastSign = flowSign;
         localStorage.removeItem('flowSign');
       }
+      this.pushing = true;
       Api.courseTaskEvent.pushEvent({
         params: {
           courseId: this.courseId,
@@ -89,8 +90,9 @@ class Live {
         }
         this.sign = res.record.flowSign;
         this.record = res.record;
+        this.pushing = false;
         this._doing(param);
-      });
+      }).catch(error => this._reportFailed(error));
     } else {
       this._doing(param);
     }
@@ -130,29 +132,27 @@ class Live {
       this.pushing = false;
       this.record = res.record;
       this.taskPipeCounter = 0;
+      this.retryAt = 0;
       this.lastTimestamp = new Date().getTime();
       if (!res.learnControl.allowLearn && res.learnControl.denyReason === 'kick_previous') {
         this.MonitoringEvents.triggerEvent('kick_previous');
       } else if (!res.learnControl.allowLearn && res.learnControl.denyReason === 'reject_current') {
         this.MonitoringEvents.triggerEvent('reject_current');
       }
-    }).catch(error => {
-      this.pushing = false;
-      this._clearInterval();
+    }).catch(error => this._reportFailed(error));
+  }
 
-      // 捕获错误信息, 根据不同的 code 做不同处理
-      if (error.responseJSON && error.responseJSON.error) {
-        const errObj = error.responseJSON.error;
-        const code = errObj.code;
-        switch (code) {
-        case 4030318: //对应后端CommonException::UNAUTHORIZED_OR_KICKED_OFFLINE
-          window.location.href = `/my/course/${this.courseId}`;
-          break;
-        default:
-          break;
-        }
-      }
-    });
+  _reportFailed(error) {
+    this.pushing = false;
+    const apiError = error && error.responseJSON && error.responseJSON.error;
+    if (error && !apiError && (error.status === 0 || error.status >= 500)) {
+      this.retryAt = this.taskPipeCounter + this.TASK_PIPE_INTERNAL;
+      return;
+    }
+    this._clearInterval();
+    if (apiError && apiError.code === 4030318) {
+      window.location.href = `/my/course/${this.courseId}`;
+    }
   }
 
   absorbedChange(n) {
@@ -161,7 +161,8 @@ class Live {
 
   _addPipeCounter() {
     this.taskPipeCounter++;
-    if (this.taskPipeCounter >= this.TASK_PIPE_INTERNAL) {
+    if (this.taskPipeCounter >= (this.retryAt || this.TASK_PIPE_INTERNAL)) {
+      this.retryAt = 0;
       this._flush();
     }
   }

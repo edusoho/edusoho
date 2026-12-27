@@ -8180,6 +8180,11 @@ admin.setting_course.video_play_setting.play_rule.no_action: 不做干预
 admin.setting_course.video_play_setting.learn_config: 视频课时学习配置
 admin.setting_course.video_play_setting.complate_config: 视频课时完成条件配置
 admin.setting_course.video_play_setting.default: 默认完成条件
+admin.setting_course.video_play_setting.display_config: 视频课时展示配置
+admin.setting_course.video_play_setting.video_quality_label: 2K/4K 清晰度标签展示
+admin.setting_course.video_play_setting.video_quality_label.show: 展示
+admin.setting_course.video_play_setting.video_quality_label.hide: 不展示
+admin.setting_course.video_play_setting.video_quality_label.help_block: 仅控制学员端课程列表、班级课程及课时目录中的清晰度标签，不影响视频转码和播放。
 admin.setting_course.effective_learning_time_rule: 在线视频课时有效学习时长统计规则
 admin.setting_course.learning_time_statistical_dimension: 学习时长统计维度
 admin.setting_course.effective_learning_time.playing.help_block: 以实际播放时长作为学习时长统计

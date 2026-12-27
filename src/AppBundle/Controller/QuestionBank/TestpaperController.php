@@ -550,18 +550,21 @@ class TestpaperController extends BaseController
             $conditions['ids'] = array_column($tagItems, 'itemId') ?: [-1];
             unset($conditions['tagIds']);
         }
+
+        $categoryId = isset($conditions['category_id']) ? $conditions['category_id'] : (isset($conditions['categoryId']) ? $conditions['categoryId'] : '');
+        unset($conditions['categoryId']);
+        if (!empty($categoryId)) {
+            $childrenIds = $this->getItemCategoryService()->findCategoryChildrenIds($categoryId);
+            $childrenIds[] = $categoryId;
+            $conditions['category_ids'] = $childrenIds;
+            unset($conditions['category_id']);
+        }
+
         $paginator = new Paginator(
             $request,
             $this->getItemService()->countItems($conditions),
             10
         );
-
-        if (!empty($conditions['categoryId'])) {
-            $childrenIds = $this->getItemCategoryService()->findCategoryChildrenIds($conditions['categoryId']);
-            $childrenIds[] = $conditions['categoryId'];
-            $conditions['category_ids'] = $childrenIds;
-            unset($conditions['categoryId']);
-        }
 
         $items = $this->getItemService()->searchItems(
             $conditions,

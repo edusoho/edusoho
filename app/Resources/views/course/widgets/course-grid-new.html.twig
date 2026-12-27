@@ -4,7 +4,8 @@
   {% else %}
     {% set course = data('PublishedCourseByCourseSet',{ courseSetId: courseSet.id } ) %}
   {% endif %}
-  {% set videoMaxLevel = get_video_max_level(course.id) %}
+  {% set videoMaxLevel = get_video_max_level(courseSet.defaultCourseId|default(course.id)) %}
+  {% set videoQualityLabelEnabled = setting('videoEffectiveTimeStatistics.video_quality_label_enabled', 1) %}
   <div class="course-img">
     <a href="{{ path('course_show', {id: courseSet.defaultCourseId}) }}" target="_blank" style="position: relative;">
       {% if course.hidePrice != '1' and courseSet.discountId > 0 %}
@@ -39,10 +40,10 @@
       {% if  course.hidePrice != '1' and is_plugin_installed('Vip') and setting('vip.enabled') and course.vipLevelId|default(0) > 0 %}
         <div style="position: absolute; z-index: 10; left: 0; bottom: 0; color: #FFF; font-size: 12px; font-weight: 500; line-height: 20px; padding: 2px 8px; border-radius: 0 12px 0 0; background: rgba(0, 0, 0, 0.80);">{{ 'site.badge.membership_free'|trans }}</div>
       {% else %}
-        {% if videoMaxLevel == '2k' %}
+        {% if videoQualityLabelEnabled != '0' and videoMaxLevel == '2k' %}
           <div style="position: absolute; z-index: 10; left: 0; bottom: 0; color: #FFF; font-size: 12px; font-weight: 500; line-height: 20px; padding: 2px 8px; border-radius: 0 12px 0 0; background: rgba(0, 0, 0, 0.80);">{{'site.badge.2k'|trans}}</div>
         {% endif %}
-        {% if videoMaxLevel == '4k' %}
+        {% if videoQualityLabelEnabled != '0' and videoMaxLevel == '4k' %}
           <div style="position: absolute; z-index: 10; left: 0; bottom: 0; color: #492F0B; font-size: 12px; font-weight: 500; line-height: 20px; padding: 2px 8px; border-radius: 0 12px 0 0; background: linear-gradient(270deg, #F7D27B -33.33%, #FCEABE 100%);">{{'site.badge.4k'|trans}}</div>
         {% endif %}
       {% endif %}

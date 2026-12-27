@@ -63,7 +63,10 @@ export default {
     };
   },
   computed: {
-    ...mapState(['vipSwitch', 'isLoading']),
+    ...mapState(['vipSwitch', 'isLoading', 'courseSettings']),
+    videoQualityLabelEnabled() {
+      return Number(this.courseSettings?.video_quality_label_enabled ?? 1);
+    },
     discountNum() {
       const discount = Number(this.discount);
       if (this.typeList === 'class_list' || isNaN(discount)) return false;

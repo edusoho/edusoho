@@ -77,6 +77,7 @@ module.exports = {
       ignore: [
         'node_modules/**',
         'src/**',
+        'dist/index.html',
       ]
     },
     {

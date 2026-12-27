@@ -2,6 +2,9 @@
 
 namespace Codeages\Biz\Order\Status\Order;
 
+use Codeages\Biz\Framework\Service\Exception\AccessDeniedException;
+use Codeages\Biz\Pay\Exception\PayGatewayException;
+
 class ClosedOrderStatus extends AbstractOrderStatus
 {
     const NAME = 'closed';
@@ -13,6 +16,17 @@ class ClosedOrderStatus extends AbstractOrderStatus
 
     public function process($data = array())
     {
+        $current = $this->getOrderDao()->getBySn($this->order['sn'], ['lock' => true]);
+        if (!$current || !in_array($current['status'], ['created', 'paying'], true)) {
+            throw new AccessDeniedException('订单状态已变更，无法取消。');
+        }
+        $pay = $this->getPayService();
+        if (in_array('paid', array_column($pay->findTradesByOrderSns([$current['sn']]), 'status'), true)) {
+            throw new AccessDeniedException('订单已有付款，无法取消。');
+        }
+        if (false === $pay->closeTradesByOrderSn($current['sn'])) {
+            throw new PayGatewayException('支付宝交易尚未确认关闭，请稍后重试。');
+        }
         $closeTime = time();
         $order = $this->getOrderDao()->update($this->order['id'], array(
             'status' => ClosedOrderStatus::NAME,
@@ -33,8 +47,6 @@ class ClosedOrderStatus extends AbstractOrderStatus
                 'status' => ClosedOrderStatus::NAME,
             ));
         }
-
-        $this->getPayService()->closeTradesByOrderSn($order['sn']);
 
         return $order;
     }

@@ -6,6 +6,7 @@
       :answerRecord="answerRecord"
       :answerScene="answerScene"
       :answerSceneReport="answerSceneReport"
+      :showCKEditorData="showCKEditorData"
       :isDownload="isDownload"
       @previewAttachment="previewAttachment"
       :previewAttachmentCallback="previewAttachmentCallback"
@@ -45,6 +46,12 @@ export default {
       }
     },
     answerSceneReport: {
+      type: Object,
+      default() {
+        return {};
+      }
+    },
+    showCKEditorData: {
       type: Object,
       default() {
         return {};

@@ -3,6 +3,8 @@
 namespace Codeages\Biz\Pay\Service\Impl;
 
 use Codeages\Biz\Framework\Service\Exception\NotFoundException;
+use Codeages\Biz\Pay\Exception\PayGatewayException;
+use Codeages\Biz\Pay\Payment\AlipayGateway;
 use Codeages\Biz\Pay\Status\PaidStatus;
 use Codeages\Biz\Pay\Status\PayingStatus;
 use Codeages\Biz\Pay\Status\RefundedStatus;
@@ -41,6 +43,7 @@ class PayServiceImpl extends BaseService implements PayService
             'time_expire',
             'virtual_product_id',
             'virtual_goods_price',
+            AlipayGateway::HANDOFF_ISSUANCE,
         ));
 
         if ('recharge' == $data['type']) {
@@ -57,6 +60,24 @@ class PayServiceImpl extends BaseService implements PayService
         try {
             $this->beginTransaction();
 
+            if (!empty($data['order_sn'])) {
+                $order = $this->biz->service('Order:OrderService')->getOrderBySn($data['order_sn'], true);
+                if ($order && (!in_array($order['status'], ['created', 'paying'], true)
+                    || $order['pay_amount'] != $data['amount'] || $order['user_id'] != $this->biz['user']['id'])) {
+                    throw new PayGatewayException('订单状态已变更，请返回订单页面查看。');
+                }
+                $trades = $this->getPayTradeDao()->findByOrderSn($data['order_sn']);
+                if (in_array('paid', array_column($trades, 'status'), true)) {
+                    throw new PayGatewayException('订单已有付款，请返回订单页面查看。');
+                }
+                $active = array_filter($trades, function ($trade) {
+                    return in_array($trade['status'], ['paying', 'closing'], true);
+                });
+                if (('alipay' === $data['platform'] || in_array('alipay', array_column($active, 'platform'), true))
+                    && !$this->closeCompetingTradesForAlipay($data['order_sn'])) {
+                    throw new PayGatewayException('上一笔付款尚未确认关闭，请继续原付款或稍后重试。');
+                }
+            }
             $trade = $this->createPayTrade($data);
 
             if ($trade['coin_amount'] > 0) {
@@ -164,26 +185,102 @@ class PayServiceImpl extends BaseService implements PayService
     public function closeTradesByOrderSn($orderSn, $excludeTradeSns = array())
     {
         $trades = $this->getPayTradeDao()->findByOrderSn($orderSn);
-        if (empty($trades)) {
-            return;
-        }
-
+        $confirmed = true;
         foreach ($trades as $trade) {
-            if (in_array($trade['trade_sn'], $excludeTradeSns)) {
+            if (in_array($trade['trade_sn'], $excludeTradeSns, true) || !in_array($trade['status'], ['paying', 'closing'], true)) {
                 continue;
             }
-
-            $trade = $this->getTradeContext($trade['id'])->closing();
-            if ($this->isCloseByPayment()) {
+            if ('alipay' === $trade['platform'] && $trade['cash_amount'] > 0) {
+                if (!$this->confirmPlatformClose($trade)) {
+                    $confirmed = false;
+                    continue;
+                }
+            } elseif ($this->isCloseByPayment()) {
                 $this->closeByPayment($trade);
             }
 
-            $data = array('sn' => $trade['trade_sn']);
-            $this->notifyClosed($data);
+            $this->closeLocalTrade($trade);
+        }
+
+        return $confirmed;
+    }
+
+    // Call with the order locked to serialize payment replacement with settlement.
+    public function closeCompetingTradesForAlipay($orderSn, $keepTradeSn = null)
+    {
+        foreach ($this->getPayTradeDao()->findByOrderSn($orderSn) as $previous) {
+            if ($previous['trade_sn'] === $keepTradeSn || !in_array($previous['status'], ['paying', 'closing'], true)) {
+                continue;
+            }
+            $previous = $this->getPayTradeDao()->get($previous['id'], ['lock' => true]);
+            if (!$previous || !in_array($previous['status'], ['paying', 'closing'], true)) {
+                return false;
+            }
+            if ($previous['cash_amount'] > 0) {
+                if (!in_array($previous['platform'], ['alipay', 'wechat'], true)) {
+                    return false;
+                }
+                if (!$this->confirmPlatformClose($previous)) {
+                    return false;
+                }
+            }
+            $this->closeLocalTrade($previous);
+        }
+
+        return true;
+    }
+
+    private function closeLocalTrade(array $trade)
+    {
+        if ('paying' === $trade['status']) {
+            $this->getTradeContext($trade['id'])->closing();
+        }
+        $this->notifyClosed(['sn' => $trade['trade_sn']]);
+    }
+
+    private function confirmPlatformClose(array $trade)
+    {
+        if ('alipay' === $trade['platform'] && AlipayGateway::HANDOFF_UNISSUED === ($trade['platform_created_params'][AlipayGateway::HANDOFF_ISSUANCE] ?? null)) {
+            return true;
+        }
+        $result = $this->closeByPayment($trade);
+
+        return $result && $result->isSuccessful();
+    }
+
+    public function issueAlipayBrowserUrl($tradeSn, $buyerId, $expiresAt)
+    {
+        $trade = $this->getPayTradeDao()->getByTradeSn($tradeSn);
+        if (!$trade || 'alipay' !== $trade['platform'] || 'Wap' !== $trade['platform_type'] || !AlipayGateway::isBrowserHandoffTrade($trade)) {
+            return null;
+        }
+
+        $this->beginTransaction();
+        try {
+            $order = $this->biz->service('Order:OrderService')->getOrderBySn($trade['order_sn'], true);
+            $trade = $this->getPayTradeDao()->get($trade['id'], ['lock' => true]);
+            $url = null;
+            if ($expiresAt > time() && $trade && $order && $trade['user_id'] == $buyerId && $order['user_id'] == $buyerId
+                && 'paying' === $trade['status'] && in_array($order['status'], ['created', 'paying'], true)
+                && $order['created_time'] + $this->biz['order.final_options']['closed_expired_time'] > time()
+                && $order['pay_amount'] == $trade['amount'] && !empty($trade['platform_created_result']['url'])) {
+                $params = $trade['platform_created_params'];
+                if (AlipayGateway::HANDOFF_UNISSUED === ($params[AlipayGateway::HANDOFF_ISSUANCE] ?? null)) {
+                    $params[AlipayGateway::HANDOFF_ISSUANCE] = AlipayGateway::HANDOFF_ISSUED;
+                    $this->getPayTradeDao()->update($trade['id'], ['platform_created_params' => $params]);
+                }
+                $url = $trade['platform_created_result']['url'];
+            }
+            $this->commit();
+
+            return $url;
+        } catch (\Throwable $e) {
+            $this->rollback();
+            throw $e;
         }
     }
 
-    public function notifyPaid($payment, $data)
+    public function notifyPaid($payment, $data, $asyncNotification = false)
     {
         if ('coin' == $payment) {
             $mockNotify = array(
@@ -201,11 +298,78 @@ class PayServiceImpl extends BaseService implements PayService
         }
 
         list($data, $result) = $this->getPayment($payment)->converterNotify($data);
+        if ('alipay' === $payment) {
+            return 'success' === $result ? $this->settleAlipayPayment($data, $asyncNotification) : $result;
+        }
         $this->getTargetlogService()->log(TargetlogService::INFO, 'trade.paid_notify', $data['trade_sn'], "收到第三方支付平台{$payment}的通知，交易号{$data['trade_sn']}，支付状态{$data['status']}", $data);
 
         $this->updateTradeToPaidAndTransferAmount($data);
 
         return $result;
+    }
+
+    private function settleAlipayPayment(array $data, $asyncNotification)
+    {
+        $trade = $this->getPayTradeDao()->getByTradeSn($data['trade_sn']);
+        if (!$trade || 'alipay' !== $trade['platform'] || (!$asyncNotification && AlipayGateway::isBrowserHandoffTrade($trade))) {
+            return 'fail';
+        }
+
+        $purchase = 'purchase' === $trade['type'];
+        $this->beginTransaction();
+        try {
+            $orders = $purchase ? $this->biz->service('Order:OrderService') : null;
+            $order = $purchase ? $orders->getOrderBySn($trade['order_sn'], true) : null;
+            $lockedTrade = $this->getPayTradeDao()->get($trade['id'], ['lock' => true]);
+            if (!$lockedTrade) {
+                $this->logAlipayReconciliation('trade.alipay_reconciliation', $trade, $data, $order);
+                $this->commit();
+
+                return 'success';
+            }
+            $trade = $lockedTrade;
+            $samePayment = in_array($trade['status'], ['paid', 'refunding', 'refunded'], true)
+                && $trade['platform_sn'] === $data['cash_flow'] && $trade['cash_amount'] == $data['pay_amount'];
+            if ($samePayment && (!$purchase || ($order['trade_sn'] ?? null) === $trade['trade_sn'])) {
+                $this->commit();
+
+                return 'success';
+            }
+
+            if ('paying' !== $trade['status'] || $trade['cash_amount'] != $data['pay_amount']
+                || ($purchase && (!$order || !in_array($order['status'], ['created', 'paying'], true)
+                    || $order['user_id'] != $trade['user_id'] || $order['pay_amount'] != $trade['amount']
+                    || (!empty($order['trade_sn']) && $order['trade_sn'] !== $trade['trade_sn'])
+                    || in_array('paid', array_column($this->getPayTradeDao()->findByOrderSn($trade['order_sn']), 'status'), true)))) {
+                $this->logAlipayReconciliation('trade.alipay_reconciliation', $trade, $data, $order);
+            } else {
+                $this->updateTradeToPaidAndTransferAmount($data);
+                if ($purchase && ($orders->getOrderBySn($trade['order_sn'], true)['trade_sn'] ?? null) !== $trade['trade_sn']) {
+                    throw new PayGatewayException('支付宝付款交易尚未关联原订单。');
+                }
+            }
+            $this->commit();
+
+            return 'success';
+        } catch (\Throwable $e) {
+            $this->rollback();
+            $this->logAlipayReconciliation('trade.alipay_settlement_retry', $trade, $data, $order ?? null);
+            throw $e;
+        }
+    }
+
+    private function logAlipayReconciliation($type, array $trade, array $data, $order)
+    {
+        $logs = $this->getTargetlogService();
+        $reference = $data['cash_flow'];
+        if (!$logs->countLogs(['target_type' => $type, 'target_id' => $reference])) {
+            $logs->log(TargetlogService::ERROR, $type, $reference, '支付宝已扣款，原订单未完成入账，待核对。', [
+                'order_sn' => $trade['order_sn'], 'trade_sn' => $trade['trade_sn'],
+                'paid_amount' => $data['pay_amount'], 'expected_amount' => $trade['cash_amount'],
+                'trade_status' => $trade['status'], 'order_status' => $order['status'] ?? null,
+                'order_trade_sn' => $order['trade_sn'] ?? null, 'paid_time' => $data['paid_time'] ?? null,
+            ]);
+        }
     }
 
     public function rechargeByIap($data)
@@ -265,11 +429,11 @@ class PayServiceImpl extends BaseService implements PayService
     {
         try {
             $response = $this->getPayment($data['platform'])->closeTrade($data);
-            if (!empty($response) && !$response->isSuccessful()) {
-                if (method_exists($response, 'getFailData')) {
+            if (!$response || !$response->isSuccessful()) {
+                if ($response && method_exists($response, 'getFailData')) {
                     $failData = $response->getFailData();
                 } else {
-                    $failData = $response->getMessage();
+                    $failData = $response && method_exists($response, 'getMessage') ? $response->getMessage() : 'CLOSE_NOT_CONFIRMED';
                 }
                 $this->getTargetlogService()->log(TargetlogService::INFO, 'trade.close_failed', $data['trade_sn'], "交易号{$data['trade_sn']}关闭失败,{$failData},(order_sn:{$data['order_sn']})", $data);
             } else {
@@ -296,6 +460,9 @@ class PayServiceImpl extends BaseService implements PayService
             try {
                 $this->beginTransaction();
 
+                if ('purchase' === $trade['type'] && !empty($trade['order_sn'])) {
+                    $this->biz->service('Order:OrderService')->getOrderBySn($trade['order_sn'], true);
+                }
                 $trade = $this->getPayTradeDao()->get($trade['id'], array('lock' => true));
 
                 if (PayingStatus::NAME != $trade['status']) {
@@ -625,14 +792,34 @@ class PayServiceImpl extends BaseService implements PayService
     public function getCreateTradeResultByTradeSnFromPlatform($tradeSn)
     {
         $trade = $this->getPayTradeDao()->getByTradeSn($tradeSn);
+        if (!$trade) {
+            throw new PayGatewayException('付款交易不存在。');
+        }
+        $this->beginTransaction();
+        try {
+            if ('purchase' === $trade['type'] && !empty($trade['order_sn'])) {
+                $order = $this->biz->service('Order:OrderService')->getOrderBySn($trade['order_sn'], true);
+                if (!$order || !in_array($order['status'], ['created', 'paying'], true) || $order['pay_amount'] != $trade['amount']) {
+                    throw new PayGatewayException('当前订单不可付款。');
+                }
+            }
+            $trade = $this->getPayTradeDao()->get($trade['id'], ['lock' => true]);
+            if (!$trade || 'paying' !== $trade['status']) {
+                throw new PayGatewayException('当前付款交易不可付款。');
+            }
+            if ('alipay' === $trade['platform']) {
+                $result = $trade['platform_created_result'];
+            } else {
+                $result = $this->getPayment($trade['platform'])->createTrade($trade['platform_created_params']);
+                $this->getPayTradeDao()->update($trade['id'], ['platform_created_result' => $result]);
+            }
+            $this->commit();
 
-        $result = $this->getPayment($trade['platform'])->createTrade($trade['platform_created_params']);
-
-        $this->getPayTradeDao()->update($trade['id'], array(
-            'platform_created_result' => $result,
-        ));
-
-        return $result;
+            return $result;
+        } catch (\Throwable $e) {
+            $this->rollback();
+            throw $e;
+        }
     }
 
     public function getTradeByPlatformSn($platformSn)

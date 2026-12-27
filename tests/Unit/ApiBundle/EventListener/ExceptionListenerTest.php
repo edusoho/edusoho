@@ -30,6 +30,55 @@ class ExceptionListenerTest extends TestCase
     }
 
     /**
+     * @dataProvider userBatchCreatePathProvider
+     */
+    public function testRedactsUserBatchCreateRequestBodyFromErrorContext($path)
+    {
+        $request = Request::create($path, 'POST', [
+            ['nickname' => 'user01', 'initialPassword' => 'Example123!'],
+        ]);
+
+        $parameters = $this->getRequestParameters($request);
+
+        $this->assertSame('[redacted]', $parameters['body']);
+    }
+
+    public function userBatchCreatePathProvider()
+    {
+        return [
+            'normal' => ['/api/user_batch_create'],
+            'trailing slash' => ['/api/user_batch_create/'],
+            'repeated slashes' => ['/api//user_batch_create//'],
+            'pluralized resource' => ['/api/user_batch_creates'],
+            'repeated api prefix' => ['/api/api/user_batch_create'],
+            'hyphenated resource' => ['/api/user-batch-create'],
+            'camel case resource' => ['/api/userBatchCreate'],
+            'extra path segment' => ['/api/user_batch_create/extra'],
+        ];
+    }
+
+    public function testKeepsUserBatchCreateLikeRequestBodyInErrorContext()
+    {
+        $body = [['nickname' => 'user01', 'initialPassword' => 'Example123!']];
+        $request = Request::create('/api/user_batch_creates_extra', 'POST', $body);
+
+        $parameters = $this->getRequestParameters($request);
+
+        $this->assertSame($body, $parameters['body']);
+    }
+
+    public function testRedactsBatchContainerPayloadFromErrorContext()
+    {
+        $request = Request::create('/api/batch', 'POST', [
+            'batch' => '[{"method":"POST","relative_url":"/api/user_batch_create","body":"[{\"initialPassword\":\"Example123!\"}]"}]',
+        ]);
+
+        $parameters = $this->getRequestParameters($request);
+
+        $this->assertSame('[redacted]', $parameters['body']['batch']);
+    }
+
+    /**
      * @dataProvider certificateRecordKeywordProvider
      */
     public function testRedactsCertificateRecordKeywordFromErrorContext($path, $keywordType, $keyword)
@@ -106,6 +155,7 @@ class ExceptionListenerTest extends TestCase
         $request->headers->set('Cookie', 'PHPSESSID=secret-session');
         $request->headers->set('X-CSRF-Token', 'secret-csrf-token');
         $request->headers->set('X-Auth-Token', 'secret-auth-token');
+        $request->headers->set('Access-Token', 'secret-access-token');
         $request->headers->set('Accept', 'application/json');
 
         $parameters = $this->getRequestParameters($request);
@@ -114,6 +164,7 @@ class ExceptionListenerTest extends TestCase
         $this->assertSame(['[redacted]'], $parameters['header']['cookie']);
         $this->assertSame(['[redacted]'], $parameters['header']['x-csrf-token']);
         $this->assertSame(['[redacted]'], $parameters['header']['x-auth-token']);
+        $this->assertSame(['[redacted]'], $parameters['header']['access-token']);
         $this->assertSame(['application/json'], $parameters['header']['accept']);
     }
 

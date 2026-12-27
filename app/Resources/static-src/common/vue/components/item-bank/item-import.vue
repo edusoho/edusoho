@@ -221,7 +221,7 @@
       <item-manage
         v-if="modelData.mode === 'edit'"
         :showAttachment="showAttachment"
-        :showCKEditorData="showCKEditorData"
+        :showCKEditorData="CKEditorData"
         @deleteAttachment="deleteAttachment"
         :deleteAttachmentCallback="deleteAttachmentCallback"
         :previewAttachmentCallback="previewAttachmentCallback"
@@ -243,7 +243,7 @@
       <item-manage
         v-if="modelData.mode === 'create'"
         :showAttachment="showAttachment"
-        :showCKEditorData="showCKEditorData"
+        :showCKEditorData="CKEditorData"
         cdnHost="service-cdn.qiqiuyun.net"
         :uploadSDKInitData="uploadSDKInitData"
         @deleteAttachment="deleteAttachment"
@@ -353,6 +353,7 @@ import itemFooter from "./item-import-components/item-footer";
 import itemManage from "./item-manage";
 import Locale from "common/vue/mixins/locale";
 import {MathEditor} from "@codeages/math-editor";
+import { mergeCKEditorData } from "./ckeditor-config";
 
 const data = {
   fileName: "这是试卷",
@@ -872,14 +873,6 @@ const data = {
     }
   ]
 };
-const baseCKEditorData = {
-  publicPath: `${process.env.BASE_URL}/es-ckeditor/ckeditor.js`,
-  fileSingleSizeLimit: 10,
-  filebrowserImageUploadUrl: "",
-  filebrowserImageDownloadUrl: "",
-  language: "zh-cn",
-  jqueryPath: "https://cdn.bootcss.com/jquery/3.4.1/jquery.js"
-};
 
 export default {
   name: "item-import",
@@ -894,7 +887,7 @@ export default {
     showCKEditorData: {
       type: Object,
       default() {
-        return baseCKEditorData;
+        return {};
       }
     },
     //题库id
@@ -1016,9 +1009,14 @@ export default {
       immediate: true
     }
   },
+  computed: {
+    CKEditorData: function() {
+      return mergeCKEditorData(this.showCKEditorData);
+    }
+  },
   provide() {
     return {
-      showCKEditorData: this.showCKEditorData,
+      showCKEditorData: this.CKEditorData,
       showAttachment: Number(this.showAttachment),
       cdnHost: this.cdnHost,
       deleteAttachmentCallback: this.deleteAttachmentCallback,

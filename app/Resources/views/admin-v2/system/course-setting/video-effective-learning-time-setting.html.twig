@@ -44,6 +44,17 @@
       </div>
     </div>
 
+    <legend>{{ 'admin.setting_course.video_play_setting.display_config'|trans }}</legend>
+    <div class="row form-group">
+      <div class="col-md-3 control-label">
+        <label>{{ 'admin.setting_course.video_play_setting.video_quality_label'|trans }}</label>
+      </div>
+      <div class="controls col-md-8 radios">
+        {{ radios('video_quality_label_enabled', {'1':'admin.setting_course.video_play_setting.video_quality_label.show'|trans, '0':'admin.setting_course.video_play_setting.video_quality_label.hide'|trans}, effectiveTimeSetting.video_quality_label_enabled) }}
+        <div class="help-block">{{ 'admin.setting_course.video_play_setting.video_quality_label.help_block'|trans }}</div>
+      </div>
+    </div>
+
     <div class="row form-group">
       <div class="col-md-3 control-label"></div>
       <div class="controls col-md-8">

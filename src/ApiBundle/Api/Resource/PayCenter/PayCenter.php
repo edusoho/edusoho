@@ -5,6 +5,8 @@ namespace ApiBundle\Api\Resource\PayCenter;
 use ApiBundle\Api\ApiRequest;
 use ApiBundle\Api\Resource\AbstractResource;
 use Biz\Common\CommonException;
+use Biz\Order\OrderException;
+use Biz\OrderFacade\AlipayBrowserPayment;
 use Codeages\Biz\Pay\Service\PayService;
 use Biz\OrderFacade\Service\OrderFacadeService;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -14,12 +16,18 @@ class PayCenter extends AbstractResource
     public function add(ApiRequest $request)
     {
         $params = $request->request->all();
-        if (empty($params['orderId'])) {
+        if (empty($params['orderId']) || (!is_string($params['orderId']) && !is_int($params['orderId']))) {
             throw CommonException::ERROR_PARAMETER_MISSING();
         }
 
-        //可能传过来的是 已经支付的order id， 不是tradeSn
-        if ($this->getOrderFacadeService()->isOrderPaid($params['orderId'])) {
+        $userId = $this->getCurrentUser()->getId();
+        $trade = $this->getPayService()->getTradeByTradeSn($params['orderId']);
+        // 旧客户端也会传入已完成的订单 ID。
+        if (!$trade && ctype_digit((string) $params['orderId']) && strlen((string) $params['orderId']) <= 10) {
+            $order = $this->service('Order:OrderService')->getOrder($params['orderId']);
+            if (!$order || $order['user_id'] != $userId || !$this->getOrderFacadeService()->isOrderPaid($order['id'])) {
+                throw OrderException::BEYOND_AUTHORITY();
+            }
             return array(
                 'id' => $params['orderId'],
                 'status' => 'paid',
@@ -29,13 +37,15 @@ class PayCenter extends AbstractResource
             );
         }
 
-        $trade = $this->getPayService()->getTradeByTradeSn($params['orderId']);
+        if (!$trade || $trade['user_id'] != $userId || AlipayBrowserPayment::usesResultPage($trade)) {
+            throw OrderException::BEYOND_AUTHORITY();
+        }
 
         if ($trade['status'] === 'paid') {
             $trade['paymentForm'] = array();
             $trade['paymentHtml'] = '';
             $trade['paymentUrl'] = '';
-        } else {
+        } elseif (in_array($trade['status'], ['created', 'paying'], true)) {
             if ($trade['platform'] == 'wechat' && $trade['platform_type'] == 'Mweb') {
                 $trade['paymentForm'] = array();
                 $trade['paymentHtml'] = '';
@@ -48,6 +58,8 @@ class PayCenter extends AbstractResource
                     array('form' => $form));
                 $trade['paymentUrl'] = '';
             }
+        } else {
+            throw CommonException::ERROR_PARAMETER();
         }
 
         return $trade;

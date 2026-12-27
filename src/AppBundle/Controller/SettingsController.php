@@ -785,6 +785,9 @@ class SettingsController extends BaseController
         }
 
         $targetUrl = $this->getTargetPath($request) ?: $this->generateUrl('homepage');
+        if ($this->generateUrl('login_after_fill_userinfo') === parse_url($targetUrl, PHP_URL_PATH)) {
+            $targetUrl = $this->generateUrl('homepage');
+        }
         $mobileBindMode = $this->getSettingService()->node('login_bind.mobile_bind_mode', 'constraint');
         if ('option' === $mobileBindMode && (isset($_COOKIE['is_skip_mobile_bind']) && 1 == $_COOKIE['is_skip_mobile_bind'])) {
             return $this->redirect($targetUrl);

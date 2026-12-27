@@ -7293,6 +7293,11 @@ admin.setting_course.video_play_setting.play_rule.no_action: no intervention
 admin.setting_course.video_play_setting.learn_config: Video Learn Config
 admin.setting_course.video_play_setting.complate_config: Video Complate Config
 admin.setting_course.video_play_setting.default: Default
+admin.setting_course.video_play_setting.display_config: Video Lesson Display Config
+admin.setting_course.video_play_setting.video_quality_label: Show 2K/4K Quality Labels
+admin.setting_course.video_play_setting.video_quality_label.show: Show
+admin.setting_course.video_play_setting.video_quality_label.hide: Hide
+admin.setting_course.video_play_setting.video_quality_label.help_block: Only controls quality labels in learner course lists, classroom courses and lesson directories. Video transcoding and playback are not affected.
 admin.article_setting.edit: 'Edit articles'
 admin.article_setting.title: 'Article headlines'
 admin.article_setting.category: Column

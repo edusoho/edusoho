@@ -4,6 +4,7 @@ namespace ApiBundle\Api\Resource\Exercise;
 
 use ApiBundle\Api\ApiRequest;
 use ApiBundle\Api\Resource\AbstractResource;
+use ApiBundle\Api\Resource\AnswerRecord\AnswerRecordSubmitSingleAnswerFilter;
 use AppBundle\Common\ArrayToolkit;
 use Biz\Activity\Constant\ActivityMediaType;
 use Biz\Activity\Service\ActivityService;
@@ -94,6 +95,7 @@ class ExerciseResult extends AbstractResource
         if (ExerciseMode::SUBMIT_SINGLE == $answerRecord['exercise_mode']) {
             $reviewedCount = $this->getAnswerReviewedQuestionService()->countReviewedByAnswerRecordId($answerRecord['id']);
             $submittedQuestions = $this->getAnswerService()->getSubmittedQuestions($answerRecord['id']);
+            (new AnswerRecordSubmitSingleAnswerFilter())->filterSubmittedQuestions($submittedQuestions);
         }
         $exerciseResult['reviewedCount'] = $reviewedCount ?? 0;
         $exerciseResult['submittedQuestions'] = $submittedQuestions ?? [];

@@ -118,8 +118,7 @@ class TaskLiveStatisticMemberExporter extends BaseSheetAddStyleExporter
     {
         $activity = $this->getActivityService()->getActivity($this->task['activityId'], true);
         $params['liveId'] = $activity['ext']['liveId'];
-        $params['courseId'] = $activity['fromCourseId'];
-        $conditions = ArrayToolkit::parts($this->buildUserConditions($params), ['courseId', 'liveId', 'userIds']);
+        $conditions = ArrayToolkit::parts($this->buildUserConditions($params), ['liveId', 'userIds']);
         $members = [];
         if (!empty($conditions['userIds'])) {
             $observed = $this->biz->dao('LiveStatistics:LiveMemberStatisticsDao')

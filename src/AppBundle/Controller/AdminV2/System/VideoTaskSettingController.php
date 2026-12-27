@@ -52,6 +52,13 @@ class VideoTaskSettingController extends BaseController
 
         if ('POST' == $request->getMethod()) {
             $set = $request->request->all();
+            if (array_key_exists('video_quality_label_enabled', $set)) {
+                $set['video_quality_label_enabled'] = empty($set['video_quality_label_enabled']) ? '0' : '1';
+            }
+
+            if (!array_key_exists('video_quality_label_enabled', $set)) {
+                $set['video_quality_label_enabled'] = $effectiveTimeSetting['video_quality_label_enabled'];
+            }
 
             $this->getSettingService()->set('videoEffectiveTimeStatistics', $set);
 

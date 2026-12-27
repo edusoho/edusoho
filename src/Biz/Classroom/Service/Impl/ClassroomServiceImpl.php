@@ -1244,7 +1244,8 @@ class ClassroomServiceImpl extends BaseService implements ClassroomService
             $this->createNewException(ClassroomException::NOTFOUND_CLASSROOM());
         }
 
-        if (!in_array($classroom['status'], ['published', 'closed', 'unpublished'])) {
+        $canJoinDraftClassroom = 'draft' === $classroom['status'] && $this->canManageClassroom($classroom['id']);
+        if (!in_array($classroom['status'], ['published', 'closed', 'unpublished']) && !$canJoinDraftClassroom) {
             $this->createNewException(ClassroomException::UNPUBLISHED_CLASSROOM());
         }
 

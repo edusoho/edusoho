@@ -79,8 +79,11 @@ class CashierController extends BaseController
         $tradeSn = $request->query->get('tradeSn');
         $trade = $this->getPayService()->getTradeByTradeSn($tradeSn);
 
-        if ($trade['user_id'] !== $this->getCurrentUser()->getId()) {
+        if (!$trade || $trade['user_id'] !== $this->getCurrentUser()->getId()) {
             $this->createNewException(UserException::PERMISSION_DENIED());
+        }
+        if (AlipayBrowserPayment::usesResultPage($trade)) {
+            return $this->redirectToRoute(AlipayBrowserPayment::RESULT_ROUTE);
         }
 
         return $this->redirect($trade['platform_created_result']['url']);
