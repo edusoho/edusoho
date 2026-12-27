@@ -1,16 +1,22 @@
 # EduSoho 26.4.7 安装与升级
 
-[查看更新内容](../CHANGELOG) · [查看已发布的安装包](https://github.com/edusoho/edusoho/releases)
+[发布说明](releases/v26.4.7.md) · [更新日志](../CHANGELOG) · [v26.4.7 下载页](https://github.com/edusoho/edusoho/releases/tag/v26.4.7)
 
 安装前请阅读所用版本随附的授权协议。当前源码适用 [EduSoho 授权协议 V1.1](../LICENSE)，商业使用须取得商业授权。第二章第 7 条规定了针对 Anthropic 的特别授权限制（No Claude）。此前已取得的授权按原约定执行。
 
-开始前请确认源码版本。本文适用于 26.4.7。使用主分支源码时，请记录当前提交号。使用发布包时，请核对版本号，避免误用其他版本的安装包或升级补丁。
+本文适用于 `v26.4.7`。使用发布包时，请将所需文件和 [SHA256SUMS](https://github.com/edusoho/edusoho/releases/download/v26.4.7/SHA256SUMS) 放在同一目录，在该目录执行对应的校验命令。确认所下载的文件显示 `OK` 后再继续。
 
 ## 新站安装
 
 本版验证环境为 PHP 7.4.33 和 MySQL 8.0.46。PHP 7.4 已结束官方安全支持，部署到公网时应使用仍提供安全补丁的运行环境。PHP CLI 与 Web 进程应使用一致的 PHP 版本，并启用 PDO MySQL、mbstring、curl、GD、XML 和 ZIP。[PHP 支持状态](https://www.php.net/eol.php)
 
-1. 将 26.4.7 完整源码解压到一个新目录，或检出本仓库的 26.4.7 源码。在 MySQL 中新建一个使用 `utf8mb4` 的空数据库，为站点账号授予该数据库的建表及读写权限。
+1. 下载 [完整安装包](https://github.com/edusoho/edusoho/releases/download/v26.4.7/edusoho-26.4.7.tar.gz)，校验后解压到一个新目录。也可以直接检出本仓库的 `v26.4.7` 标签。在 MySQL 中新建一个使用 `utf8mb4` 的空数据库，为站点账号授予该数据库的建表及读写权限。
+
+   ```sh
+   grep -F '  edusoho-26.4.7.tar.gz' SHA256SUMS | shasum -a 256 -c - &&
+     tar -xzf edusoho-26.4.7.tar.gz
+   ```
+
 2. 在项目根目录准备配置。填写 `app/config/parameters.yml` 中的数据库连接参数，并把 `secret` 设置为此站点独有的随机值，可用 `openssl rand -hex 32` 生成。将配置文件仅对部署账号和 PHP 运行账号开放读取权限。
 
    ```sh
@@ -37,15 +43,20 @@
 
 升级前进入维护状态，暂停队列和定时任务，备份数据库、代码、`app/config`、`app/data` 和 `web/files`。有定制改动的站点请先在备份副本中合并并验证。
 
-**Git 安装的站点**在当前部署分支执行以下操作。确认工作树干净且当前提交为 `7a9b012b796`。获取主分支后，核对目标版本再快进合并。若版本不符或分支有分歧，请停止升级。
+**Git 安装的站点**请在当前部署分支确认工作树干净且当前提交为 `7a9b012b796`。获取 `v26.4.7` 标签后快进合并。若版本不符或分支有分歧，请停止升级。
 
 ```sh
-git fetch origin master
-git show FETCH_HEAD:app/config/parameters_version.yml | grep -Fx '  app_version: 26.4.7' &&
-  git merge --ff-only FETCH_HEAD
+git fetch origin tag v26.4.7 &&
+  git merge --ff-only refs/tags/v26.4.7
 ```
 
-**源码包安装的站点**请在 [Releases](https://github.com/edusoho/edusoho/releases) 确认 26.4.7 的补丁已发布后，再下载 `edusoho-26.4.7-update.patch`。将补丁放在站点目录之外，按同版 `SHA256SUMS` 校验后在站点根目录执行。若检查报冲突，请先核对基线和定制代码。
+**源码包安装的站点**请将 [增量补丁](https://github.com/edusoho/edusoho/releases/download/v26.4.7/edusoho-26.4.7-update.patch) 和校验文件下载到站点目录之外，在下载目录执行校验。
+
+```sh
+grep -F '  edusoho-26.4.7-update.patch' SHA256SUMS | shasum -a 256 -c -
+```
+
+校验通过后，在站点根目录执行以下命令。将 `/path/to/` 换成实际下载目录。若检查报冲突，请先核对基线和定制代码。
 
 ```sh
 git apply --check /path/to/edusoho-26.4.7-update.patch &&
