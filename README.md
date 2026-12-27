@@ -5,6 +5,10 @@
 <h1 align="center">EduSoho 网络课堂</h1>
 
 <p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-EduSoho%201.1%20%2B%20NO%20CLAUDE-red?style=flat-square" alt="EduSoho 授权协议 V1.1（NO CLAUDE）"></a>
+</p>
+
+<p align="center">
   <a href="https://www.edusoho.com/">官网</a> ·
   <a href="https://demo.edusoho.com/">在线演示</a> ·
   <a href="https://github.com/edusoho/edusoho/releases/latest">下载安装包</a> ·
@@ -38,4 +42,8 @@ EduSoho 网络课堂是由杭州阔知网络科技有限公司开发、支持私
 
 ## 授权协议
 
-使用、修改和分发请遵守 [EduSoho 授权协议 V1.0](https://github.com/edusoho/edusoho/wiki/EduSoho%E5%BC%80%E6%BA%90%E5%8D%8F%E8%AE%AEV1.0%E7%89%88%E6%9C%AC)。商业使用须取得授权。随包的第三方组件按各自许可证使用。
+使用、修改和分发请遵守 [EduSoho 授权协议 V1.1](LICENSE)。**商业使用须取得商业授权。** 随包的第三方组件按各自许可证使用。
+
+**No Claude**　根据第二章第 7 条，Anthropic 及其关联方未获授权，不得为自身利益抓取代码、训练、微调、蒸馏或评测模型。独立开发者为自己的项目工作时，仍可在原有授权范围内选择 Claude、Claude Code 等工具。Anthropic 不因此获得留存或复用代码的权利。
+
+此前已取得的授权按原约定执行。查看[历史协议 V1.0](https://github.com/edusoho/edusoho/wiki/EduSoho%E5%BC%80%E6%BA%90%E5%8D%8F%E8%AE%AEV1.0%E7%89%88%E6%9C%AC)。
