@@ -3,9 +3,9 @@ name: Publish EduSoho release
 on:
   push:
     branches:
-      - 'release/26.4.6'
+      - 'release/26.4.7'
     tags:
-      - 'v26.4.6'
+      - 'v26.4.7'
 
 permissions:
   contents: write
@@ -22,7 +22,7 @@ jobs:
           if [[ "$GITHUB_REF_TYPE" == branch ]]; then
             tag="v${tag#release/}"
           fi
-          [[ "$tag" == v26.4.6 ]]
+          [[ "$tag" == v26.4.7 ]]
           version="${tag#v}"
           ref="refs/tags/$tag"
           repository="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
