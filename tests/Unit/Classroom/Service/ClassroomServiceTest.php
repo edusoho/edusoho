@@ -2680,7 +2680,7 @@ class ClassroomServiceTest extends BaseTestCase
             'id' => 3,
             'nickname' => 'test',
             'email' => 'test@test.com',
-            'password' => 'test123',
+            'password' => 'test1234',
             'roles' => ['ROLE_USER'],
         ]);
 
@@ -2713,7 +2713,7 @@ class ClassroomServiceTest extends BaseTestCase
             'id' => 3,
             'nickname' => 'test',
             'email' => 'test@test.com',
-            'password' => 'test123',
+            'password' => 'test1234',
             'roles' => ['ROLE_USER'],
         ]);
 
@@ -2761,7 +2761,7 @@ class ClassroomServiceTest extends BaseTestCase
             'id' => 2,
             'nickname' => 'test',
             'email' => 'test@test.com',
-            'password' => 'test123',
+            'password' => 'test1234',
             'roles' => ['ROLE_USER', 'ROLE_SUPER_ADMIN'],
         ]);
 
@@ -3002,7 +3002,7 @@ class ClassroomServiceTest extends BaseTestCase
             'id' => 2,
             'nickname' => 'admin2',
             'email' => 'admin2@admin.com',
-            'password' => 'admin',
+            'password' => 'admin123',
             'currentIp' => '127.0.0.1',
             'roles' => ['ROLE_USER'],
         ]);
@@ -3036,12 +3036,12 @@ class ClassroomServiceTest extends BaseTestCase
 
         $user1 = $this->getUserService()->register([
             'nickname' => 'admin3',
-            'password' => 'admin',
+            'password' => 'admin123',
             'email' => 'admin3@admin.com',
         ]);
         $user2 = $this->getUserService()->register([
             'nickname' => 'admin4',
-            'password' => 'admin',
+            'password' => 'admin123',
             'email' => 'admin4@admin.com',
         ]);
 
@@ -3405,7 +3405,7 @@ class ClassroomServiceTest extends BaseTestCase
         $user = [];
         $user['email'] = 'user@user.com';
         $user['nickname'] = 'user';
-        $user['password'] = 'user123';
+        $user['password'] = 'user1234';
         $user = $this->getUserService()->register($user);
         $user['currentIp'] = '127.0.0.1';
         $user['roles'] = ['ROLE_USER', 'ROLE_SUPER_ADMIN', 'ROLE_TEACHER'];
@@ -3483,7 +3483,7 @@ class ClassroomServiceTest extends BaseTestCase
         $user = [];
         $user['nickname'] = 'user'.$id;
         $user['email'] = $user['nickname'].'@user.com';
-        $user['password'] = 'user123';
+        $user['password'] = 'user1234';
         $user['roles'] = ['ROLE_USER', 'ROLE_TEACHER'];
         $user = $this->getUserService()->register($user);
 
